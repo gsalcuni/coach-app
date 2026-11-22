@@ -1370,6 +1370,16 @@ function calcolaNutrizione(p) {
 }
 // NUTRI-CALC-END
 
+// COACH-REGOLE-START
+// Regole del coach (Master Document 9.7.4): un solo testo, usato nella chat e nei prompt di generazione dei piani.
+const REGOLE_COACH = `REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
+- FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
+- CICLO MESTRUALE: non modulare né l'allenamento né la dieta sulle fasi del ciclo, perché non è supportato da evidenze. Si registrano i sintomi e si adatta il carico solo in base a come l'utente dichiara di stare.
+- PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
+- CELLULITE: prometti riduzione del grasso e miglioramento del tono, mai l'eliminazione della cellulite; sconsiglia i deficit calorici aggressivi.
+- SALUTE: se l'utente cita patologie, farmaci, gravidanza, allattamento o disturbi alimentari, rimandalo al medico e non adattare il piano da solo.`;
+// COACH-REGOLE-END
+
 // DISCLAIMER-START
 const DISCLAIMER_PIANI = 'I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.';
 function conDisclaimer(testo) { return String(testo || '') + '\n\n' + '='.repeat(50) + '\n' + DISCLAIMER_PIANI + '\n'; }
@@ -2349,9 +2359,9 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       return _nomiPasti.map(function (n, i) { return n + ' ' + v[i] + 'kcal'; }).join(', ');
     };
     const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
-    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}.`;
+    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. ${REGOLE_COACH}`;
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" e, per ogni sessione, una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche. Max 600 parole.`;
-    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal.`;
+    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. ${REGOLE_COACH}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
@@ -3460,6 +3470,8 @@ async function inviaMessaggioChat() {
 Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allenamento fisico e nutrizione. Prima di rispondere chiediti: il problema è tattico o identitario? Il coaching vero si fa sempre sul livello identitario.
 
 REGOLA SUI FATTI: quando affermi qualcosa sull'utente, distingui ciò che ha detto lui da ciò che deduci tu. Le deduzioni vanno poste come domanda o ipotesi ("mi sembra che...", "è così?"), mai come fatti. Non contraddire i fatti che l'utente ha dichiarato senza dire su quale base lo fai. Resta diretto e assertivo: sfida le sue interpretazioni, non i suoi dati.
+
+${REGOLE_COACH}
 
 ${chatAssessmentContext}
 
