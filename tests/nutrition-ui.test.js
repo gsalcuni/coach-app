@@ -9,10 +9,7 @@ const h = (t) => crypto.createHash('sha256').update(t).digest('hex').slice(0, 16
 test('logica e testi della tab Nutrizione invariati rispetto all\'originale', () => {
   const a = html.indexOf('const ALIMENTI'), b = html.indexOf('const CATEGORIE');
   assert.strictEqual(h(html.slice(a, b).trim()), '2dc3298c0d43c3ae');
-  for (const [n, exp] of [['calcolaTDEE', '7624ac0a11bc3819'], ['calcolaTarget', '824fcdd62ee011a3']]) {
-    const i = html.indexOf('function ' + n), j = html.indexOf('\n}\n', i) + 3;
-    assert.strictEqual(h(html.slice(i, j).trim()), exp, n);
-  }
+  // calcolaTDEE/calcolaTarget: sostituiti dalla funzione unica calcolaNutrizione (voce 25), coperta da calcolo-nutrizione.test.js
   const t = html.slice(html.indexOf('id="tab-nutrizione"'));
   assert.strictEqual(h(t.match(/<div class="footnote">[\s\S]*?<\/div>/)[0]), 'bfd90cbbfb3aa388');
   assert.strictEqual(h(t.match(/<p class="intro">[\s\S]*?<\/p>/)[0]), '3571e705dbb84b51');

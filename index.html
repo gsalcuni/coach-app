@@ -621,7 +621,7 @@
           <div class="profilo-field"><label>Altezza (cm)</label><input type="number" id="p-altezza" placeholder="185"></div>
           <div class="profilo-field"><label>Età</label><input type="number" id="p-eta" placeholder="49"></div>
           <div class="profilo-field"><label>Sesso</label>
-            <select id="p-sesso"><option value="M">Maschio</option><option value="F">Femmina</option></select>
+            <select id="p-sesso"><option value="">Seleziona…</option><option value="M">Maschio</option><option value="F">Femmina</option></select>
           </div>
         </div>
       </div>
@@ -659,6 +659,37 @@
             <option value="principiante">Principiante</option>
             <option value="intermedio">Intermedio</option>
             <option value="avanzato">Avanzato</option>
+          </select>
+        </div>
+        <div class="profilo-field"><label>Tipo di lavoro</label>
+          <select id="p-lavoro">
+            <option value="">Seleziona…</option>
+            <option value="sedentario">Sedentario (scrivania, guida)</option>
+            <option value="in_piedi">In piedi / sempre in movimento</option>
+            <option value="fisico">Fisico (carichi, cantiere)</option>
+          </select>
+        </div>
+        <div class="profilo-two-col">
+          <div class="profilo-field"><label>Giorni di allenamento a settimana</label>
+            <select id="p-giorni"><option value="">Seleziona…</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          </div>
+          <div class="profilo-field"><label>Durata media di una seduta</label>
+            <select id="p-durata"><option value="">Seleziona…</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option></select>
+          </div>
+        </div>
+        <div class="profilo-field" id="campo-ritmo" style="display:none;"><label>Ritmo di dimagrimento</label>
+          <select id="p-ritmo">
+            <option value="graduale">Graduale — 0,5% a settimana</option>
+            <option value="moderato" id="opt-ritmo-moderato">Moderato — 0,75% a settimana</option>
+          </select>
+          <div id="nota-ritmo" style="font-size:11.5px;color:#8a7355;margin-top:4px;display:none;">Il ritmo moderato è disponibile con BMI da 25 in su.</div>
+        </div>
+        <div class="profilo-field" id="campo-fase-vita" style="display:none;"><label>Fase di vita (facoltativo)</label>
+          <select id="p-fase-vita">
+            <option value="non_indicato">Preferisco non indicarlo</option>
+            <option value="ciclo_regolare">Ciclo regolare</option>
+            <option value="perimenopausa">Perimenopausa</option>
+            <option value="menopausa">Menopausa</option>
           </select>
         </div>
         <div class="profilo-field"><label>Limitazioni fisiche</label>
@@ -716,6 +747,10 @@
         <div id="foto-status" style="font-size:12px;color:#8a7355;text-align:center;margin-bottom:8px;"></div>
       </div>
 
+      <p id="disclaimer-piani" style="font-style:italic;font-size:12.5px;line-height:1.5;color:#5a5248;margin:4px 2px 10px;"></p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#1a2b3a;margin:0 2px 12px;cursor:pointer;">
+        <input type="checkbox" id="check-disclaimer" style="margin-top:2px;"><span>Ho letto e capito</span>
+      </label>
       <button class="profilo-btn-primary" id="btn-genera-assessment" disabled>Genera Assessment</button>
       <button class="profilo-btn-secondary" id="btn-torna-form">← Torna ai dati</button>
     </div>
@@ -1234,27 +1269,102 @@ const btnAllenamento = document.getElementById('btn-allenamento');
 const btnRiposo = document.getElementById('btn-riposo');
 const macroAccordionsEl = document.getElementById('macro-accordions');
 
-function calcolaTDEE(peso, altezza, eta) {
-  const bmr = 10 * peso + 6.25 * altezza - 5 * eta + 5;
-  return Math.round(bmr * 1.55);
+// NUTRI-CALC-START
+// Funzione unica di calcolo dei target (Master Document 9.7.1). Nessun accesso al DOM: testabile in Node.
+const NUTRI_FATTORI = {
+  sedentario: [1.45, 1.55, 1.65],
+  in_piedi:   [1.60, 1.70, 1.80],
+  fisico:     [1.80, 1.90, 1.99]
+};
+function fattoreAttivita(lavoro, giorni) {
+  const riga = NUTRI_FATTORI[lavoro] || NUTRI_FATTORI.sedentario;
+  return riga[giorni >= 5 ? 2 : (giorni >= 3 ? 1 : 0)];
 }
+function calcolaNutrizione(p) {
+  const out = { ok: false, errore: null, avvisi: [], fallback: [] };
+  p = p || {};
+  const peso = parseFloat(p.peso), altezza = parseFloat(p.altezza), eta = parseFloat(p.eta);
+  if (!(peso > 0) || !(altezza > 0) || !(eta > 0)) { out.errore = 'dati_mancanti'; return out; }
+  if (eta < 18) { out.errore = 'minorenne'; return out; }
+  // Campi introdotti dopo i primi assessment: se mancano si usano i valori storici dell'app e lo si segnala.
+  const sesso = (p.sesso === 'F' || p.sesso === 'M') ? p.sesso : (out.fallback.push('sesso'), 'M');
+  const lavoro = NUTRI_FATTORI[p.lavoro] ? p.lavoro : (out.fallback.push('lavoro'), 'sedentario');
+  let giorni = parseInt(p.giorni, 10);
+  if (!(giorni >= 2 && giorni <= 6)) { out.fallback.push('giorni'); giorni = 3; }
+  const obiettivo = p.obiettivo || (out.fallback.push('obiettivo'), 'ricomposizione');
+  const livello = p.livello || (out.fallback.push('livello'), 'intermedio');
+  const bmr = 10 * peso + 6.25 * altezza - 5 * eta + (sesso === 'F' ? -161 : 5);
+  const fattore = fattoreAttivita(lavoro, giorni);
+  const mantenimento = bmr * fattore;
+  const bmi = peso / Math.pow(altezza / 100, 2);
 
+  // Delta rispetto al mantenimento (media settimanale)
+  let delta = 0;
+  if (obiettivo === 'ricomposizione') delta = -100;
+  else if (obiettivo === 'massa') delta = mantenimento * (livello === 'principiante' ? 0.10 : 0.05);
+  else if (obiettivo === 'perdita_peso' || obiettivo === 'definizione') {
+    let ritmo = p.ritmo === 'moderato' ? 0.75 : 0.5;
+    if (ritmo === 0.75 && bmi < 25) { ritmo = 0.5; out.avvisi.push('ritmo_moderato_non_ammesso'); }
+    delta = -(peso * ritmo / 100) * 7700 / 7;
+    const tetto = mantenimento * 0.25;
+    if (-delta > tetto) { delta = -tetto; out.avvisi.push('deficit_limitato_25pc'); }
+  } // performance: delta 0
+  let media = mantenimento + delta;
+
+  const kcalAll = function (m) { return m + 350 * (7 - giorni) / 7; };
+  const kcalRip = function (m) { return m - 350 * giorni / 7; };
+
+  // Limite: giorno di riposo mai sotto il BMR
+  if (kcalRip(media) < bmr) { media = bmr + 350 * giorni / 7; out.avvisi.push('deficit_ridotto_per_bmr'); }
+
+  const peri = sesso === 'F' && (p.faseVita === 'perimenopausa' || p.faseVita === 'menopausa');
+  const gProt = (delta < 0 || peri) ? 2.2 : 2.0;   // 2,2 g/kg in qualsiasi deficit calorico (anche Ricomposizione, -100 kcal) e in peri/post-menopausa
+  const prot = Math.round(peso * gProt);
+  const gAll = Math.round(peso * 0.8), gRip = Math.round(peso * 0.9);
+  const MIN_CARB = 130, GRASSI_MIN_PCT = 0.20;
+
+  // Carboidrati minimi: se scendono sotto 130 g riduce i grassi (fino al 20% delle kcal); se non basta riduce il deficit
+  const giorno = function (kcal, grassi) {
+    let g = grassi, c = (kcal - prot * 4 - g * 9) / 4;
+    if (c < MIN_CARB) {
+      const gMin = kcal * GRASSI_MIN_PCT / 9;
+      const gNec = (kcal - prot * 4 - MIN_CARB * 4) / 9;
+      if (gNec >= gMin) { g = gNec; c = MIN_CARB; out.avvisi.push('grassi_ridotti_per_carbo'); }
+      else { g = gMin; c = (kcal - prot * 4 - g * 9) / 4; }
+    }
+    return { kcal: Math.round(kcal), proteine: prot, carbs: Math.max(Math.round(c), 0), grassi: Math.round(g) };
+  };
+  // se anche con grassi al 20% mancano carboidrati: si alza la media (meno deficit) quanto serve
+  const kcalMin = (prot * 4 + MIN_CARB * 4) / (1 - GRASSI_MIN_PCT);
+  const mancano = Math.max(kcalMin - kcalRip(media), kcalMin - kcalAll(media), 0);
+  if (mancano > 0) { media += mancano; out.avvisi.push('deficit_ridotto_per_carbo'); }
+
+  out.ok = true; out.sesso = sesso; out.lavoro = lavoro; out.giorni = giorni; out.obiettivo = obiettivo; out.livello = livello;
+  out.bmr = Math.round(bmr); out.fattore = fattore; out.mantenimento = Math.round(mantenimento);
+  out.delta = Math.sign(media - mantenimento) * Math.round(Math.abs(media - mantenimento)); out.media = Math.round(media);
+  out.allenamento = giorno(kcalAll(media), gAll);
+  out.riposo = giorno(kcalRip(media), gRip);
+  out.avvisi = out.avvisi.filter(function (a, i, arr) { return arr.indexOf(a) === i; });
+  return out;
+}
+// NUTRI-CALC-END
+
+// DISCLAIMER-START
+const DISCLAIMER_PIANI = 'I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.';
+function conDisclaimer(testo) { return String(testo || '') + '\n\n' + '='.repeat(50) + '\n' + DISCLAIMER_PIANI + '\n'; }
+// DISCLAIMER-END
+
+// Parametri del profilo (sesso, lavoro, giorni, obiettivo...) per la tab Nutrizione: li imposta l'assessment; senza assessment valgono i valori storici.
+let profiloNutrizione = {};
 function calcolaTarget() {
   const peso = parseFloat(pesoInput.value) || 0;
   const altezza = parseFloat(altezzaInput.value) || 0;
   const eta = parseFloat(etaInput.value) || 0;
-  const tdee = calcolaTDEE(peso, altezza, eta);
+  const r = calcolaNutrizione(Object.assign({}, profiloNutrizione, { peso: peso, altezza: altezza, eta: eta }));
   const isAll = tipoGiorno === 'allenamento';
-  const calorie = isAll ? tdee + 100 : tdee - 250;
-
-  const proteine = Math.round(peso * 2.0);
-  const proteineKcal = proteine * 4;
-  const grassi = Math.round(peso * (isAll ? 0.8 : 0.9));
-  const grassiKcal = grassi * 9;
-  const carbsKcal = Math.max(calorie - proteineKcal - grassiKcal, 0);
-  const carbs = Math.round(carbsKcal / 4);
-
-  return { peso, calorie, proteine, carbs, grassi, proteineKcal, carbsKcal, grassiKcal };
+  const d = r.ok ? (isAll ? r.allenamento : r.riposo) : { kcal: 0, proteine: 0, carbs: 0, grassi: 0 };
+  return { peso, calorie: d.kcal, proteine: d.proteine, carbs: d.carbs, grassi: d.grassi,
+    proteineKcal: d.proteine * 4, carbsKcal: d.carbs * 4, grassiKcal: d.grassi * 9, calcolo: r };
 }
 
 function renderNutrizione() {
@@ -1847,6 +1957,11 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
     altezza: parseFloat(document.getElementById('p-altezza').value) || 0,
     eta: parseInt(document.getElementById('p-eta').value) || 0,
     sesso: document.getElementById('p-sesso').value,
+    lavoro: document.getElementById('p-lavoro').value,
+    giorni: parseInt(document.getElementById('p-giorni').value) || 0,
+    durata: parseInt(document.getElementById('p-durata').value) || 0,
+    ritmo: document.getElementById('campo-ritmo').style.display === 'none' ? null : document.getElementById('p-ritmo').value,
+    faseVita: document.getElementById('campo-fase-vita').style.display === 'none' ? null : document.getElementById('p-fase-vita').value,
     vita: parseFloat(document.getElementById('p-vita').value) || 0,
     fianchi: parseFloat(document.getElementById('p-fianchi').value) || 0,
     petto: parseFloat(document.getElementById('p-petto').value) || 0,
@@ -1858,15 +1973,41 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
     preferenze_alimentari: document.getElementById('p-alimentari').value.trim()
   };
   // Guardia: peso, altezza ed età sono indispensabili per i calcoli (BMR/TDEE); con 0 il piano esce senza senso.
+  if (parametriSalvati.eta < 18) {
+    parametriSalvati = null;
+    alert('Il piano è disponibile solo dai 18 anni in su.');
+    return;
+  }
   const _mancanti = [['peso', 'Peso'], ['altezza', 'Altezza'], ['eta', 'Età']].filter(function (c) { return !(parametriSalvati[c[0]] > 0); }).map(function (c) { return c[1]; });
+  if (!parametriSalvati.sesso) _mancanti.push('Sesso');
+  if (!parametriSalvati.lavoro) _mancanti.push('Tipo di lavoro');
+  if (!(parametriSalvati.giorni >= 2)) _mancanti.push('Giorni di allenamento');
+  if (!(parametriSalvati.durata > 0)) _mancanti.push('Durata media della seduta');
   if (_mancanti.length) {
     parametriSalvati = null;
-    alert('Compila prima: ' + _mancanti.join(', ') + '. Servono per calcolare i target calorici.');
+    alert('Compila prima: ' + _mancanti.join(', ') + '. Servono per calcolare i target e costruire la scheda.');
     return;
   }
   document.getElementById('profilo-form').style.display = 'none';
   document.getElementById('profilo-foto').style.display = 'block';
 });
+
+// Campi condizionali: ritmo (solo Perdita peso / Definizione; moderato solo con BMI >= 25) e fase di vita (solo donne)
+function aggiornaCampiCondizionali() {
+  const ob = document.getElementById('p-obiettivo').value;
+  const deficit = ob === 'perdita_peso' || ob === 'definizione';
+  document.getElementById('campo-ritmo').style.display = deficit ? 'block' : 'none';
+  const peso = parseFloat(document.getElementById('p-peso').value), alt = parseFloat(document.getElementById('p-altezza').value);
+  const bmi = peso > 0 && alt > 0 ? peso / Math.pow(alt / 100, 2) : 0;
+  const moderatoOk = bmi >= 25;
+  document.getElementById('opt-ritmo-moderato').disabled = !moderatoOk;
+  document.getElementById('nota-ritmo').style.display = moderatoOk ? 'none' : 'block';
+  if (!moderatoOk) document.getElementById('p-ritmo').value = 'graduale';
+  document.getElementById('campo-fase-vita').style.display = document.getElementById('p-sesso').value === 'F' ? 'block' : 'none';
+}
+['p-obiettivo', 'p-sesso', 'p-peso', 'p-altezza'].forEach(function (id) { document.getElementById(id).addEventListener('input', aggiornaCampiCondizionali); });
+aggiornaCampiCondizionali();
+document.getElementById('disclaimer-piani').textContent = DISCLAIMER_PIANI;
 
 document.getElementById('btn-torna-form').addEventListener('click', () => {
   document.getElementById('profilo-foto').style.display = 'none';
@@ -1912,16 +2053,17 @@ function aggiornaStatoFoto() {
   const count = [fotoFiles.frontale, fotoFiles.laterale, fotoFiles.posteriore].filter(Boolean).length;
   const status = document.getElementById('foto-status');
   const btn = document.getElementById('btn-genera-assessment');
+  const accettato = document.getElementById('check-disclaimer').checked;
   if (count === 3) {
-    status.textContent = '✓ Tutte e tre le foto caricate';
+    status.textContent = accettato ? '✓ Tutte e tre le foto caricate' : '✓ Foto caricate — conferma di aver letto l\'avviso per continuare';
     status.style.color = '#2d5a3d';
-    btn.disabled = false;
   } else {
     status.textContent = `${count}/3 foto caricate`;
     status.style.color = '#8a7355';
-    btn.disabled = true;
   }
+  btn.disabled = !(count === 3 && accettato);
 }
+document.getElementById('check-disclaimer').addEventListener('change', aggiornaStatoFoto);
 
 /* =========================================================
    PROFILO — UPLOAD SU CLOUDINARY
@@ -2054,7 +2196,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       fileToBase64(fotoFiles.posteriore)
     ]);
 
-    const params = `Peso:${parametriSalvati.peso}kg Altezza:${parametriSalvati.altezza}cm Età:${parametriSalvati.eta} Sesso:${parametriSalvati.sesso} Vita:${parametriSalvati.vita}cm Fianchi:${parametriSalvati.fianchi}cm Petto:${parametriSalvati.petto}cm CosciaDx:${parametriSalvati.coscia_dx}cm BMI:${(parametriSalvati.peso/((parametriSalvati.altezza/100)**2)).toFixed(1)} Obiettivo:${parametriSalvati.obiettivo} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}`;
+    const params = `Peso:${parametriSalvati.peso}kg Altezza:${parametriSalvati.altezza}cm Età:${parametriSalvati.eta} Sesso:${parametriSalvati.sesso} Lavoro:${parametriSalvati.lavoro} GiorniAllenamento:${parametriSalvati.giorni} DurataSeduta:${parametriSalvati.durata}min Vita:${parametriSalvati.vita}cm Fianchi:${parametriSalvati.fianchi}cm Petto:${parametriSalvati.petto}cm CosciaDx:${parametriSalvati.coscia_dx}cm BMI:${(parametriSalvati.peso/((parametriSalvati.altezza/100)**2)).toFixed(1)} Obiettivo:${parametriSalvati.obiettivo} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}`;
 
     // CHIAMATA 1 — Somatotipo e postura dalle foto (testo libero)
     document.getElementById('spinner-msg').textContent = 'Analizzo la tua postura...';
@@ -2093,10 +2235,15 @@ TOTAL_BODY: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x r
 NOTE: nota1; nota2; nota3` }]);
     const r2 = { piano_allenamento: t2.trim() };
 
+    // Target deterministici dalla funzione unica di calcolo (stessi valori della tab Nutrizione)
+    const _nut = calcolaNutrizione(parametriSalvati);
+    if (!_nut.ok) throw new Error('Calcolo target non riuscito: ' + _nut.errore);
+    const tdeeAll = _nut.allenamento.kcal, tdeeRip = _nut.riposo.kcal;
+
     // CHIAMATA 3 — Piano dieta con TDEE e macros
     document.getElementById('spinner-msg').textContent = 'Genero il piano nutrizionale...';
     const t3 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-Calcola TDEE Mifflin-St Jeor x1.55. Scrivi con questo formato ESATTO su righe separate:
+Usa ESATTAMENTE questi valori già calcolati (non ricalcolarli): giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal, proteine ${_nut.allenamento.proteine}g, carboidrati ${_nut.allenamento.carbs}g allenamento e ${_nut.riposo.carbs}g riposo, grassi ${_nut.allenamento.grassi}g allenamento e ${_nut.riposo.grassi}g riposo. Scrivi con questo formato ESATTO su righe separate:
 TDEE_ALLENAMENTO: Xkcal
 TDEE_RIPOSO: Xkcal
 PROTEINE: Xg
@@ -2108,7 +2255,7 @@ GRASSI: Xg` }]);
     // CHIAMATA 4 — Distribuzione pasti
     document.getElementById('spinner-msg').textContent = 'Calcolo la distribuzione pasti...';
     const t4 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-TDEE giorno allenamento circa 2900kcal, riposo circa 2400kcal. Distribuisci le calorie e macros (P=proteine C=carboidrati G=grassi) nei pasti. Formato ESATTO:
+TDEE giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal (proteine ${_nut.allenamento.proteine}g). Distribuisci le calorie e macros (P=proteine C=carboidrati G=grassi) nei pasti. Formato ESATTO:
 COLAZIONE: Xkcal P:Xg C:Xg G:Xg
 META_MATTINA: Xkcal P:Xg C:Xg G:Xg
 PRANZO: Xkcal P:Xg C:Xg G:Xg
@@ -2128,14 +2275,10 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     // CHIAMATE 6, 7 e 8 — i piani completi e il documento assessment, in parallelo.
     // Ogni piano è diviso in due parti più corte, così nessuna risposta viene tagliata.
     document.getElementById('spinner-msg').textContent = 'Genero scheda, piano nutrizionale e documento...';
-    const bmr = 10 * parametriSalvati.peso + 6.25 * parametriSalvati.altezza - 5 * parametriSalvati.eta + 5;
-    const tdeeAll = Math.round(bmr * 1.55) + 100;
-    const tdeeRip = Math.round(bmr * 1.55) - 250;
-    // Target deterministici (stesse formule e stessa ripartizione dell'app): l'AI li riceve e deve rispettarli.
-    const _peso = parametriSalvati.peso, _prot = Math.round(_peso * 2.0);
-    const _gAll = Math.round(_peso * 0.8), _gRip = Math.round(_peso * 0.9);
-    const _cAll = Math.round(Math.max(tdeeAll - _prot*4 - _gAll*9, 0) / 4);
-    const _cRip = Math.round(Math.max(tdeeRip - _prot*4 - _gRip*9, 0) / 4);
+    // Target deterministici (funzione unica di calcolo, stessa ripartizione dell'app): l'AI li riceve e deve rispettarli.
+    const _prot = _nut.allenamento.proteine;
+    const _gAll = _nut.allenamento.grassi, _gRip = _nut.riposo.grassi;
+    const _cAll = _nut.allenamento.carbs, _cRip = _nut.riposo.carbs;
     const _nomiPasti = ['Colazione','Metà Mattina','Pranzo','Metà Pomeriggio','Cena'];
     const _splitAll = [0.22,0.10,0.30,0.10,0.28], _splitRip = [0.22,0.08,0.32,0.08,0.30];
     const _kcalPasti = function (tot, split) {
@@ -2593,15 +2736,11 @@ function formatDieta(dieta, pasti, params) {
   const peso = (params && params.peso) || 80;
   const altezza = (params && params.altezza) || 175;
   const eta = (params && params.eta) || 40;
-  const bmr = 10 * peso + 6.25 * altezza - 5 * eta + 5;
-  const tdeeBase = Math.round(bmr * 1.55);
-  const tdeeAll = tdeeBase + 100;
-  const tdeeRip = tdeeBase - 250;
-  const prot = Math.round(peso * 2.0);
-  const grassiAll = Math.round(peso * 0.8);
-  const grassiRip = Math.round(peso * 0.9);
-  const carbsAll = Math.round(Math.max(tdeeAll - prot*4 - grassiAll*9, 0) / 4);
-  const carbsRip = Math.round(Math.max(tdeeRip - prot*4 - grassiRip*9, 0) / 4);
+  const _n = calcolaNutrizione(Object.assign({}, params, { peso: peso, altezza: altezza, eta: eta }));
+  const tdeeAll = _n.ok ? _n.allenamento.kcal : 0, tdeeRip = _n.ok ? _n.riposo.kcal : 0;
+  const prot = _n.ok ? _n.allenamento.proteine : 0;
+  const grassiAll = _n.ok ? _n.allenamento.grassi : 0, grassiRip = _n.ok ? _n.riposo.grassi : 0;
+  const carbsAll = _n.ok ? _n.allenamento.carbs : 0, carbsRip = _n.ok ? _n.riposo.carbs : 0;
 
   return `
     <div style="font-size:11px;font-weight:700;color:#8a7355;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Target Giornaliero</div>
@@ -2685,6 +2824,9 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
   const altezza = params.altezza || 175;
   const eta = params.eta || 40;
 
+  // Profilo per il calcolo (sesso, lavoro, giorni, obiettivo...): prima dei campi, perché l'evento input ricalcola
+  profiloNutrizione = { sesso: params.sesso, lavoro: params.lavoro, giorni: params.giorni, obiettivo: params.obiettivo, livello: params.livello, ritmo: params.ritmo, faseVita: params.faseVita };
+
   // Aggiorna i campi input
   const pesoEl = document.getElementById('peso');
   const altezzaEl = document.getElementById('altezza');
@@ -2720,15 +2862,11 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
   }
 
   // Calcola valori con STESSA formula dell'app
-  const bmr = 10 * peso + 6.25 * altezza - 5 * eta + 5;
-  const tdeeBase = Math.round(bmr * 1.55);
-  const tdeeAll = tdeeBase + 100;
-  const tdeeRip = tdeeBase - 250;
-  const prot = Math.round(peso * 2.0);
-  const grassiAll = Math.round(peso * 0.8);
-  const grassiRip = Math.round(peso * 0.9);
-  const carbsAll = Math.round(Math.max(tdeeAll - prot*4 - grassiAll*9, 0) / 4);
-  const carbsRip = Math.round(Math.max(tdeeRip - prot*4 - grassiRip*9, 0) / 4);
+  const _n = calcolaNutrizione(Object.assign({}, params, { peso: peso, altezza: altezza, eta: eta }));
+  const tdeeAll = _n.ok ? _n.allenamento.kcal : 0, tdeeRip = _n.ok ? _n.riposo.kcal : 0;
+  const prot = _n.ok ? _n.allenamento.proteine : 0;
+  const grassiAll = _n.ok ? _n.allenamento.grassi : 0, grassiRip = _n.ok ? _n.riposo.grassi : 0;
+  const carbsAll = _n.ok ? _n.allenamento.carbs : 0, carbsRip = _n.ok ? _n.riposo.carbs : 0;
 
   // Distribuzione pasti con percentuali differenziate
   const pastiDef = [
@@ -2884,6 +3022,7 @@ Data: ${assessment.data}
 PARAMETRI
 Peso: ${p.peso}kg | Altezza: ${p.altezza}cm | Età: ${p.eta} anni
 Obiettivo: ${p.obiettivo} | Livello: ${p.livello}
+Sesso: ${p.sesso || 'n.d.'} | Lavoro: ${p.lavoro || 'n.d.'} | Giorni di allenamento: ${p.giorni || 'n.d.'} | Durata seduta: ${p.durata ? p.durata + ' min' : 'n.d.'}
 Limitazioni: ${p.limitazioni || 'nessuna'}
 Preferenze alimentari: ${p.preferenze_alimentari || 'nessuna'}
 
@@ -2936,7 +3075,7 @@ Posteriore: ${assessment.foto?.posteriore || 'non disponibile'}
     }
   }
 
-  const blob = new Blob([contenuto], { type: 'text/plain;charset=utf-8' });
+  const blob = new Blob([conDisclaimer(contenuto)], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -2967,7 +3106,7 @@ async function scaricaDoc(tipo) {
       nomeFile = 'Piano_Allenamento.txt';
       const testo = r.piano_allenamento_completo || r.piano_allenamento || '';
       contenuto = `IL TUO COACH — PIANO DI ALLENAMENTO\nData: ${a.data}\nGenerato da: Il Tuo Coach AI Personal Trainer\n${'='.repeat(50)}\n\n${testo}`;
-      const blob = new Blob([contenuto], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([conDisclaimer(contenuto)], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -2982,7 +3121,7 @@ async function scaricaDoc(tipo) {
       nomeFile = 'Piano_Nutrizionale.txt';
       const testo = r.piano_nutrizionale_completo || `${r.piano_dieta || ''}\n\nDISTRIBUZIONE PASTI\n${r.distribuzione_pasti || 'Non disponibile'}`;
       contenuto = `IL TUO COACH — PIANO NUTRIZIONALE\nData: ${a.data}\nGenerato da: Il Tuo Coach AI Personal Trainer\n${'='.repeat(50)}\n\n${testo}`;
-      const blob = new Blob([contenuto], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([conDisclaimer(contenuto)], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -3007,7 +3146,7 @@ async function scaricaDoc(tipo) {
       }
       document.getElementById('spinner-overlay').classList.remove('active');
       contenuto = `IL TUO COACH — ASSESSMENT COMPLETO\nData: ${a.data}\nGenerato da: Il Tuo Coach AI Personal Trainer\n${'='.repeat(50)}\n\n${corpo}`;
-      const blob = new Blob([contenuto], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([conDisclaimer(contenuto)], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
