@@ -537,6 +537,23 @@
       </div>
     </div>
 
+    <!-- CICLO (solo donne, solo registrazione: non modifica allenamento o dieta) -->
+    <div class="diario-section" id="sezione-ciclo" style="display:none;">
+      <div class="diario-section-title">Ciclo e sintomi</div>
+      <div class="check-stack">
+        <div class="check-row">
+          <input type="checkbox" id="check-ciclo-in-corso">
+          <label for="check-ciclo-in-corso">Ciclo in corso oggi</label>
+        </div>
+      </div>
+      <div class="diario-lbl">Sintomi di oggi</div>
+      <div class="check-stack" id="ciclo-sintomi"></div>
+      <div class="scale-row">
+        <span class="scale-label">Disagio (1-5)</span>
+        <div class="scale-btns" id="scale-ciclo-intensita"></div>
+      </div>
+    </div>
+
     <!-- STATO EMOTIVO -->
     <div class="diario-section">
       <div class="diario-section-title"><svg class="ic" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Mente & Spirito</div>
@@ -547,6 +564,10 @@
       <div class="scale-row">
         <span class="scale-label">Energia (1-5)</span>
         <div class="scale-btns" id="scale-energia"></div>
+      </div>
+      <div class="scale-row">
+        <span class="scale-label">Stress (1-5)</span>
+        <div class="scale-btns" id="scale-stress"></div>
       </div>
 
       <div class="check-stack">
@@ -1244,7 +1265,7 @@ async function salvaStoricoLocale(chiave) {
 
 document.getElementById('nav-nutrizione').addEventListener('click', () => switchTab('nutrizione'));
 document.getElementById('nav-allenamento').addEventListener('click', () => switchTab('allenamento'));
-document.getElementById('nav-diario').addEventListener('click', () => { switchTab('diario'); renderStoricoDiario(); });
+document.getElementById('nav-diario').addEventListener('click', () => { switchTab('diario'); aggiornaSezioneCiclo(); renderStoricoDiario(); });
 
 function switchTab(tab) {
   document.getElementById('tab-nutrizione').classList.toggle('active', tab === 'nutrizione');
@@ -1750,6 +1771,20 @@ function formatDataDiario(iso) {
 }
 
 // Scale buttons
+// DIARIO-CICLO-START
+const CICLO_SINTOMI = ['Crampi', 'Gonfiore', 'Mal di testa', 'Irritabilità', 'Stanchezza', 'Sensibilità al seno', 'Vampate di calore'];
+// La sezione ciclo compare solo per le donne che non hanno indicato la menopausa
+function cicloVisibile(parametri) { return !!parametri && parametri.sesso === 'F' && parametri.faseVita !== 'menopausa'; }
+function descriviCiclo(c) {
+  if (!c || typeof c !== 'object') return '';
+  const p = [];
+  if (c.in_corso) p.push('in corso');
+  if (Array.isArray(c.sintomi) && c.sintomi.length) p.push(c.sintomi.join(', '));
+  if (c.intensita) p.push('disagio ' + c.intensita + '/5');
+  return p.join(' · ');
+}
+// DIARIO-CICLO-END
+
 function creaScaleButtons(containerId, valori, prefix) {
   const container = document.getElementById(containerId);
   valori.forEach(function(v) {
@@ -1770,6 +1805,18 @@ creaScaleButtons('scale-sonno', ['4','5','6','7','8','9'], 'sonno');
 creaScaleButtons('scale-qualita-sonno', ['1','2','3','4','5'], 'qualita-sonno');
 creaScaleButtons('scale-emotivo', ['1','2','3','4','5'], 'emotivo');
 creaScaleButtons('scale-energia', ['1','2','3','4','5'], 'energia');
+creaScaleButtons('scale-stress', ['1','2','3','4','5'], 'stress');
+creaScaleButtons('scale-ciclo-intensita', ['1','2','3','4','5'], 'ciclo-intensita');
+CICLO_SINTOMI.forEach(function (nome, i) {
+  const r = document.createElement('div'); r.className = 'check-row';
+  r.innerHTML = '<input type="checkbox" id="ciclo-s-' + i + '"><label for="ciclo-s-' + i + '">' + nome + '</label>';
+  document.getElementById('ciclo-sintomi').appendChild(r);
+});
+// La sezione compare solo per le donne (sesso dall'assessment); in menopausa non ha senso parlare di ciclo
+function aggiornaSezioneCiclo() {
+  const p = (typeof storico === 'object' && storico && storico.assessment && storico.assessment.parametri) || null;
+  document.getElementById('sezione-ciclo').style.display = cicloVisibile(p) ? 'block' : 'none';
+}
 
 function getScaleVal(containerId) {
   const sel = document.querySelector('#' + containerId + ' .scale-btn.sel');
@@ -1819,6 +1866,16 @@ document.getElementById('add-sintomo-btn').addEventListener('click', function() 
   aggiungiSintomo('', '');
 });
 
+// Dati del ciclo: solo se la sezione è visibile (donne); altrimenti nessun campo salvato
+function raccogliCiclo() {
+  if (document.getElementById('sezione-ciclo').style.display === 'none') return null;
+  const sintomi = CICLO_SINTOMI.filter(function (n, i) { return document.getElementById('ciclo-s-' + i).checked; });
+  const inCorso = document.getElementById('check-ciclo-in-corso').checked;
+  const intensita = getScaleVal('scale-ciclo-intensita');
+  if (!inCorso && !sintomi.length && !intensita) return null;
+  return { in_corso: inCorso, sintomi: sintomi, intensita: intensita };
+}
+
 // Salva voce diario
 document.getElementById('diario-save-btn').addEventListener('click', async function() {
   const sintomi = [];
@@ -1837,6 +1894,8 @@ document.getElementById('diario-save-btn').addEventListener('click', async funct
     sonno_qualita: getScaleVal('scale-qualita-sonno'),
     stato_emotivo: getScaleVal('scale-emotivo'),
     energia: getScaleVal('scale-energia'),
+    stress: getScaleVal('scale-stress'),
+    ciclo: raccogliCiclo(),
     brain_dump: document.getElementById('check-braindump').checked,
     respiro: document.getElementById('check-respiro').checked,
     palestra: document.getElementById('check-palestra').checked,
@@ -1880,7 +1939,10 @@ async function renderStoricoDiario() {
       }).join(', ') + '<br>';
     }
     if (v.sonno_ore) html += '<b>Sonno:</b> ' + v.sonno_ore + 'h · Qualità ' + (v.sonno_qualita || '—') + '/5<br>';
-    if (v.stato_emotivo) html += '<b>Umore:</b> ' + v.stato_emotivo + '/5 · <b>Energia:</b> ' + (v.energia || '—') + '/5<br>';
+    if (v.stato_emotivo) html += '<b>Umore:</b> ' + v.stato_emotivo + '/5 · <b>Energia:</b> ' + (v.energia || '—') + '/5' + (v.stress ? ' · <b>Stress:</b> ' + v.stress + '/5' : '') + '<br>';
+    else if (v.stress) html += '<b>Stress:</b> ' + v.stress + '/5<br>';
+    const _cic = descriviCiclo(v.ciclo);
+    if (_cic) html += '<b>Ciclo:</b> ' + _cic + '<br>';
 
     const check = [];
     if (v.brain_dump) check.push('Brain Dump ✓');
@@ -3194,6 +3256,8 @@ function diarioPerPrompt(voci, dataOggi, giorni) {
     if (v.sonno_ore) p.push('sonno ' + v.sonno_ore + 'h' + (v.sonno_qualita ? ' (qualità ' + v.sonno_qualita + '/5)' : ''));
     if (v.stato_emotivo) p.push('umore ' + v.stato_emotivo + '/5');
     if (v.energia) p.push('energia ' + v.energia + '/5');
+    if (v.stress) p.push('stress ' + v.stress + '/5');
+    { const cic = descriviCiclo(v.ciclo); if (cic) p.push('ciclo: ' + cic); }
     if (Array.isArray(v.sintomi) && v.sintomi.length) p.push('sintomi: ' + v.sintomi.map(function (x) { return tronca(x && x.nome, 60) + (x && x.intensita ? ' (' + x.intensita + '/5)' : ''); }).join(', '));
     p.push(v.brain_dump ? 'brain dump fatto' : 'brain dump NON fatto');
     p.push(v.respiro ? 'respiro fatto' : 'respiro NON fatto');
