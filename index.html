@@ -85,6 +85,7 @@
 
   .giorni-row { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; }
   .giorno-btn { flex: 0 0 auto; padding: 9px 13px; border-radius: 7px; font-size: 12.5px; border: 1px solid #e0d9c8; background: #fff; color: #1a2b3a; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .seduta-titolo { font-size:13px; font-weight:700; color:#1a2b3a; margin:2px 2px 10px; }
   .giorno-btn.active { border: 1.5px solid #1a2b3a; background: #1a2b3a; color: #f4f1ea; }
 
   .salvataggio-msg { font-size: 11.5px; color: #6b8e7a; margin-bottom: 8px; font-weight: 600; min-height: 16px; }
@@ -461,7 +462,7 @@
 
     <div class="day-switch" role="group" aria-label="Tipo di giorno">
       <button type="button" class="day-pill active" id="btn-allenamento" aria-pressed="true">
-        <div class="t1">Giorno Allenamento</div><div class="t2">Lun · Mer · Ven</div>
+        <div class="t1">Giorno Allenamento</div><div class="t2">Giorni a scelta</div>
       </button>
       <button type="button" class="day-pill" id="btn-riposo" aria-pressed="false">
         <div class="t1">Giorno Riposo</div><div class="t2">Mar · Gio · Sab · Dom</div>
@@ -691,11 +692,22 @@
           </select>
         </div>
         <div class="profilo-two-col">
-          <div class="profilo-field"><label>Giorni di allenamento a settimana</label>
+          <div class="profilo-field"><label>Giorni a settimana</label>
             <select id="p-giorni"><option value="">Seleziona…</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
           </div>
-          <div class="profilo-field"><label>Durata media di una seduta</label>
+          <div class="profilo-field"><label>Durata della seduta</label>
             <select id="p-durata"><option value="">Seleziona…</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option></select>
+          </div>
+        </div>
+        <div class="profilo-field"><label>Cardio preferito (facoltativo)</label>
+          <select id="p-cardio-tipo"><option value="">Nessuna preferenza</option><option value="tapis roulant">Tapis roulant</option><option value="ellittica">Ellittica</option><option value="cyclette">Cyclette</option><option value="altro">Altro</option></select>
+        </div>
+        <div class="profilo-two-col" id="campo-cardio-dettagli" style="display:none;">
+          <div class="profilo-field"><label>Minuti a sessione</label>
+            <select id="p-cardio-minuti"><option value="">Seleziona…</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select>
+          </div>
+          <div class="profilo-field"><label>Sessioni a settimana</label>
+            <select id="p-cardio-sessioni"></select>
           </div>
         </div>
         <div class="profilo-field" id="campo-ritmo" style="display:none;"><label>Ritmo di dimagrimento</label>
@@ -1011,6 +1023,178 @@ function aggiornaAnello(pct) {
   });
 }
 
+// SCHEDA-FLEX-START
+// Scheda flessibile (voce 29, Master Document 9.7.7): sedute = giorni dichiarati (2-6), struttura per giorni e durata,
+// tetto di serie per seduta (convenzione dichiarata: 5 min di riscaldamento + 3,5 min a serie), cardio, avvisi del coach.
+const SCHEDA_RISCALDAMENTO_MIN = 5;
+const SCHEDA_MIN_PER_SERIE = 3.5;
+const SCHEDA_GRUPPI_MUSCOLARI = 6;   // petto, schiena, spalle, quadricipiti, posteriori e glutei, braccia
+const SCHEDA_SOGLIA_SERIE = 4;       // serie settimanali minime per gruppo (Iversen 2021)
+const CARDIO_TIPI = ['tapis roulant', 'ellittica', 'cyclette', 'altro'];
+const CARDIO_MINUTI = [10, 15, 20, 30, 45];
+
+function strutturaSedute(giorni, durata) {
+  const g = parseInt(giorni, 10), d = parseInt(durata, 10) || 0;
+  if (g === 2) return d >= 60 ? ['Full body A', 'Full body B'] : ['Push + gambe', 'Pull + gambe'];
+  if (g === 3) return ['Push (con quadricipiti)', 'Pull (con posteriori della coscia e glutei)', 'Full body'];
+  if (g === 4) return ['Push', 'Pull', 'Full body', 'Gambe'];
+  if (g === 5) return ['Push', 'Pull', 'Legs', 'Upper', 'Lower'];
+  if (g === 6) return ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'];
+  return null;
+}
+function serieMassimeSeduta(durata, cardioMin) {
+  const d = parseInt(durata, 10) || 0, c = parseInt(cardioMin, 10) || 0;
+  return Math.max(3, Math.round((d - SCHEDA_RISCALDAMENTO_MIN - c) / SCHEDA_MIN_PER_SERIE));
+}
+function normalizzaCardio(c) {
+  if (!c || !CARDIO_TIPI.includes(c.tipo)) return null;
+  const minuti = parseInt(c.minuti, 10), sessioni = parseInt(c.sessioni, 10);
+  if (!CARDIO_MINUTI.includes(minuti) || !(sessioni >= 1)) return null;
+  return { tipo: c.tipo, minuti: minuti, sessioni: sessioni };
+}
+function riepilogoScheda(p) {
+  const strutt = strutturaSedute(p && p.giorni, p && p.durata);
+  if (!strutt) return { ok: false, errore: 'Giorni di allenamento fuori da 2-6' };
+  const n = strutt.length, cardio = normalizzaCardio(p.cardio);
+  if (cardio && cardio.sessioni > n) cardio.sessioni = n;
+  const capPieno = serieMassimeSeduta(p.durata, 0);
+  const capCardio = cardio ? serieMassimeSeduta(p.durata, cardio.minuti) : capPieno;
+  const nCardio = cardio ? cardio.sessioni : 0;
+  const serieSettimana = capPieno * (n - nCardio) + capCardio * nCardio;
+  return {
+    ok: true, n: n, strutt: strutt, durata: parseInt(p.durata, 10), cardio: cardio,
+    capPieno: capPieno, capCardio: capCardio, serieSettimana: serieSettimana,
+    sottoSoglia: serieSettimana < SCHEDA_SOGLIA_SERIE * SCHEDA_GRUPPI_MUSCOLARI,
+    principianteTroppiGiorni: p.livello === 'principiante' && n >= 5
+  };
+}
+// Core: sempre presente; con problemi o dolori alla schiena è obbligatorio in ogni seduta. Con poco tempo (30-45 min) solo gli esercizi essenziali.
+const CORE_ESSENZIALI = ['Dead Bug', 'Bird Dog'];
+function haProblemiSchiena(limitazioni) {
+  return /schiena|lomb|dors|cervical|sciat|ernia|protrusion|disc[oi]|colonna|scoliosi|\bL\d\s*-?\s*S\d|mal di schiena/i.test(String(limitazioni || ''));
+}
+function regolaCore(p) {
+  const poco = (parseInt(p && p.durata, 10) || 0) <= 45;
+  const schiena = haProblemiSchiena(p && p.limitazioni);
+  const quali = poco ? 'solo gli esercizi essenziali (' + CORE_ESSENZIALI.join(' e ') + ')' : 'Dead Bug, Bird Dog, Pallof Press e Plank TRX';
+  return (schiena ? 'CORE OBBLIGATORIO in ogni seduta, senza eccezioni: l\'utente ha problemi o dolori alla schiena. ' : 'CORE: ') +
+    'si fa nel riscaldamento e non conta nel tetto di serie; ' + (poco ? 'poiché il tempo è poco, ' : '') + 'inserisci ' + quali + '.';
+}
+function ripetizioniPerObiettivo(ob) {
+  if (ob === 'massa' || ob === 'ricomposizione') return 'Ripetizioni 6-8, alternando serie da 6 e da 8 con progressione graduale del carico.';
+  if (ob === 'perdita_peso' || ob === 'definizione') return 'Ripetizioni fino a 15, con carichi gestibili in deficit calorico. Non dire che più ripetizioni bruciano più grasso: la perdita di grasso dipende dal deficit calorico.';
+  if (ob === 'performance') return 'Ripetizioni fino a 15 come nella perdita di peso, ma calorie a mantenimento: se lo sport richiede forza massima puoi alzare il carico.';
+  return 'Ripetizioni 6-12 secondo l\'obiettivo.';
+}
+function istruzioniScheda(p) {
+  const r = riepilogoScheda(p);
+  if (!r.ok) return '';
+  const righe = [];
+  righe.push('STRUTTURA OBBLIGATORIA: esattamente ' + r.n + ' sedute, nell\'ordine: ' + r.strutt.map(function (t, i) { return 'GIORNO ' + (i + 1) + ' — ' + t; }).join('; ') + '. Le sedute non sono legate ai giorni della settimana. Non aggiungere né togliere sedute.');
+  righe.push('DURATA: ' + r.durata + ' minuti totali per seduta. Tetto di serie per seduta (escluso il core, che si fa nel riscaldamento): ' + r.capPieno + ' serie. Convenzione: 5 minuti di riscaldamento e 3,5 minuti a serie. Non superare il tetto.');
+  if (r.cardio) {
+    righe.push('CARDIO RICHIESTO DALL\'UTENTE: ' + r.cardio.tipo + ', ' + r.cardio.minuti + ' minuti, in ' + r.cardio.sessioni + ' sedute a settimana. Inseriscilo a fine seduta come ultima riga "' + r.cardio.tipo + ' ' + r.cardio.minuti + ' min". Nelle sedute con cardio il tetto scende a ' + r.capCardio + ' serie, perché la durata dichiarata è il tempo totale.');
+  } else if (r.durata >= 75) {
+    righe.push('CARDIO: l\'utente non ha indicato preferenze. Puoi proporre 15-30 minuti di cardio (tapis roulant, ellittica o cyclette) in alcune sedute, scrivendo che è facoltativo; il cardio sottrae tempo alle serie (3,5 minuti a serie).');
+  } else {
+    righe.push('CARDIO: non inserirlo, a meno che l\'utente lo chieda in chat.');
+  }
+  righe.push(regolaCore(p));
+  righe.push(ripetizioniPerObiettivo(p.obiettivo));
+  righe.push('VOLUME: con questo piano ci sono al massimo ' + r.serieSettimana + ' serie a settimana in totale. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
+  if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe).');
+  if (r.principianteTroppiGiorni) righe.push('AVVISO DA DARE (principiante con ' + r.n + ' giorni): scrivi che per chi è alle prime armi le sedute in più possono non dare benefici aggiuntivi e che la motivazione può calare (Behm et al.); costruisci comunque la scheda con meno serie per muscolo a ogni seduta; chiedi quanti di questi giorni riesce a mantenere nei mesi difficili e dì che nel check mensile si ricalibra.');
+  righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, citando la knowledge.');
+  return righe.join('\n');
+}
+function formatoSchedaBreve(p) {
+  const r = riepilogoScheda(p);
+  const n = r.ok ? r.n : 3;
+  let s = 'CORE: esercizio1 serie x rip; esercizio2 serie x rip\n';
+  for (let i = 1; i <= n; i++) s += 'GIORNO ' + i + ' — titolo: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip\n';
+  return s + 'NOTE: nota1; nota2; nota3';
+}
+
+// Parser unico del piano: righe "GIORNO n — titolo: es serie x rip; ..." oppure titoli markdown con tabelle.
+// I piani vecchi (PUSH / PULL / TOTAL_BODY) restano leggibili con le chiavi storiche (lunedi, mercoledi, venerdi).
+function parsePianoSessioni(testo) {
+  const LEG = { PUSH: ['lunedi', 'Push'], PULL: ['mercoledi', 'Pull'], TOTAL_BODY: ['venerdi', 'Total Body'] };
+  const core = [], sess = {}, ordine = [];
+  let cur = null, nuovo = false;
+  const nomePulito = function (s) { return String(s).replace(/\*\*/g, '').replace(/\s*\d+\s*[x×]\s*\d.*$/i, '').trim(); };
+  const serieDi = function (s) { const m = String(s).match(/(\d+)\s*[x×]\s*\d/i); return m ? parseInt(m[1], 10) : 0; };
+  const apri = function (chiave, titolo) {
+    if (!sess[chiave]) { sess[chiave] = { chiave: chiave, titolo: titolo, esercizi: [], serie: 0 }; ordine.push(chiave); }
+    else if (titolo && !sess[chiave].titolo) sess[chiave].titolo = titolo;
+    return sess[chiave];
+  };
+  const aggiungi = function (dove, nome, sr) {
+    if (!nome || /^(esercizio|serie|note|#|\d+)$/i.test(nome)) return;
+    if (dove === 'CORE') { core.push(nome); return; }
+    const s = sess[dove]; if (!s) return;
+    s.esercizi.push(nome); s.serie += serieDi(sr || '');
+  };
+  const aggiungiLista = function (dove, val) {
+    String(val || '').split(';').forEach(function (x) { const nome = nomePulito(x); if (nome) aggiungi(dove, nome, x); });
+  };
+  String(testo || '').split('\n').forEach(function (line) {
+    const t = line.trim().replace(/\*\*/g, '');
+    if (!t) return;
+    const tabella = t.startsWith('|');
+    let m = !tabella && t.match(/^[#\s\-\d).]*GIORNO\s*(\d+)\s*[—–:\-]*\s*([^:|]*?)\s*(?::\s*(.*))?$/i);
+    if (m) {
+      nuovo = true;
+      cur = 'giorno' + parseInt(m[1], 10);
+      apri(cur, m[2].trim());
+      if (m[3]) aggiungiLista(cur, m[3]);
+      return;
+    }
+    if (/^#+/.test(t)) {
+      if (/CORE/i.test(t)) cur = 'CORE';
+      else if (/PUSH|LUNED[ÌI]/i.test(t)) { cur = LEG.PUSH[0]; apri(cur, LEG.PUSH[1]); }
+      else if (/PULL|MERCOLED[ÌI]/i.test(t)) { cur = LEG.PULL[0]; apri(cur, LEG.PULL[1]); }
+      else if (/TOTAL.BODY|VENERD[ÌI]/i.test(t)) { cur = LEG.TOTAL_BODY[0]; apri(cur, LEG.TOTAL_BODY[1]); }
+      else cur = null;
+      return;
+    }
+    if (!tabella) {
+      const l = t.match(/^(CORE|PUSH|PULL|TOTAL_?BODY|NOTE)\s*:\s*(.*)$/i);
+      if (l) {
+        const k = l[1].toUpperCase().replace('TOTALBODY', 'TOTAL_BODY');
+        if (k === 'CORE') { cur = 'CORE'; aggiungiLista('CORE', l[2]); }
+        else if (k === 'NOTE') cur = null;
+        else { cur = LEG[k][0]; apri(cur, LEG[k][1]); aggiungiLista(cur, l[2]); }
+      }
+      return;
+    }
+    if (!cur || t.includes('---')) return;
+    const celle = t.split('|').slice(1, -1).map(function (c) { return c.trim(); });
+    if (!celle.length) return;
+    let i = 0;
+    if (/^#$|^\d+$/.test(celle[0]) && celle.length > 1) i = 1;
+    const nome = nomePulito(celle[i] || '');
+    const sr = celle[i + 1] || '';
+    if (nome && /\d/.test(sr) || (nome && !/^(esercizio|serie|note|#|\d+)$/i.test(nome) && cur !== 'CORE')) aggiungi(cur, nome, sr);
+    else if (nome && cur === 'CORE') aggiungi('CORE', nome, sr);
+  });
+  return { core: core, sessioni: ordine.filter(function (k) { return k !== 'CORE'; }).map(function (k) { return sess[k]; }), nuovo: nuovo };
+}
+// Controllo del piano generato: esattamente N sedute, esercizi sufficienti, serie entro il tetto (tolleranza 1).
+function validaPianoSedute(parsed, p) {
+  const r = riepilogoScheda(p);
+  if (!r.ok) return { ok: true, problemi: [] };
+  const problemi = [];
+  if (!parsed.nuovo || parsed.sessioni.length !== r.n) problemi.push('Servono esattamente ' + r.n + ' sedute intitolate "GIORNO n — titolo"; ne ho trovate ' + (parsed.nuovo ? parsed.sessioni.length : 0) + '.');
+  const minEs = r.durata <= 30 ? 2 : 3;
+  parsed.sessioni.forEach(function (s, i) {
+    if (s.esercizi.length < minEs) problemi.push('La seduta ' + (i + 1) + ' ha meno di ' + minEs + ' esercizi.');
+    const cap = Math.max(r.capPieno, r.capCardio);
+    if (s.serie > cap + 1) problemi.push('La seduta ' + (i + 1) + ' ha ' + s.serie + ' serie, il tetto è ' + cap + '.');
+  });
+  return { ok: problemi.length === 0, problemi: problemi };
+}
+// SCHEDA-FLEX-END
+
 // Core in ogni sessione (come nel piano generato dall'assessment).
 const CORE_DEFAULT = ['Dead Bug', 'Bird Dog', 'Pallof Press', 'Plank TRX'];
 const SCHEDA = {
@@ -1027,6 +1211,8 @@ function estraiPrescrizioni(pianoTesto) {
   String(pianoTesto || '').split('\n').forEach(function (line) {
     const t = line.trim();
     if (/^#+/.test(t)) {
+      const gg = t.match(/GIORNO\s*(\d+)/i);
+      if (gg) { sez = 'GIORNO' + parseInt(gg[1], 10); if (!out[sez]) out[sez] = {}; return; }
       if (/CORE/i.test(t)) sez = 'CORE';
       else if (/PUSH|LUNED[ÌI]/i.test(t)) sez = 'PUSH';
       else if (/PULL|MERCOLED[ÌI]/i.test(t)) sez = 'PULL';
@@ -1564,6 +1750,12 @@ function renderGiorni() {
 
 function renderEsercizi() {
   eserciziList.innerHTML = '';
+  if (SCHEDA[giornoCorrente] && SCHEDA[giornoCorrente].sottotitolo) {
+    const st = document.createElement('div');
+    st.className = 'seduta-titolo';
+    st.textContent = SCHEDA[giornoCorrente].sottotitolo;
+    eserciziList.appendChild(st);
+  }
   SCHEDA[giornoCorrente].esercizi.forEach((nome) => {
     eserciziList.appendChild(creaEsercizioCard(nome));
   });
@@ -1579,7 +1771,7 @@ function creaEsercizioCard(nome) {
 
   const head = document.createElement('button');
   head.className = 'es-head';
-  const presc = cercaPrescrizione(PRESCRIZIONI, SESSIONE_ID[giornoCorrente], nome);
+  const presc = cercaPrescrizione(PRESCRIZIONI, SESSIONE_ID[giornoCorrente] || String(giornoCorrente).toUpperCase(), nome);
   const prescHtml = presc
     ? '<div class="es-presc"><span class="es-sr">' + escHtml(presc.sr) + '</span>' + (presc.note ? '<span class="es-nota"> · ' + escHtml(presc.note) + '</span>' : '') + '</div>'
     : '';
@@ -2033,6 +2225,7 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
     giorni: parseInt(document.getElementById('p-giorni').value) || 0,
     durata: parseInt(document.getElementById('p-durata').value) || 0,
     ritmo: document.getElementById('campo-ritmo').style.display === 'none' ? null : document.getElementById('p-ritmo').value,
+    cardio: leggiCardioForm(),
     faseVita: document.getElementById('campo-fase-vita').style.display === 'none' ? null : document.getElementById('p-fase-vita').value,
     vita: parseFloat(document.getElementById('p-vita').value) || 0,
     fianchi: parseFloat(document.getElementById('p-fianchi').value) || 0,
@@ -2055,6 +2248,7 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
   if (!parametriSalvati.lavoro) _mancanti.push('Tipo di lavoro');
   if (!(parametriSalvati.giorni >= 2)) _mancanti.push('Giorni di allenamento');
   if (!(parametriSalvati.durata > 0)) _mancanti.push('Durata media della seduta');
+  if (document.getElementById('p-cardio-tipo').value && !parametriSalvati.cardio) _mancanti.push('Minuti e sessioni del cardio (o togli il cardio)');
   if (_mancanti.length) {
     parametriSalvati = null;
     alert('Compila prima: ' + _mancanti.join(', ') + '. Servono per calcolare i target e costruire la scheda.');
@@ -2077,6 +2271,23 @@ function aggiornaCampiCondizionali() {
   if (!moderatoOk) document.getElementById('p-ritmo').value = 'graduale';
   document.getElementById('campo-fase-vita').style.display = document.getElementById('p-sesso').value === 'F' ? 'block' : 'none';
 }
+// Cardio facoltativo: tipo, minuti per sessione, sessioni a settimana (da 1 al numero dei giorni di allenamento)
+function aggiornaCardioForm() {
+  const tipo = document.getElementById('p-cardio-tipo').value;
+  document.getElementById('campo-cardio-dettagli').style.display = tipo ? 'grid' : 'none';
+  const sel = document.getElementById('p-cardio-sessioni');
+  const max = parseInt(document.getElementById('p-giorni').value, 10) || 0;
+  const prima = sel.value;
+  sel.innerHTML = '<option value="">Seleziona…</option>' + Array.from({ length: max }, function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>'; }).join('');
+  if (prima && parseInt(prima, 10) <= max) sel.value = prima;
+}
+function leggiCardioForm() {
+  const tipo = document.getElementById('p-cardio-tipo').value;
+  if (!tipo) return null;
+  return normalizzaCardio({ tipo: tipo, minuti: document.getElementById('p-cardio-minuti').value, sessioni: document.getElementById('p-cardio-sessioni').value });
+}
+['p-cardio-tipo', 'p-giorni'].forEach(function (id) { document.getElementById(id).addEventListener('change', aggiornaCardioForm); });
+aggiornaCardioForm();
 ['p-obiettivo', 'p-sesso', 'p-peso', 'p-altezza'].forEach(function (id) { document.getElementById(id).addEventListener('input', aggiornaCampiCondizionali); });
 aggiornaCampiCondizionali();
 document.getElementById('disclaimer-piani').textContent = DISCLAIMER_PIANI;
@@ -2360,19 +2571,33 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     };
     const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
     const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. ${REGOLE_COACH}`;
-    const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" e, per ogni sessione, una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche. Max 600 parole.`;
+    const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE"; per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Max 900 parole.`;
+    const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
+${istruzioniScheda(parametriSalvati)}
+Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento}`;
     const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. ${REGOLE_COACH}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
     const [t6, t7, t8] = await Promise.all([
-      chiamaClaude([{ role: 'user', content: `Scheda allenamento professionale. ${ctxAllenamento}
-Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (ogni sessione): Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec 3)PUSH - LUNEDÌ: 5 esercizi con serie x rip e note tecniche 4)PULL - MERCOLEDÌ: 5 esercizi con serie x rip e note tecniche inclusi curl bicipiti hammer 5)TOTAL BODY - VENERDÌ: 5 esercizi con serie x rip e note tecniche 6)NOTE per limitazioni fisiche. ${formatoAllenamento}` }], { maxTokens: 2500 }).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
+      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], { maxTokens: 4000 }).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
 Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal. Max 600 parole.` }], { maxTokens: 2500 }).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; }),
       callClaude([{ role: 'user', content: promptDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }) }])
     ]);
-    const r6 = { piano_allenamento_completo: t6.trim() };
+    // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
+    let testoScheda = t6.trim();
+    try {
+      const chkS = validaPianoSedute(parsePianoSessioni(testoScheda), parametriSalvati);
+      if (!chkS.ok) {
+        console.warn('Scheda fuori struttura:', chkS.problemi.join(' | '));
+        document.getElementById('spinner-msg').textContent = 'Ricalibro la scheda sulla struttura richiesta...';
+        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${chkS.problemi.join(' ')}\n${istruzioniScheda(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], { maxTokens: 4000 }).then(function (r) { return r.testo; });
+        const chkS2 = validaPianoSedute(parsePianoSessioni(nuovoS), parametriSalvati);
+        if (chkS2.ok || chkS2.problemi.length < chkS.problemi.length) testoScheda = nuovoS.trim();
+      }
+    } catch (e) { console.error('Controllo scheda:', e); }
+    const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
     let testoNutrizione = t7.trim();
     try {
@@ -2435,7 +2660,7 @@ function formatPiano(testo) {
   if (!testo) return '';
 
   // Se il testo contiene il formato strutturato PUSH:/PULL:/CORE:
-  const haStruttura = /^(CORE|PUSH|PULL|TOTAL_BODY|NOTE):/m.test(testo.toUpperCase());
+  const haStruttura = /^(CORE|PUSH|PULL|TOTAL_BODY|NOTE):/m.test(testo.toUpperCase()) || /^GIORNO\s*\d+[^:\n]*:/im.test(testo);
 
   if (haStruttura) {
     const sessioni = { 'CORE': '🧘 Core — Prima di ogni sessione', 'PUSH': '💪 Push', 'PULL': '🔄 Pull', 'TOTAL_BODY': '⚡ Total Body', 'NOTE': '📝 Note' };
@@ -2446,7 +2671,7 @@ function formatPiano(testo) {
       if (colonIdx < 0) return;
       const key = line.slice(0, colonIdx).trim().toUpperCase();
       const val = line.slice(colonIdx + 1).trim();
-      const label = sessioni[key];
+      const label = /^GIORNO\s*\d/.test(key) ? '💪 ' + line.slice(0, colonIdx).trim() : sessioni[key];
       if (label) {
         html += `<div style="margin-top:14px;margin-bottom:6px;font-size:12px;font-weight:700;color:#1a2b3a;letter-spacing:0.06em;text-transform:uppercase;border-bottom:2px solid #1a2b3a;padding-bottom:4px;">${label}</div>`;
         val.split(';').map(s => s.trim()).filter(Boolean).forEach(esercizio => {
@@ -3024,53 +3249,22 @@ function popolaTabAllenamentoAssessment(pianoTesto) {
   if (intro) intro.textContent = 'Piano aggiornato dall\'assessment AI. Registra i tuoi carichi qui sotto.';
 
   try { PRESCRIZIONI = estraiPrescrizioni(pianoTesto); } catch (e) { PRESCRIZIONI = null; }
-  const sessioniData = {};
-  const haStruttura = /^(CORE|PUSH|PULL|TOTAL_BODY|NOTE):/m.test(pianoTesto.toUpperCase());
-
-  if (haStruttura) {
-    pianoTesto.split('\n').filter(l => l.trim()).forEach(line => {
-      const colonIdx = line.indexOf(':');
-      if (colonIdx < 0) return;
-      const key = line.slice(0, colonIdx).trim().toUpperCase().replace(/[^A-Z_]/g,'');
-      const val = line.slice(colonIdx + 1).trim();
-      if (['CORE','PUSH','PULL','TOTALBODY','TOTAL_BODY'].includes(key)) {
-        sessioniData[key === 'TOTALBODY' ? 'TOTAL_BODY' : key] = val;
-      }
+  const parsed = parsePianoSessioni(pianoTesto);
+  const core = parsed.core.length > 0 ? parsed.core : ['Dead Bug', 'Bird Dog', 'Pallof Press', 'Plank TRX'];
+  if (parsed.sessioni.length > 0) {
+    // Nuova scheda: le sedute del piano sostituiscono quelle precedenti (N sedute, "Giorno 1" … "Giorno N", o le tre storiche).
+    Object.keys(SCHEDA).forEach(function (k) { delete SCHEDA[k]; });
+    Object.keys(SESSIONE_ID).forEach(function (k) { delete SESSIONE_ID[k]; });
+    parsed.sessioni.forEach(function (se, i) {
+      const nuova = /^giorno\d+$/.test(se.chiave);
+      const num = se.chiave.slice(6);
+      const etichetta = nuova ? (parsed.sessioni.length <= 4 ? 'Giorno ' + num : 'G' + num) : se.titolo;
+      SCHEDA[se.chiave] = { titolo: etichetta, sottotitolo: nuova ? 'Giorno ' + num + (se.titolo ? ' · ' + se.titolo : '') : '', esercizi: [...core, ...se.esercizi] };
+      SESSIONE_ID[se.chiave] = nuova ? se.chiave.toUpperCase() : ({ lunedi: 'PUSH', mercoledi: 'PULL', venerdi: 'TOTAL_BODY' })[se.chiave];
     });
-  } else {
-    // Formato markdown con tabelle
-    let sezioneCorrente = null;
-    pianoTesto.split('\n').forEach(line => {
-      const trimmed = line.trim();
-      if (/^#+/.test(trimmed)) {
-        if (/CORE/i.test(trimmed)) sezioneCorrente = 'CORE';
-        else if (/PUSH|LUNEDÌ|LUNEDI/i.test(trimmed)) sezioneCorrente = 'PUSH';
-        else if (/PULL|MERCOLEDÌ|MERCOLEDI/i.test(trimmed)) sezioneCorrente = 'PULL';
-        else if (/TOTAL.BODY|VENERDÌ|VENERDI/i.test(trimmed)) sezioneCorrente = 'TOTAL_BODY';
-        else sezioneCorrente = null;
-      } else if (sezioneCorrente && trimmed.startsWith('|') && !trimmed.includes('---')) {
-        const cells = trimmed.split('|').filter(c => c.trim());
-        if (cells.length > 0) {
-          // Se la prima colonna è '#' o un numero, prendi la seconda colonna
-          let nomeEs = cells[0].trim().replace(/\*\*/g,'');
-          if (/^#$|^\d+$/.test(nomeEs) && cells.length > 1) {
-            nomeEs = cells[1].trim().replace(/\*\*/g,'');
-          }
-          if (nomeEs && !/^(esercizio|serie|note|#|\d+)$/i.test(nomeEs)) {
-            if (!sessioniData[sezioneCorrente]) sessioniData[sezioneCorrente] = '';
-            sessioniData[sezioneCorrente] += (sessioniData[sezioneCorrente] ? ';' : '') + nomeEs;
-          }
-        }
-      }
-    });
+    giornoCorrente = parsed.sessioni[0].chiave;
+    esercizioAperto = null;
   }
-
-  const parseEs = val => val ? val.split(';').map(s => s.trim().replace(/\d+x.*/,'').replace(/\*\*/g,'').trim()).filter(Boolean) : [];
-  const core = parseEs(sessioniData.CORE).length > 0 ? parseEs(sessioniData.CORE) : ['Dead Bug', 'Bird Dog', 'Pallof Press', 'Plank TRX'];
-
-  if (sessioniData.PUSH) SCHEDA.lunedi.esercizi = [...core, ...parseEs(sessioniData.PUSH)];
-  if (sessioniData.PULL) SCHEDA.mercoledi.esercizi = [...core, ...parseEs(sessioniData.PULL)];
-  if (sessioniData.TOTAL_BODY) SCHEDA.venerdi.esercizi = [...core, ...parseEs(sessioniData.TOTAL_BODY)];
 
   if (typeof renderGiorni === 'function') renderGiorni();
   if (typeof renderEsercizi === 'function') renderEsercizi();
@@ -3133,6 +3327,7 @@ Posteriore: ${assessment.foto?.posteriore || 'non disponibile'}
         const key = l.slice(0, colonIdx).trim().toUpperCase();
         const val = l.slice(colonIdx + 1).trim();
         const labels = { 'CORE': '=== CORE (Prima di ogni sessione) ===', 'PUSH': '=== PUSH ===', 'PULL': '=== PULL ===', 'TOTAL_BODY': '=== TOTAL BODY ===', 'NOTE': '=== NOTE ===' };
+        if (/^GIORNO\s*\d/.test(key)) return `\n=== ${l.slice(0, colonIdx).trim().toUpperCase()} ===\n${val.split(';').map(e => '• ' + e.trim()).join('\n')}`;
         if (labels[key]) return `\n${labels[key]}\n${val.split(';').map(e => '• ' + e.trim()).join('\n')}`;
         return l;
       }).join('\n')}`;

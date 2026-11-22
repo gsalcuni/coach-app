@@ -54,7 +54,7 @@ test('piani generati con una sola chiamata ciascuno, con continuazione', () => {
   assert.ok(!h.includes('parte 1 di 2') && !h.includes('parte 2 di 2'));
   assert.ok(h.includes('const [t6, t7, t8] = await Promise.all(['));
   assert.ok(h.includes('piano_nutrizionale_completo: testoNutrizione'));
-  assert.ok(h.includes('piano_allenamento_completo: t6.trim()'));
+  assert.ok(h.includes('piano_allenamento_completo: testoScheda'));
   assert.ok(h.includes('Usa ESATTAMENTE queste kcal per pasto'));
   assert.ok((h.match(/maxTokens: 2500/g) || []).length >= 2);
 });
