@@ -56,7 +56,8 @@ test('piani generati con una sola chiamata ciascuno, con continuazione', () => {
   assert.ok(h.includes('piano_nutrizionale_completo: testoNutrizione'));
   assert.ok(h.includes('piano_allenamento_completo: testoScheda'));
   assert.ok(h.includes('Usa ESATTAMENTE queste kcal per pasto'));
-  assert.ok((h.match(/maxTokens: 2500/g) || []).length >= 2);
+  assert.ok((h.match(/, PIANO_CHUNK\)/g) || []).length >= 4, 'piani lunghi a richieste brevi con continuazione');
+  assert.ok(/const PIANO_CHUNK = \{ maxTokens: 1100, maxContinuazioni: 6 \};/.test(h));
 });
 
 test('Prompt piano nutrizionale: target kcal/macro per pasto passati all\'AI', () => {
