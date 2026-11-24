@@ -162,5 +162,52 @@ test('index.html: prompt, validazione con un solo nuovo tentativo, form cardio, 
   for (const id of ['p-cardio-tipo', 'p-cardio-minuti', 'p-cardio-sessioni']) assert.ok(html.includes('id="' + id + '"'));
   assert.ok(html.includes('cardio: leggiCardioForm()'));
   assert.ok(html.includes('parsePianoSessioni(pianoTesto)'));
-  assert.ok(!html.includes('Lun · Mer · Ven'));
+  assert.ok(!html.includes('Lun · Mer · Ven') && !html.includes('Mar · Gio · Sab · Dom'));
+});
+
+// Documento assessment: vincoli deterministici (target e scheda) e normalizzazione degli elenchi.
+const nutri = html.match(/\/\/ NUTRI-CALC-START([\s\S]*?)\/\/ NUTRI-CALC-END/);
+const lib = html.match(/\/\/ ASSESSMENT-LIB-START([\s\S]*?)\/\/ ASSESSMENT-LIB-END/);
+const fnV = html.match(/function vincoliAssessmentDocumento\(p\) \{[\s\S]*?\n\}\n/);
+const regolaSrc = html.match(/const REGOLA_AFFERMAZIONI = '[\s\S]*?';\n/);
+assert.ok(nutri && lib && fnV && regolaSrc, 'blocchi per i vincoli non trovati');
+const ctx2 = { console };
+vm.createContext(ctx2);
+vm.runInContext(nutri[1] + '\n' + m[1] + '\n' + lib[1] + '\n' + regolaSrc[0] + fnV[0] + '\nthis.VINC = vincoliAssessmentDocumento; this.CALC = calcolaNutrizione; this.NORM = normalizzaElenchi; this.PROMPT = promptDocumentoAssessment;', ctx2);
+
+const CASO = { peso: 82, altezza: 185, eta: 49, sesso: 'M', lavoro: 'sedentario', giorni: 2, durata: 30, obiettivo: 'perdita_peso', ritmo: 'graduale', livello: 'principiante', limitazioni: 'protrusione L5-S1' };
+
+test('vincoli del documento assessment: target dell\'app, sedute e nessun cardio', () => {
+  const n = ctx2.CALC(CASO);
+  assert.ok(n.ok);
+  const v = ctx2.VINC(CASO);
+  assert.ok(v.includes('mantenimento ' + n.mantenimento + ' kcal'));
+  assert.ok(v.includes('giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal'));
+  assert.ok(v.includes('Proteine: ' + n.allenamento.proteine + ' g'));
+  assert.ok(v.includes('2 sedute a settimana da 30 minuti') && v.includes('nessun cardio richiesto'));
+  assert.ok(/Non scrivere calorie, proteine, deficit o numero di sedute diversi/.test(v));
+  assert.ok(/12 settimane/.test(v));
+});
+
+test('vincoli: con cardio lo dichiarano; con dati insufficienti non rompono il prompt', () => {
+  assert.ok(ctx2.VINC({ ...CASO, giorni: 4, durata: 75, cardio: { tipo: 'cyclette', minuti: 20, sessioni: 2 } }).includes('cardio cyclette 20 minuti in 2 sedute'));
+  assert.strictEqual(typeof ctx2.VINC({}), 'string');
+  const p = ctx2.PROMPT({ peso: 82, altezza: 185, eta: 49, sesso: 'M', obiettivo: 'massa' }, { somatotipo: 'a', postura: 'b', iam: 'c' }, 'VINCOLO-X');
+  assert.ok(p.includes('VINCOLI') && p.includes('VINCOLO-X') && p.includes('riga separata'));
+  assert.ok(!ctx2.PROMPT({ peso: 82 }, { somatotipo: '', postura: '', iam: '' }, '').includes('VINCOLI'));
+});
+
+test('normalizzaElenchi: ripristina l\'a capo prima degli elenchi numerati', () => {
+  assert.strictEqual(ctx2.NORM('10 min psoas stretch + mobilizzazione toracica5. **Gestione epicondilite:** tutore'), '10 min psoas stretch + mobilizzazione toracica\n5. **Gestione epicondilite:** tutore');
+  assert.strictEqual(ctx2.NORM('1. **Deficit**\n2. **Attivazione**'), '1. **Deficit**\n2. **Attivazione**');
+  assert.strictEqual(ctx2.NORM(null), '');
+});
+
+test('regola comune: piano allenamento, nutrizionale e documento assessment', () => {
+  const r = html.match(/const REGOLA_AFFERMAZIONI = '([\s\S]*?)';\n/);
+  assert.ok(r, 'costante mancante');
+  assert.ok(/righe di controllo/.test(r[1]) && /cita la fonte/.test(r[1]) && /non presentare un esercizio come sicuro/.test(r[1]));
+  assert.strictEqual((html.match(/\$\{REGOLA_AFFERMAZIONI\}/g) || []).length, 2, 'piano allenamento e piano nutrizionale');
+  assert.ok(ctx2.VINC(CASO).includes('righe di controllo'), 'documento assessment via vincoli');
+  assert.ok(!html.includes('Non aggiungere righe di controllo come "Totale serie"'));
 });

@@ -465,7 +465,7 @@
         <div class="t1">Giorno Allenamento</div><div class="t2">Giorni a scelta</div>
       </button>
       <button type="button" class="day-pill" id="btn-riposo" aria-pressed="false">
-        <div class="t1">Giorno Riposo</div><div class="t2">Mar · Gio · Sab · Dom</div>
+        <div class="t1">Giorno Riposo</div><div class="t2">Giorni a scelta</div>
       </button>
     </div>
 
@@ -1391,11 +1391,43 @@ function aggiungiAStorico(archivio, precedente, max) {
   if (arr[0] && arr[0].data === voce.data && JSON.stringify(arr[0].foto) === JSON.stringify(voce.foto)) return arr;
   return [voce].concat(arr).slice(0, max || 24);
 }
-function promptDocumentoAssessment(p, r) {
+function promptDocumentoAssessment(p, r, vincoli) {
   return 'Assessment corporeo professionale. Dati: ' + p.peso + 'kg ' + p.altezza + 'cm ' + p.eta + 'a ' + p.sesso + '. Vita:' + p.vita + ' Fianchi:' + p.fianchi + ' Petto:' + p.petto + ' CosciaDx:' + p.coscia_dx + '. Obiettivo:' + p.obiettivo + '. Limitazioni:' + (p.limitazioni || 'nessuna') + '. Somatotipo:' + r.somatotipo + '. Postura:' + r.postura + '. IAM:' + r.iam + '.\n' +
-    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM: livello e approccio 5)PRIORITA: top 5 azioni concrete 6)PROIEZIONE: 12 settimane con numeri. Max 600 parole totali.';
+    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM: livello e approccio 5)PRIORITA: top 5 azioni concrete 6)PROIEZIONE: 12 settimane con numeri. Max 600 parole totali. Ogni azione numerata del punto 5 va su una riga separata.' + (vincoli ? '\n\nVINCOLI (valori calcolati dall\'app e scelte dell\'utente, da rispettare senza modificarli):\n' + vincoli : '');
+}
+// Il modello a volte salta l'a capo prima di un elenco numerato ("...toracica5. **Gestione"): lo ripristina.
+function normalizzaElenchi(testo) {
+  return String(testo || '').replace(/([^\n\s\d])(\d{1,2}\.\s+\*\*)/g, '$1\n$2');
 }
 // ASSESSMENT-LIB-END
+
+// Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e cita la fonte. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: indica prudenza e rinvia al medico o al fisioterapista.';
+
+// Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
+function vincoliAssessmentDocumento(p) {
+  const righe = [];
+  try {
+    const n = calcolaNutrizione(p);
+    if (n && n.ok) {
+      const gKg = Math.round(n.allenamento.proteine / p.peso * 10) / 10;
+      const kgSett = Math.round(n.delta * 7 / 7700 * 100) / 100;
+      righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; media settimanale ' + n.media + ' kcal (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal al giorno rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
+      righe.push('Proteine: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg).');
+      righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + kgSett + ' kg a settimana, circa ' + Math.round(kgSett * 12 * 10) / 10 + ' kg in 12 settimane (stima: 7.700 kcal per kg). Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.');
+    }
+  } catch (e) { console.warn('Vincoli nutrizione:', e); }
+  try {
+    const sc = riepilogoScheda(p);
+    if (sc.ok) {
+      righe.push('Allenamento scelto: ' + sc.n + ' sedute a settimana da ' + sc.durata + ' minuti (' + sc.strutt.join(', ') + ')' + (sc.cardio ? '; cardio ' + sc.cardio.tipo + ' ' + sc.cardio.minuti + ' minuti in ' + sc.cardio.sessioni + ' sedute' : '; nessun cardio richiesto') + '.');
+    }
+  } catch (e) { console.warn('Vincoli scheda:', e); }
+  if (!righe.length) return '';
+  righe.push(REGOLA_AFFERMAZIONI);
+  righe.push('Non scrivere calorie, proteine, deficit o numero di sedute diversi da questi. Nel punto 3 non dare obiettivi numerici di peso o massa grassa: rimanda alla proiezione del punto 6, che è l\'unico punto con i numeri. Non proporre sessioni di cardio non indicate sopra.');
+  return righe.join('\n');
+}
 
 async function chiamaClaude(messages, opz) {
   return await callClaudeCompleto(function (u, o) { return fetch(u, o); }, messages, opz);
@@ -2574,7 +2606,7 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE"; per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
 ${istruzioniScheda(parametriSalvati)}
-Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento}`;
+Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
     const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. ${REGOLE_COACH}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
@@ -2582,8 +2614,8 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settima
     const [t6, t7, t8] = await Promise.all([
       chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], { maxTokens: 4000 }).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal. Max 600 parole.` }], { maxTokens: 2500 }).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; }),
-      callClaude([{ role: 'user', content: promptDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }) }])
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], { maxTokens: 2500 }).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; }),
+      callClaude([{ role: 'user', content: promptDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }, vincoliAssessmentDocumento(parametriSalvati)) }])
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = t6.trim();
@@ -2612,7 +2644,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       }
     } catch (e) { console.error('Sanity check piano nutrizionale:', e); }
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
-    const r8 = { documento_assessment: t8.trim() };
+    const r8 = { documento_assessment: normalizzaElenchi(t8.trim()) };
 
     const reportCompleto = { ...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...r8 };
 
@@ -3405,8 +3437,8 @@ async function scaricaDoc(tipo) {
       nomeFile = 'Assessment_Completo.txt';
       let corpo = r.documento_assessment;
       if (!corpo) {
-        const gen = await chiamaClaude([{ role: 'user', content: promptDocumentoAssessment(p, r) }]);
-        corpo = gen.testo.trim();
+        const gen = await chiamaClaude([{ role: 'user', content: promptDocumentoAssessment(p, r, vincoliAssessmentDocumento(p)) }]);
+        corpo = normalizzaElenchi(gen.testo.trim());
         const aggiornato = Object.assign({}, a, { report: Object.assign({}, r, { documento_assessment: corpo }) });
         const ok = await binPatch(BIN_ALLENAMENTO, 'assessment', aggiornato);
         if (!ok) console.warn('Documento assessment generato ma non salvato: il prossimo download lo rigenera');
