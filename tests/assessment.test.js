@@ -11,8 +11,8 @@ const m = html.match(/\/\/ ASSESSMENT-LIB-START([\s\S]*?)\/\/ ASSESSMENT-LIB-END
 assert.ok(m, 'marcatori ASSESSMENT-LIB non trovati in index.html');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(m[1] + '\nthis.callClaudeCompleto = callClaudeCompleto; this.compattaAssessment = compattaAssessment; this.aggiungiAStorico = aggiungiAStorico; this.promptDocumentoAssessment = promptDocumentoAssessment;', ctx);
-const { callClaudeCompleto, compattaAssessment, aggiungiAStorico, promptDocumentoAssessment } = ctx;
+vm.runInContext(m[1] + '\nthis.callClaudeCompleto = callClaudeCompleto; this.unisciContinuazione = unisciContinuazione; this.compattaAssessment = compattaAssessment; this.aggiungiAStorico = aggiungiAStorico; this.promptDocumentoAssessment = promptDocumentoAssessment;', ctx);
+const { callClaudeCompleto, unisciContinuazione, compattaAssessment, aggiungiAStorico, promptDocumentoAssessment } = ctx;
 
 // fetch finto: risponde con la sequenza data
 function fakeFetch(risposte) {
@@ -222,4 +222,22 @@ test('caricaDiario eseguita: bin vuoto, oggetto vuoto, testo non valido ed elenc
     assert.ok(Array.isArray(r) || (r && typeof r.slice === 'function'), 'deve avere slice: ' + raw);
     assert.strictEqual(r.length, attese, 'caso ' + raw);
   }
+});
+
+test('continuazione: la sovrapposizione delle ultime parole viene scartata (niente "ilpiano")', () => {
+  assert.strictEqual(unisciContinuazione('Il coach controlla il', 'controlla il piano del cliente'), 'Il coach controlla il piano del cliente');
+  assert.strictEqual(unisciContinuazione('Il coach controlla il ', 'controlla il piano'), 'Il coach controlla il piano');
+  // riga di tabella spezzata: a capo e barre restano
+  assert.strictEqual(unisciContinuazione('| 1 | Panca | 4x8 |\n| 2 | Croci cavi', '| 2 | Croci cavi | 3x8 | Gomiti fissi |\n| 3 | Alzate'),
+    '| 1 | Panca | 4x8 |\n| 2 | Croci cavi | 3x8 | Gomiti fissi |\n| 3 | Alzate');
+  // nessuna sovrapposizione: come prima
+  assert.strictEqual(unisciContinuazione('Prima parte ', 'e seconda parte.'), 'Prima parte e seconda parte.');
+  assert.strictEqual(unisciContinuazione('abc', 'def'), 'abcdef');
+});
+
+test('la richiesta di continuazione chiede di riscrivere le ultime parole', async () => {
+  const f = fakeFetch([ok('Il coach controlla il', 'max_tokens'), ok('controlla il piano.')]);
+  const r = await callClaudeCompleto(f, [{ role: 'user', content: 'x' }], senzaAttesa);
+  assert.strictEqual(r.testo, 'Il coach controlla il piano.');
+  assert.match(f.chiamate[1].messages[2].content, /riscrivi esattamente le ultime 8 parole/);
 });

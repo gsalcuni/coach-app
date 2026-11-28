@@ -1338,6 +1338,18 @@ function dimensioniRidotte(w, h, max) {
 
 // ASSESSMENT-LIB-START
 // Chiamata a Claude con nuovi tentativi (rate limit / sovraccarico) e continuazione se la risposta è tagliata.
+// La continuazione riparte da un nuovo turno e il modello non scrive lo spazio iniziale ("il" + "piano" -> "ilpiano", "la" + "performance"),
+// e puo' perdere l'a capo tra le righe di una tabella. Gli si chiede di riscrivere le ultime parole e l'app scarta la sovrapposizione.
+const CONTINUA_TESTO = 'Continua il testo: riscrivi esattamente le ultime 8 parole già scritte e prosegui da lì, senza altre ripetizioni e senza introduzioni.';
+function unisciContinuazione(testo, parte) {
+  const base = String(testo).replace(/\s+$/, '');
+  const p = String(parte);
+  const max = Math.min(base.length, p.length, 200);
+  for (let k = max; k >= 8; k--) {
+    if (base.endsWith(p.slice(0, k))) return base + p.slice(k);
+  }
+  return String(testo) + p;   // nessuna sovrapposizione trovata: comportamento precedente
+}
 async function callClaudeCompleto(fetchFn, messages, opz) {
   const o = Object.assign({ maxTokens: 1000, maxContinuazioni: 2, tentativi: 3, attesaMs: 1500, useRAG: undefined,
     sleep: function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); } }, opz || {});
@@ -1361,11 +1373,11 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
   let msgs = messages;
   for (let giro = 0; giro <= o.maxContinuazioni; giro++) {
     const d = await unaChiamata(msgs, giro > 0);
-    testo += d.content[0].text;
+    testo = giro === 0 ? d.content[0].text : unisciContinuazione(testo, d.content[0].text);
     if (d.stop_reason !== 'max_tokens') return { testo: testo, troncato: false };
     msgs = messages.concat([
       { role: 'assistant', content: testo.replace(/\s+$/, '') },
-      { role: 'user', content: 'Continua esattamente dal punto in cui ti sei interrotto, senza ripetere nulla e senza introduzioni.' }
+      { role: 'user', content: CONTINUA_TESTO }
     ]);
   }
   return { testo: testo, troncato: true };
@@ -1594,7 +1606,10 @@ function calcolaNutrizione(p) {
 
 // COACH-REGOLE-START
 // Regole del coach (Master Document 9.7.4): un solo testo, usato nella chat e nei prompt di generazione dei piani.
+// Avviso fisso: quando non si trova un esercizio a minor rischio o con beneficio documentato, l'esercizio resta nel piano con questo testo identico (riconoscibile dall'utente e dai test).
+const AVVISO_LIMITAZIONE = '⚠ Da valutare con un medico specialista prima di eseguire';
 const REGOLE_COACH = `REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
+- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: indica prudenza e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
 - CICLO MESTRUALE: non modulare né l'allenamento né la dieta sulle fasi del ciclo, perché non è supportato da evidenze. Si registrano i sintomi e si adatta il carico solo in base a come l'utente dichiara di stare.
 - PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
@@ -2606,11 +2621,11 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       return _nomiPasti.map(function (n, i) { return n + ' ' + v[i] + 'kcal'; }).join(', ');
     };
     const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
-    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. ${REGOLE_COACH}`;
-    const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE"; per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Max 900 parole.`;
+    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${REGOLE_COACH}`;
+    const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" con numerazione progressiva 1, 2, 3, 4 (le sedute non sono numerate come sezioni: il loro titolo è solo "## GIORNO n — titolo"); per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Non scrivere sotto i titoli delle sedute note sul tetto di serie o sul cardio: il cardio è solo l'ultima riga della tabella. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
 ${istruzioniScheda(parametriSalvati)}
-Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
+Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione +2.5kg ogni 2 settimane, RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 3)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 4)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
     const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. ${REGOLE_COACH}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
