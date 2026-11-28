@@ -52,7 +52,7 @@ test('la scheda di default ha il core completo in tutte e tre le sessioni', () =
 test('piani generati con una sola chiamata ciascuno, con continuazione', () => {
   const h = require('fs').readFileSync(__dirname + '/../index.html', 'utf8');
   assert.ok(!h.includes('parte 1 di 2') && !h.includes('parte 2 di 2'));
-  assert.ok(h.includes('const [t6, t7, t8] = await Promise.all(['));
+  assert.ok(h.includes('const [t6, t7] = await Promise.all(['));
   assert.ok(h.includes('piano_nutrizionale_completo: testoNutrizione'));
   assert.ok(h.includes('piano_allenamento_completo: testoScheda'));
   assert.ok(h.includes('Usa ESATTAMENTE queste kcal per pasto'));

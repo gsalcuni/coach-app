@@ -149,11 +149,16 @@ test('il prompt del documento contiene i dati dell’assessment', () => {
 });
 
 // ---- controlli su index.html ----
-test('i piani completi sono generati con una sola chiamata ciascuno, in parallelo con il documento', () => {
+test('i piani completi sono generati con una sola chiamata ciascuno; il documento si genera dopo il piano di allenamento', () => {
   assert.match(html, /Scheda allenamento professionale\. /);
   assert.match(html, /Piano nutrizionale professionale\. /);
   assert.ok(!/parte 1 di 2/.test(html));
-  assert.match(html, /const \[t6, t7, t8\] = await Promise\.all/);
+  assert.match(html, /const \[t6, t7\] = await Promise\.all/);
+  assert.ok(!/const \[t6, t7, t8\]/.test(html), 'il documento non è più in parallelo');
+  const i = html.indexOf('const r6 = { piano_allenamento_completo: testoScheda };');
+  const j = html.indexOf('generaDocumentoAssessment(parametriSalvati,');
+  assert.ok(i > 0 && j > i, 'il documento è generato dopo il piano di allenamento definitivo');
+  assert.ok(html.includes('{ somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }, testoScheda)'), 'il documento riceve il piano');
 });
 
 test('assessment e archivio si salvano insieme con una sola scrittura per chiavi', () => {

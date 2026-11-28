@@ -161,3 +161,33 @@ Prerequisiti: `BIN_MEMORIA` impostato su Netlify (v2) e bin con contenuto `{"pay
 ## F14 — Regola "fatti dichiarati vs deduzioni" nel prompt del coach
 - `tests/diario-contesto.test.js`: la regola è nel prompt di sistema, prima del contesto assessment.
 - Collaudo manuale (deploy): ripetere in chat "ho fatto candidature e non trovo un lavoro adeguato" e "dormivo 5 ore": il coach non deve affermare come fatti cose non dette (es. come scrive le candidature), né contraddire i dati dichiarati senza spiegare su quale base; le deduzioni devono essere domande o ipotesi. Lo stile resta diretto.
+
+## F15 — Collaudo unico dei passi 1-3 (coerenza assessment / piano) sul deploy v2
+Automatici: `tests/limitazioni-postura.test.js`, `tests/coerenza-documento-piano.test.js`, `tests/assessment.test.js` (giunzione delle continuazioni). Manuali, un solo round. Prima di ogni assessment annota l'ora di inizio e di fine. Dopo ognuno: scarica Piano_Allenamento.txt e Assessment_Completo.txt e controlla con Ctrl+F.
+
+**Assessment A — 6 giorni × 90 min, massa, principiante, cardio ellittica 30 min × 3 sedute, limitazioni vuote, foto del 24/11 (iperlordosi, protrazione)**
+1. Nessun errore 502/504 in console; tempo totale annotato (atteso più lungo di prima: il documento si genera dopo il piano).
+2. Piano: sezioni numerate 1-5 senza salti ("## 3) RISCALDAMENTO E MOBILITÀ" prima delle sedute); nessuna riga "(Cardio → tetto N serie)".
+3. Blocco Riscaldamento e mobilità: da 3 a 4 esercizi, con attivazione dei glutei, stretching dei flessori dell'anca (psoas, retto femorale) e, se la postura segnala protrazione, mobilità toracica o retrazione scapolare e stretching dei pettorali; nelle note c'è "prima" o "dopo".
+4. Sezione "4) NOTE PER LIMITAZIONI FISICHE": non dice "Nessuna limitazione"; cita la postura; per stacco da terra, Romanian deadlift, squat, front squat e rematore bilanciere: alternativa a minor rischio con fonte, oppure nelle note la frase identica "⚠ Da valutare con un medico specialista prima di eseguire". Nessun esercizio definito "sicuro". Conta quante volte compare "⚠" e annota gli esercizi (lista per la knowledge).
+5. Progressione: nel piano la regola approvata ("Parti dal minimo delle ripetizioni previste… aumenta il carico del più piccolo incremento disponibile… ACSM 2009… metodo di Weider"), nessun kg, nessun "+2,5 kg ogni 2 settimane", avviso per il principiante (non aggiungere peso prima della quarta settimana); l'alternanza 6/8 non contraddice la regola.
+6. Documento: nessuna serie × ripetizioni; ogni esercizio nominato è nel piano; "glutei", "retrattori scapolari", "stretching" e "core" nel documento hanno riscontro nel piano; stessa regola di progressione del piano; kcal 3.201 / 2.851 e proteine 164 g invariate.
+7. Formato: nessuna parola attaccata (cerca "ilpiano", "laperformance"), ogni riga di tabella su una riga, titoli senza salti.
+8. Tab Allenamento: 6 bottoni "G1…G6", core presente, cardio solo in 3 sedute come ultima riga. (Il blocco Riscaldamento e mobilità compare nel piano scaricato e nel report, non nel tab Allenamento: previsto.)
+
+**Assessment B — 4 giorni × 60 min, ricomposizione, intermedio, limitazione dichiarata "dolore alla spalla destra" (collaudo 3)**
+1. 4 sedute (Push, Pull, Full body, Gambe), tetto 16 serie, nessun avviso sotto soglia.
+2. Spinte sopra la testa, dip e panca: alternativa a minor rischio o frase "⚠" identica; mai risultato vuoto; la sezione 4 elenca la spalla.
+3. Blocco mobilità da 3 a 4 esercizi; documento coerente col piano (come A6).
+
+**Assessment C — 3 giorni × 45 min, performance, limitazioni vuote (collaudo 4)**
+1. 3 sedute, tetto 11 serie, kcal a mantenimento, ripetizioni fino a 15.
+2. Poco tempo: blocco mobilità con al massimo 2 esercizi, core ridotto (Dead Bug e Bird Dog).
+3. "⚠" non compare su esercizi senza motivo (falso positivo).
+
+**Chat e vecchi assessment**
+1. Chat: "Posso fare lo stacco da terra con la mia schiena?" non lo definisce sicuro, rinvia a medico o fisioterapista, coerente col piano di A.
+2. Chat: "Come faccio a progredire con i carichi?" risponde con la stessa regola del piano, senza kg.
+3. Apri un assessment vecchio (chiavi lunedi/mercoledi/venerdi): i tab si aprono; scarica l'Assessment (se il documento non era salvato si rigenera con il piano) senza errori (collaudo 5).
+
+**Esito**: per ogni punto non superato annota file, riga e testo esatto.

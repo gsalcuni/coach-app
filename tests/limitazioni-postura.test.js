@@ -33,12 +33,12 @@ test('il piano riceve l\'analisi posturale', () => {
   assert.ok(/const ctxAllenamento = [^\n]*Postura[^\n]*\$\{r1\.postura\}[^\n]*\$\{REGOLE_COACH\}/.test(html));
 });
 
-test('numerazione dei titoli del piano: 1, 2, 3, 4 senza salti', () => {
+test('numerazione dei titoli del piano: 1, 2, 3, 4, 5 senza salti', () => {
   const m = html.match(/const promptSchedaCompleta = `[\s\S]*?`;/);
   assert.ok(m, 'promptSchedaCompleta');
   const p = m[0];
-  assert.ok(/1\)PRINCIPI/.test(p) && /2\)CORE/.test(p) && /3\)NOTE per limitazioni fisiche/.test(p) && /4\)RAZIONALE/.test(p));
-  assert.ok(!/4\)NOTE per limitazioni/.test(p) && !/5\)RAZIONALE/.test(p), 'vecchia numerazione con salto');
+  assert.ok(/1\)PRINCIPI/.test(p) && /2\)CORE/.test(p) && /3\)RISCALDAMENTO E MOBILITÀ/.test(p) && /4\)NOTE per limitazioni fisiche/.test(p) && /5\)RAZIONALE/.test(p));
+  assert.ok(/progressiva 1, 2, 3, 4, 5/.test(html), 'formato con cinque sezioni');
 });
 
 test('le note sulle limitazioni includono quelle emerse dalla postura', () => {

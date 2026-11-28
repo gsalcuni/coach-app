@@ -156,7 +156,8 @@ test('core: obbligatorio con problemi alla schiena; con poco tempo solo gli esse
 
 test('index.html: prompt, validazione con un solo nuovo tentativo, form cardio, compatibilità', () => {
   assert.ok(html.includes('${istruzioniScheda(parametriSalvati)}'));
-  assert.ok(html.includes('validaPianoSedute(parsePianoSessioni(testoScheda), parametriSalvati)'));
+  assert.ok(html.includes('validaPianoSedute(parsePianoSessioni(t), parametriSalvati)'));
+  assert.ok(html.includes('validaBloccoMobilita(t, r1.postura, parametriSalvati)'));
   assert.strictEqual((html.match(/Riscrivi la scheda di allenamento correggendo/g) || []).length, 1);
   assert.ok(!html.includes('PUSH - LUNEDÌ: 5 esercizi'));
   for (const id of ['p-cardio-tipo', 'p-cardio-minuti', 'p-cardio-sessioni']) assert.ok(html.includes('id="' + id + '"'));
