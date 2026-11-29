@@ -193,7 +193,7 @@ Automatici: `tests/limitazioni-postura.test.js`, `tests/coerenza-documento-piano
 **Esito**: per ogni punto non superato annota file, riga e testo esatto.
 
 ## F16 — Correzioni dopo il collaudo A del 29/11 (da verificare nello stesso round, assessment A, B e C, e chat)
-Automatici: `tests/correzioni-collaudo-a.test.js` (22 casi). Manuali:
+Automatici: `tests/correzioni-collaudo-a.test.js` (68 casi al 30/11, commit c83be70; erano 22 al 29/11). Manuali:
 
 **Piano e documento (A, B, C)**
 1. Frase ⚠: ogni riga con "⚠" contiene esattamente "⚠ Da valutare con un medico specialista prima di eseguire" e nient'altro dopo (cerca "Indica prudenza", "fisioterapista la", "se compare": zero risultati). Vale anche nella sezione 4.
@@ -218,3 +218,19 @@ Automatici: `tests/correzioni-collaudo-a.test.js` (22 casi). Manuali:
 4. Un assessment vecchio senza piano salvato: la chat funziona come prima.
 
 **Esito**: per ogni punto non superato annota file, riga e testo esatto.
+
+### F16-B — esito del 29/11 (deploy f654dfa) e correzioni del 30/11 (commit c83be70)
+Profilo: 82 kg, 185 cm, 49 anni, uomo, 4×60, ricomposizione, intermedio, "dolore alla spalla destra". File in `tests/fixtures/piano_nutrizionale_f16b.txt` e `tests/fixtures/assessment_f16b.txt`.
+- Superati: controllo 13 (tutte le tabelle con 4 colonne); parte fissa del 14 (avviso sotto i due giorni, "Kcal indicative" una volta, titoli e macro invariati, somme dei pasti, −100 kcal); alimenti tutti nell'elenco; 4 sedute entro il tetto di 16 serie; varianti per la spalla senza ⚠; un solo rematore; blocco mobilità; riga Progressione senza la nota dei principianti; BMI 24,0; proiezione −1,1 kg.
+- Non superati e corretti in c83be70: (1) kcal delle opzioni non riportate al target (0 modifiche) perché il modello ha scritto "avena 90g" e il parser leggeva solo "90 g avena"; (2) tabella di proiezione spezzata e "Deficit totale 88.400 kcal" invece di 8.400; (3) IAM "giorniminsostenibile" scritto a testo libero dal modello; (4) frase dei principianti ("senza aggiungere carico prima della quarta settimana") nell'assessment di un intermedio.
+- Non corretti (decisione dell'utente): refusi del modello ("dal minuto delle ripetizioni", "il leva principale") e note sul peso ripetute dal modello nel piano nutrizionale.
+- Non riportati: tempo di generazione, 502/504, messaggio in Console sulle grammature.
+
+### F16-B bis — da eseguire sul deploy di c83be70, stesso profilo di F16-B
+15. Kcal delle opzioni (nutrizione): in Console il messaggio "Opzioni dei pasti riportate al target" con alcune modifiche, qualunque sia il formato scritto dal modello ("90 g avena" o "avena 90g"); nelle righe modificate cambia solo il numero e resta il formato del modello (nessun "90g" diventato "90 g" o viceversa). Le opzioni senza un carboidrato da scalare (spuntini con gallette, frutta, frutta secca) possono restare lontane dal titolo: annotale (livello 3).
+16. Proiezione (assessment): sezione 6 con una sola tabella, una sola riga di trattini, ogni riga chiusa da "|"; "Deficit totale" = 100 × 84 = 8.400 kcal (anche in tabella e in grassetto); i valori al giorno o alla settimana (es. "100 kcal/giorno") restano come scritti.
+17. Progressione (assessment e chat): per un intermedio nessuna frase "prima della quarta settimana" né "per i principianti non aggiungere peso"; in chat ("Come progredisco con i carichi?") stessa regola del piano, senza la frase dei principianti. Per un principiante (F16-A o un assessment apposito) la frase resta.
+18. IAM — Indice di Aderenza Mentale (assessment e riquadro "Indice di Aderenza Mentale"): titolo della sezione 4 esattamente "IAM — INDICE DI ADERENZA MENTALE: <ESITO>" con esito tra SOSTENIBILE, IMPEGNATIVO, NON SOSTENIBILE. Esito atteso per F16-B (intermedio, 4 sedute, entro le 3-4 ACSM 2009): SOSTENIBILE se il diario ha meno di 7 voci negli ultimi 30 giorni (riga "dati del diario insufficienti") o medie di energia e stato emotivo ≥ 2,5; IMPEGNATIVO se una delle due medie è sotto 2,5 con almeno 7 voci. Riquadro a schermo: "Indice: <ESITO>", riga del carico e riga del diario. Le priorità ("Priorità: …") sono coerenti con l'esito, non citano altri livelli né medie diverse; se suggeriscono meno sedute dicono di aggiornare il piano nutrizionale. Annota quante voci ha il diario negli ultimi 30 giorni.
+Ricontrolla anche 13 e 14 e annota tempo di generazione, eventuali 502/504 e messaggi in Console.
+
+**Esito F16-B bis**: per ogni punto non superato annota file, riga e testo esatto.
