@@ -30,7 +30,7 @@ test('la regola non nomina una sola limitazione (non solo la schiena)', () => {
 });
 
 test('il piano riceve l\'analisi posturale', () => {
-  assert.ok(/const ctxAllenamento = [^\n]*Postura[^\n]*\$\{r1\.postura\}[^\n]*\$\{REGOLE_COACH\}/.test(html));
+  assert.ok(/const ctxAllenamento = [^\n]*Postura[^\n]*\$\{r1\.postura\}[^\n]*\$\{regolaPerLivello\(REGOLE_COACH/.test(html));
 });
 
 test('numerazione dei titoli del piano: 1, 2, 3, 4, 5 senza salti', () => {

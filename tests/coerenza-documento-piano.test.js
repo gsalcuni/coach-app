@@ -117,7 +117,7 @@ test('un esercizio nominato nel documento che è nel piano non è un problema', 
 });
 
 test('istruzioni al documento: fonte unica degli esercizi, ruolo, progressione, limitazioni', () => {
-  const t = X.istruzioniDocumentoDaPiano(PIANO);
+  const t = X.istruzioniDocumentoDaPiano(PIANO, { livello: 'principiante' });
   assert.match(t, /unica fonte per gli esercizi/);
   assert.match(t, /Face pull cavo/);
   assert.match(t, /valuta e imposta i piani/);

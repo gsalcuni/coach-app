@@ -13,7 +13,7 @@ const blocco = function (nome) {
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + blocco('PRESC') + blocco('NUTRI-CALC') + blocco('INDICI') + blocco('ALIMENTI-KCAL') +
-  ';this.X={equilibraOpzioniPasto,analizzaOpzione,trovaAlimento,nomiAlimentiAmmessi,ALIMENTI_KCAL,applicaAvvisoKcalOpzioni,AVVISO_KCAL_GIORNO,AVVISO_KCAL_NOTE,allineaSeparatoriTabella,AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
+  ';this.X={equilibraOpzioniPasto,analizzaOpzione,trovaAlimento,nomiAlimentiAmmessi,ALIMENTI_KCAL,applicaAvvisoKcalOpzioni,AVVISO_KCAL_GIORNO,AVVISO_KCAL_NOTE,allineaSeparatoriTabella,riparaTabellaProiezione,valutaIAM,statoDiarioIAM,titoloIAM,applicaTitoloIAM,vincoloIAM,ESITI_IAM,regolaPerLivello,REGOLA_PROGRESSIONE,AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
 const X = ctx.X;
 const A = X.AVVISO_LIMITAZIONE;
 
@@ -583,4 +583,232 @@ test('Equilibrio opzioni: opzioni non leggibili o non scalabili restano intatte,
   assert.strictEqual(X.equilibraOpzioniPasto('').testo, '');
   assert.ok(html.includes('equilibraOpzioniPasto(testoNutrizione)'), 'applicata nel flusso, senza rigenerazione');
   assert.ok(html.includes("${nomiAlimentiAmmessi().join(', ')}"), 'elenco chiuso di alimenti nel prompt');
+});
+
+// ---- Correzioni dopo il collaudo F16-B (29/11/2026) ----
+const NUTRI_B = fs.readFileSync(__dirname + '/fixtures/piano_nutrizionale_f16b.txt', 'utf8');
+const ASSESS_B = fs.readFileSync(__dirname + '/fixtures/assessment_f16b.txt', 'utf8');
+
+test('F16-B parser kcal: legge "90 g avena" e "avena 90g" con lo stesso risultato', () => {
+  const a = X.analizzaOpzione('- 90 g fiocchi d\'avena + 250 ml latte parzialmente scremato + 15 g miele + 100 g mirtilli');
+  const b = X.analizzaOpzione('- Fiocchi d\'avena 90g + latte parzialmente scremato 250ml + miele 15g + mirtilli 100g');
+  const c = X.analizzaOpzione('- Fiocchi d\'avena 90 g + latte parzialmente scremato 250 ml + miele 15 g + mirtilli 100 g');
+  assert.strictEqual(b.componenti.length, 4);
+  assert.ok(Math.abs(a.kcal - b.kcal) < 0.01 && Math.abs(a.kcal - c.kcal) < 0.01, 'stesse kcal nei tre formati');
+  assert.ok(b.kcal > 400 && b.kcal < 700);
+  assert.strictEqual(b.quotaNonRiconosciuta, 0);
+});
+
+test('F16-B parser kcal: "banana 1 (120g)" usa il peso scritto, "Yogurt greco 0% 200g" legge 200 g', () => {
+  const b = X.analizzaOpzione('- Banana 1 (120g)');
+  assert.strictEqual(b.componenti[0].g, 120);
+  assert.strictEqual(b.componenti[0].pezzi, 1);
+  assert.ok(b.kcal > 90 && b.kcal < 125, 'kcal di una banana da 120 g: ' + b.kcal);
+  const y = X.analizzaOpzione('- Yogurt greco 0% 200g');
+  assert.strictEqual(y.componenti[0].g, 200);
+  assert.ok(y.componenti[0].a, 'yogurt riconosciuto');
+  assert.strictEqual(X.analizzaOpzione('- 1 banana (120g)').componenti[0].g, 120);
+});
+
+test('F16-B parser kcal: piano reale con alimento prima della quantità, 7 opzioni riportate al target, il resto invariato', () => {
+  const r = X.equilibraOpzioniPasto(NUTRI_B);
+  assert.strictEqual(r.modifiche.length, 7);
+  const righe = r.testo.split('\n'), orig = NUTRI_B.split('\n');
+  assert.strictEqual(righe.length, orig.length);
+  let diverse = 0;
+  righe.forEach(function (l, i) { if (l !== orig[i]) diverse++; });
+  assert.strictEqual(diverse, 7, 'cambiano solo le 7 righe modificate');
+  // il formato resta quello del modello: nome prima, quantità dopo
+  const riso = r.modifiche.find(function (m) { return /Riso bianco 110g/.test(m.prima); });
+  assert.ok(riso && /Riso bianco 90g \+ salmone 160g/.test(riso.dopo), riso && riso.dopo);
+  r.modifiche.forEach(function (m) {
+    const an = X.analizzaOpzione(m.dopo);
+    assert.ok(Math.abs(an.totale - m.target) / m.target <= 0.08 + 0.03, m.dopo + ' ' + Math.round(an.totale) + ' vs ' + m.target);
+  });
+});
+
+test('F16-B parser kcal: le opzioni senza fonte di carboidrati da scalare restano come scritte (livello 3)', () => {
+  const r = X.equilibraOpzioniPasto(NUTRI_B);
+  assert.ok(r.testo.includes('Gallette di riso 25g + ricotta magra 100g + miele 10g + kiwi 1 (100g)'), 'spuntino +71% resta invariato');
+  assert.ok(r.testo.includes('Gallette di riso 25g + burro d\'arachidi 20g + mela 1 (150g)'));
+  assert.ok(r.testo.includes('Fiocchi di latte 120g + banana 1 (120g) + mandorle 10g'));
+});
+
+test('F16-B parser kcal: il formato "90 g avena" continua a funzionare sul piano di F16-A bis', () => {
+  const r = X.equilibraOpzioniPasto(NUTRI_FIX);
+  assert.strictEqual(r.modifiche.length, 17);
+});
+
+test('F16-B proiezione: tabella spezzata riparata, una sola intestazione e un solo separatore', () => {
+  const x = X.riparaTabellaProiezione(ASSESS_B);
+  const i = x.indexOf('## 6'), sez = x.slice(i, x.indexOf('La perdita teorica', i));
+  const righe = sez.split('\n').filter(function (r) { return r.trim(); });
+  const tab = righe.filter(function (r) { return /^\s*\|/.test(r); });
+  assert.strictEqual(tab.length, 7, 'intestazione, separatore e 5 righe');
+  assert.ok(tab.every(function (r) { return /\|\s*$/.test(r); }), 'ogni riga chiusa da |');
+  assert.strictEqual(tab.filter(function (r) { return /^\s*\|[\s:|-]+\|\s*$/.test(r) && /-{3}/.test(r); }).length, 1);
+  assert.ok(!/\|\n\n\|/.test(sez), 'nessuna riga vuota dentro la tabella');
+  assert.strictEqual(X.riparaTabellaProiezione(x), x, 'idempotente');
+});
+
+test('F16-B proiezione: il resto del documento non cambia e le altre tabelle non vengono toccate', () => {
+  const x = X.riparaTabellaProiezione(ASSESS_B);
+  const prima = ASSESS_B.slice(0, ASSESS_B.indexOf('## 6')), dopo = x.slice(0, x.indexOf('## 6'));
+  assert.strictEqual(dopo, prima);
+  const altra = '## 3 · ALTRO\n\n| A | B |\n|---|---|\n| 1 | 2\n\n| C | D |\n|---|---|\n| 3 | 4 |\n';
+  assert.strictEqual(X.riparaTabellaProiezione(altra), altra, 'fuori dalla sezione Proiezione nulla cambia');
+});
+
+test('F16-B deficit totale: 88.400 diventa 8.400 anche in una riga di tabella; i formati con ":" restano validi', () => {
+  const x = X.allineaTotaleSurplus(ASSESS_B, -100);
+  assert.match(x, /\| Deficit totale \| 8\.400 kcal in 84 giorni/);
+  assert.ok(!/88\.400/.test(x));
+  assert.strictEqual(X.allineaTotaleSurplus('Deficit totale: 99.999 kcal', -100), 'Deficit totale: 8.400 kcal');
+  assert.strictEqual(X.allineaTotaleSurplus('| **Surplus totale** | ~ 1.000 kcal |', 286), '| **Surplus totale** | ~ 24.024 kcal |');
+  assert.strictEqual(X.allineaTotaleSurplus('| Peso | 80 kg |', -100), '| Peso | 80 kg |');
+});
+
+test('F16-B progressione: la frase dei principianti c\'è solo per i principianti, in documento e chat', () => {
+  const frase = /principianti non aggiungere peso prima della quarta settimana/;
+  const PIANO_MIN = '## GIORNO 1 — Push A\n| # | Esercizio | Serie×Rip | Note Tecniche |\n|---|---|---|---|\n| 1 | Panca piana con bilanciere | 4×6-8 | Scapole addotte |\n';
+  assert.match(X.istruzioniDocumentoDaPiano(PIANO_MIN, { livello: 'principiante' }), frase);
+  assert.ok(!frase.test(X.istruzioniDocumentoDaPiano(PIANO_MIN, { livello: 'intermedio' })));
+  assert.ok(!frase.test(X.istruzioniDocumentoDaPiano(PIANO_MIN, { livello: 'avanzato' })));
+  assert.match(X.istruzioniDocumentoDaPiano(PIANO_MIN), frase, 'livello non noto: la frase resta (è già condizionata ai principianti)');
+  assert.match(X.regolaPerLivello(X.REGOLE_COACH, ''), frase);
+  assert.match(X.regolaPerLivello(X.REGOLE_COACH, undefined), frase);
+  assert.match(X.istruzioniDocumentoDaPiano(PIANO_MIN, { livello: 'intermedio' }), /Con ripetizioni fisse/);
+  assert.match(X.regolaPerLivello(X.REGOLE_COACH, 'principiante'), frase);
+  assert.ok(!frase.test(X.regolaPerLivello(X.REGOLE_COACH, 'intermedio')));
+  assert.match(X.regolaPerLivello(X.REGOLE_COACH, 'intermedio'), /Con ripetizioni fisse/);
+  assert.ok(X.regolaPerLivello(X.REGOLE_COACH, 'intermedio').includes('PAROLE DI CURA'), 'il resto delle regole resta');
+});
+
+test('F16-B progressione: riga del piano e documento hanno la stessa frase sui principianti per lo stesso livello', () => {
+  const frase = /principianti non aggiungere peso prima della quarta settimana/;
+  ['principiante', 'intermedio', 'avanzato'].forEach(function (liv) {
+    const nelPiano = X.testoProgressione({ livello: liv });
+    const nelDoc = X.istruzioniDocumentoDaPiano('## GIORNO 1 — A\n| # | Esercizio | Serie×Rip | Note Tecniche |\n|---|---|---|---|\n| 1 | Panca piana | 4×6-8 | x |\n', { livello: liv });
+    assert.strictEqual(frase.test(nelPiano), frase.test(nelDoc), 'coerenti per ' + liv);
+    assert.strictEqual(frase.test(nelPiano), liv === 'principiante');
+  });
+});
+
+// ---- Revisione delle correzioni F16-B: casi limite e regressioni ----
+test('revisione parser: testo dopo la quantità ("160g alla griglia", "100g (2 fette)", "90gr") letto e riscritto senza perdere il testo', () => {
+  const a = X.analizzaOpzione('- Petto di pollo 160g alla griglia + pane integrale 100g (2 fette) + avena 90gr');
+  assert.strictEqual(a.illeggibile, false);
+  assert.deepStrictEqual([...a.componenti.map(function (c) { return c.g; })], [160, 100, 90]);
+  assert.strictEqual(a.componenti[1].riscrivi(55), 'pane integrale 55g (2 fette)');
+  assert.strictEqual(a.componenti[0].riscrivi(55), 'Petto di pollo 55g alla griglia');
+  const y = X.analizzaOpzione('- Yogurt greco 0% 200g');
+  assert.strictEqual(y.componenti[0].riscrivi(150), 'Yogurt greco 0% 150g', 'la percentuale nel nome non viene toccata');
+});
+
+test('revisione parser: un componente con una cifra non capita blocca la modifica dell\'opzione (niente carboidrati gonfiati)', () => {
+  const riga = '- Riso bianco 60g + petto di pollo (150-160 g) + olio EVO 10ml';
+  assert.strictEqual(X.analizzaOpzione(riga).illeggibile, true);
+  const piano = '## GIORNO ALLENAMENTO — 2000 kcal\n**Pranzo — 600 kcal**\n' + riga + '\n';
+  const r = X.equilibraOpzioniPasto(piano);
+  assert.strictEqual(r.modifiche.length, 0);
+  assert.strictEqual(r.testo, piano);
+  assert.strictEqual(X.analizzaOpzione('- Riso bianco 60g + insalata + yogurt greco 0% 100g').illeggibile, false, 'senza cifre (o solo percentuale) non è illeggibile');
+});
+
+test('revisione proiezione: due tabelle legittime nella sezione non vengono fuse', () => {
+  const due = '## 6 · PROIEZIONE 12 SETTIMANE\n\n| Parametro | Valore |\n|---|---|\n| Peso | 80 kg |\n\n| Esercizio | Oggi | 12 sett. |\n|---|---|---|\n| Squat | 60 | 70 |\n\nTesto.\n';
+  assert.strictEqual(X.riparaTabellaProiezione(due), due);
+  // riga aperta ma la tabella dopo ha colonne diverse: si chiude la riga, non si fonde
+  const diverse = due.replace('| Peso | 80 kg |', '| Peso | 80 kg');
+  assert.strictEqual(X.riparaTabellaProiezione(diverse), due);
+});
+
+test('revisione totale: non tocca valori al giorno o alla settimana; corregge grassetto e "deficit calorico totale"', () => {
+  const f = function (t) { return X.allineaTotaleSurplus(t, -100); };
+  ['| Deficit totale | 100 kcal/giorno × 84 giorni = 8.400 kcal |', 'Deficit totale giornaliero: 100 kcal', '| Deficit totale settimanale | 700 kcal |', 'Deficit totale: 100 kcal al giorno'].forEach(function (t) { assert.strictEqual(f(t), t); });
+  assert.strictEqual(f('| Deficit calorico totale | 88.400 kcal |'), '| Deficit calorico totale | 8.400 kcal |');
+  assert.strictEqual(f('| **Deficit totale** | **88.400 kcal** |'), '| **Deficit totale** | **8.400 kcal** |');
+  assert.strictEqual(f('Deficit totale in 12 settimane (84 giorni): 88.400 kcal'), 'Deficit totale in 12 settimane (84 giorni): 8.400 kcal');
+});
+
+// ---- Difetto 3 di F16-B: IAM (Indice di Aderenza Mentale) calcolato dall'app: carico rispetto al livello + diario ----
+const ORA = Date.parse('2026-11-30T12:00:00Z');
+const voci = function (n, energia, emotivo, giorniFa) {
+  const out = [];
+  for (let k = 0; k < n; k++) out.push({ ts: ORA - ((giorniFa || 0) + k) * 86400000, energia: energia, stato_emotivo: emotivo });
+  return out;
+};
+
+test('IAM carico: esito da livello e sedute (ACSM 2009: 2-3, 3-4, 4-5), solo tre valori ammessi', () => {
+  const e = function (liv, g) { return X.valutaIAM({ livello: liv, giorni: g, durata: 60 }).esito; };
+  assert.deepStrictEqual([2, 3, 4, 5, 6].map(function (g) { return e('principiante', g); }), ['sostenibile', 'sostenibile', 'impegnativo', 'non sostenibile', 'non sostenibile']);
+  assert.deepStrictEqual([2, 3, 4, 5, 6].map(function (g) { return e('intermedio', g); }), ['sostenibile', 'sostenibile', 'sostenibile', 'impegnativo', 'non sostenibile']);
+  assert.deepStrictEqual([2, 3, 4, 5, 6].map(function (g) { return e('avanzato', g); }), ['sostenibile', 'sostenibile', 'sostenibile', 'sostenibile', 'impegnativo']);
+  ['principiante', 'intermedio', 'avanzato', '', undefined, 'boh'].forEach(function (l) { ['2', 6, '', undefined, 'x'].forEach(function (g) { assert.ok(X.ESITI_IAM.includes(X.valutaIAM({ livello: l, giorni: g }).esito)); }); });
+  assert.strictEqual(X.valutaIAM({ giorni: '5' }).esito, 'impegnativo', 'livello non noto: intermedio');
+  assert.deepStrictEqual([...X.ESITI_IAM], ['sostenibile', 'impegnativo', 'non sostenibile']);
+});
+
+test('IAM diario: medie solo sui valori presenti, solo ultimi 30 giorni, minimo 7 voci', () => {
+  let d = X.statoDiarioIAM(voci(10, '2', '4'), ORA);
+  assert.strictEqual(d.energia, 2); assert.strictEqual(d.emotivo, 4); assert.strictEqual(d.sufficiente, true); assert.strictEqual(d.basso, true);
+  d = X.statoDiarioIAM(voci(6, '1', '1'), ORA);
+  assert.strictEqual(d.sufficiente, false, '6 voci non bastano'); assert.strictEqual(d.basso, false);
+  d = X.statoDiarioIAM(voci(10, '1', '1', 31), ORA);
+  assert.strictEqual(d.voci, 0, 'voci più vecchie di 30 giorni escluse'); assert.strictEqual(d.sufficiente, false);
+  // valori mancanti: non contano come 3
+  d = X.statoDiarioIAM(voci(7, '2', '').concat(voci(5, '', '', 8)), ORA);
+  assert.strictEqual(d.energia, 2); assert.strictEqual(d.emotivo, null); assert.strictEqual(d.sufficiente, true);
+  // voci con la sola data (senza ts)
+  d = X.statoDiarioIAM([1, 2, 3, 4, 5, 6, 7].map(function (k) { return { data: '2026-11-2' + k, energia: '4', stato_emotivo: '3' }; }), ORA);
+  assert.strictEqual(d.energia, 4); assert.strictEqual(d.basso, false);
+  [null, undefined, {}, 'x', []].forEach(function (v) { assert.strictEqual(X.statoDiarioIAM(v, ORA).sufficiente, false); });
+});
+
+test('IAM: il diario basso peggiora l\'esito di un gradino, non lo migliora mai, e senza dati non incide', () => {
+  const p4 = { livello: 'intermedio', giorni: 4, durata: 60 }, p5 = { livello: 'intermedio', giorni: 5, durata: 60 }, p6 = { livello: 'intermedio', giorni: 6, durata: 60 };
+  const basso = X.statoDiarioIAM(voci(10, '2', '2'), ORA), alto = X.statoDiarioIAM(voci(10, '5', '5'), ORA), pochi = X.statoDiarioIAM(voci(3, '1', '1'), ORA);
+  assert.strictEqual(X.valutaIAM(p4, basso).esito, 'impegnativo');
+  assert.strictEqual(X.valutaIAM(p4, basso).carico, 'sostenibile');
+  assert.strictEqual(X.valutaIAM(p5, basso).esito, 'non sostenibile');
+  assert.strictEqual(X.valutaIAM(p6, basso).esito, 'non sostenibile');
+  assert.strictEqual(X.valutaIAM(p6, alto).esito, 'non sostenibile', 'un diario ottimo non migliora l\'esito');
+  assert.strictEqual(X.valutaIAM(p4, alto).esito, 'sostenibile');
+  assert.strictEqual(X.valutaIAM(p4, pochi).esito, 'sostenibile');
+  assert.match(X.valutaIAM(p4, pochi).descrizione, /dati del diario insufficienti/);
+  assert.match(X.valutaIAM(p4, null).descrizione, /dati del diario insufficienti/);
+  // soglia: 2,5 non è "basso"
+  assert.strictEqual(X.valutaIAM(p4, { sufficiente: true, basso: false, energia: 2.5, emotivo: 2.5 }).esito, 'sostenibile');
+});
+
+test('IAM: titolo e descrizione scritti dal codice', () => {
+  const v = X.valutaIAM({ livello: 'intermedio', giorni: '4', durata: '60' }, X.statoDiarioIAM(voci(10, '2', '4'), ORA));
+  assert.strictEqual(v.titolo, 'IAM — INDICE DI ADERENZA MENTALE: IMPEGNATIVO');
+  assert.strictEqual(v.descrizione, 'Carico: sostenibile — 4 sedute a settimana da 60 minuti, entro le 3-4 raccomandate per il livello intermedio (ACSM 2009).\nDiario (ultimi 30 giorni): energia media 2 su 5, stato emotivo medio 4 su 5; valori bassi (sotto 2,5): l\'indice peggiora di un gradino.');
+  assert.strictEqual(X.valutaIAM({ livello: 'principiante', giorni: 6, durata: 90 }).titolo, 'IAM — INDICE DI ADERENZA MENTALE: NON SOSTENIBILE');
+  assert.match(X.valutaIAM({ livello: 'principiante', giorni: 6, durata: 90 }).descrizione, /oltre le 2-3 raccomandate/);
+});
+
+test('IAM: il titolo della sezione nel documento è quello calcolato, il resto non cambia', () => {
+  const x = X.applicaTitoloIAM(ASSESS_B, 'sostenibile');
+  assert.ok(x.includes('\n## 4 · IAM — INDICE DI ADERENZA MENTALE: SOSTENIBILE\n'));
+  assert.strictEqual(x.replace('## 4 · IAM — INDICE DI ADERENZA MENTALE: SOSTENIBILE', '## 4 · IAM'), ASSESS_B);
+  assert.strictEqual(X.applicaTitoloIAM(x, 'sostenibile'), x, 'idempotente');
+  assert.strictEqual(X.applicaTitoloIAM('## 4) IAM: livello alto\ntesto', 'non sostenibile'), '## 4) IAM — INDICE DI ADERENZA MENTALE: NON SOSTENIBILE\ntesto');
+  assert.strictEqual(X.applicaTitoloIAM('Nessuna sezione', 'sostenibile'), 'Nessuna sezione');
+  assert.strictEqual(X.applicaTitoloIAM(ASSESS_B, 'giorniminsostenibile'), ASSESS_B, 'valore non ammesso (vecchi assessment): nessuna modifica');
+});
+
+test('IAM: il modello riceve l\'esito calcolato e non decide più il livello', () => {
+  const v0 = X.valutaIAM({ livello: 'principiante', giorni: 6, durata: 90 });
+  const v = X.vincoloIAM({ iam: v0.esito, iam_desc: v0.descrizione });
+  assert.match(v, /IAM — INDICE DI ADERENZA MENTALE: NON SOSTENIBILE/);
+  assert.match(v, /Non cambiare l'esito/);
+  assert.match(v, /Priorità:/);
+  assert.match(v, /dati del diario insufficienti/);
+  assert.match(v, /piano nutrizionale va aggiornato/);
+  assert.strictEqual(X.vincoloIAM({ iam: 'giorniminsostenibile' }), '');
+  assert.ok(!/3\. IAM: sostenibile|IAM_DESC/.test(html), 'la chiamata 1 non chiede più l\'IAM al modello');
+  assert.ok(/iam: iamCalcolato\.esito/.test(html) && /vincoloIAM\(r\)/.test(html) && /applicaTitoloIAM\(x, r && r\.iam\)/.test(html) && /statoDiarioIAM\(await caricaDiario\(\)\)/.test(html));
+  assert.ok(!/v\.emotivo \|\| 3/.test(html), 'niente più medie con il valore finto 3');
 });

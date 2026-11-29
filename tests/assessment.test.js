@@ -158,7 +158,7 @@ test('i piani completi sono generati con una sola chiamata ciascuno; il document
   const i = html.indexOf('const r6 = { piano_allenamento_completo: testoScheda };');
   const j = html.indexOf('generaDocumentoAssessment(parametriSalvati,');
   assert.ok(i > 0 && j > i, 'il documento è generato dopo il piano di allenamento definitivo');
-  assert.ok(html.includes('{ somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }, testoScheda)'), 'il documento riceve il piano');
+  assert.ok(html.includes('{ somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam, iam_desc: r1.iam_desc }, testoScheda)'), 'il documento riceve il piano');
 });
 
 test('assessment e archivio si salvano insieme con una sola scrittura per chiavi', () => {

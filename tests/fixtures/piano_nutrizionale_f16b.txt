@@ -1,0 +1,116 @@
+IL TUO COACH — PIANO NUTRIZIONALE
+Data: 2026-11-29
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+# PIANO NUTRIZIONALE — RICOMPOSIZIONE CORPOREA
+**M · 49 anni · 82 kg · 185 cm · BMI 24,0**
+
+---
+
+## MACRO TARGET
+
+| | Allenamento | Riposo |
+|---|---|---|
+| **Kcal** | 2741 | 2391 |
+| **Proteine** | 180 g | 180 g |
+| **Carboidrati** | 357 g | 251 g |
+| **Grassi** | 66 g | 74 g |
+
+---
+
+## 1 · TIMING NUTRIENTI
+
+- **Pre-allenamento (1–2h prima):** pasto ricco di carboidrati complessi e proteine moderate, grassi limitati per favorire la digestione.
+- **Post-allenamento (entro 2h):** carboidrati e proteine per il recupero muscolare (ACSM Position Stand 2009).
+- **Distribuzione proteica:** 20–40 g per pasto, distribuiti uniformemente nelle 24h (Morton et al., 2018).
+- **Idratazione:** 35–40 ml/kg/die; incrementa nelle giornate di allenamento.
+
+---
+
+## 2 · GIORNO ALLENAMENTO — 2741 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione — 603 kcal**
+- Fiocchi d'avena 90g + latte parzialmente scremato 250ml + miele 15g + mirtilli 100g
+- Pane integrale 100g + burro d'arachidi 30g + banana 1 (120g) + latte di soia 200ml
+- Yogurt greco 0% 200g + granola 60g + fragole 150g + miele 10g + albume 100ml
+
+**Metà Mattina — 274 kcal**
+- Gallette di riso 30g + burro d'arachidi 25g + mela 1 (150g)
+- Fiocchi di latte 150g + banana 1 (120g) + mandorle 15g
+- Yogurt greco 0% 150g + mirtilli 100g + noci 20g
+
+**Pranzo — 822 kcal**
+- Pasta integrale 110g + petto di pollo 160g + pomodori 150g + olio EVO 15ml + broccoli 150g
+- Riso bianco 110g + salmone 160g + zucchine 150g + olio EVO 15ml + insalata 80g
+- Farro 100g + tonno al naturale 160g + peperoni 150g + olio EVO 15ml + carote 100g
+
+**Metà Pomeriggio — 274 kcal**
+- Whey protein 30g + banana 1 (120g) + mandorle 15g
+- Pane integrale 60g + tacchino affettato 80g + pomodori 100g
+- Gallette di riso 30g + ricotta magra 100g + miele 10g + kiwi 1 (100g)
+
+**Cena — 768 kcal**
+- Riso integrale 100g + manzo magro 180g + spinaci 200g + olio EVO 15ml + parmigiano 20g
+- Patate dolci 200g + petto di pollo 180g + melanzane 200g + olio EVO 15ml + mozzarella 60g
+- Quinoa 100g + merluzzo 200g + fagiolini 200g + olio EVO 15ml + avocado 60g
+
+---
+
+## 3 · GIORNO RIPOSO — 2391 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione — 526 kcal**
+- Fiocchi d'avena 80g + latte parzialmente scremato 200ml + miele 10g + mirtilli 100g
+- Pane integrale 90g + burro d'arachidi 25g + banana 1 (120g) + latte di soia 150ml
+- Yogurt greco 0% 200g + granola 50g + fragole 150g + miele 10g
+
+**Metà Mattina — 191 kcal**
+- Gallette di riso 25g + burro d'arachidi 20g + mela 1 (150g)
+- Fiocchi di latte 120g + banana 1 (120g) + mandorle 10g
+- Yogurt greco 0% 150g + mirtilli 80g + noci 15g
+
+**Pranzo — 765 kcal**
+- Pasta integrale 100g + petto di pollo 150g + pomodori 150g + olio EVO 12ml + broccoli 150g
+- Riso bianco 100g + salmone 150g + zucchine 150g + olio EVO 12ml + insalata 80g
+- Farro 90g + tonno al naturale 150g + peperoni 150g + olio EVO 12ml + carote 100g
+
+**Metà Pomeriggio — 191 kcal**
+- Whey protein 30g + mela 1 (150g) + mandorle 10g
+- Pane integrale 50g + tacchino affettato 70g + pomodori 100g
+- Gallette di riso 25g + ricotta magra 100g + miele 10g + kiwi 1 (100g)
+
+**Cena — 718 kcal**
+- Riso integrale 90g + manzo magro 160g + spinaci 200g + olio EVO 12ml + parmigiano 15g
+- Patate dolci 180g + petto di pollo 160g + melanzane 200g + olio EVO 12ml + mozzarella 50g
+- Quinoa 90g + merluzzo 180g + fagiolini 200g + olio EVO 12ml + avocado 50g
+
+---
+
+## 4 · SUPPLEMENTAZIONE
+
+| Supplemento | Quando | Note |
+|---|---|---|
+| **Whey protein** | Post-allenamento o metà pomeriggio | Se il fabbisogno proteico non viene coperto con i soli alimenti |
+| **Creatina monoidrato 3–5 g** | Quotidianamente, stessa ora | Supporto alla forza e alla massa magra (Lanhers et al., 2017) |
+| **Vitamina D3 1000–2000 UI** | Con il pasto principale | Valuta i livelli ematici con il medico |
+| **Omega-3 1–2 g EPA+DHA** | Con un pasto contenente grassi | In assenza di pesce grasso frequente nella settimana |
+
+---
+
+## 5 · NOTE PRATICHE
+
+- **Variazione calorica:** il piano applica −100 kcal/die rispetto al mantenimento calcolato dall'app (2691 kcal), coerentemente con l'obiettivo di ricomposizione corporea.
+- **Legumi:** contati cotti e sgocciolati; pasta, riso, farro e quinoa a crudo.
+- **Carne e pesce:** grammature indicate a crudo.
+- **Olio EVO:** misurato a crudo per preservarne le caratteristiche nutrizionali.
+- **Flessibilità:** le tre opzioni per pasto sono intercambiabili; mantieni costanti le grammature per rispettare i macro target.
+- **Monitoraggio:** pesa e registra settimanalmente peso corporeo e misure; adatta il piano con il tuo coach ogni 3–4 settimane.
+- **Kcal indicative:** le kcal delle opzioni sono approssimative. Il valore preciso può scostarsi in base al tipo di alimenti e alla loro composizione (per esempio un minestrone di verdure) e a come li pesi. Pesa pasta, riso, farro e quinoa a crudo, i legumi cotti e sgocciolati, carne e pesce a crudo.
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

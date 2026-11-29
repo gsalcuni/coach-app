@@ -19,11 +19,13 @@ test('le cinque regole sono nel testo', () => {
 });
 
 test('le regole sono inserite nel prompt della chat e nei prompt dei piani', () => {
-  assert.strictEqual(html.split('${REGOLE_COACH}').length - 1, 3);
+  // le regole entrano nei tre prompt tramite regolaPerLivello (toglie la frase dei principianti ai livelli diversi)
+  assert.strictEqual(html.split('${regolaPerLivello(REGOLE_COACH,').length - 1, 3);
+  assert.strictEqual(html.split('${REGOLE_COACH}').length - 1, 0, 'mai le regole grezze nei prompt');
   const i = html.indexOf('REGOLA SUI FATTI'), j = html.indexOf('${chatAssessmentContext}', i);
-  assert.ok(html.slice(i, j).includes('${REGOLE_COACH}'), 'chat');
-  assert.ok(/const ctxAllenamento = [^\n]*\$\{REGOLE_COACH\}/.test(html), 'piano allenamento');
-  assert.ok(/const ctxNutrizione = [^\n]*\$\{REGOLE_COACH\}/.test(html), 'piano nutrizionale');
+  assert.ok(html.slice(i, j).includes('${regolaPerLivello(REGOLE_COACH, livelloChat)}'), 'chat');
+  assert.ok(/const ctxAllenamento = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}/.test(html), 'piano allenamento');
+  assert.ok(/const ctxNutrizione = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}/.test(html), 'piano nutrizionale');
 });
 
 test('le regole non contengono promesse vietate né istruzioni sul ciclo', () => {

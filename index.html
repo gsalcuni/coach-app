@@ -1275,12 +1275,12 @@ function pianoPerDocumento(testoPiano) {
   P.sessioni.forEach(function (s, i) { righe.push('GIORNO ' + (i + 1) + (s.titolo ? ' — ' + s.titolo : '') + ': ' + pulito(s.esercizi).join('; ')); });
   return righe.join('\n');
 }
-function istruzioniDocumentoDaPiano(testoPiano) {
+function istruzioniDocumentoDaPiano(testoPiano, p) {
   return 'PIANO DI ALLENAMENTO GIÀ GENERATO (unica fonte per gli esercizi):\n' + pianoPerDocumento(testoPiano) + '\n' +
     'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio rimandare al piano ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
     'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
-    'PROGRESSIONE (stessa regola del piano): ' + REGOLA_PROGRESSIONE + ' ' +
+    'PROGRESSIONE (stessa regola del piano): ' + regolaPerLivello(REGOLA_PROGRESSIONE, p && p.livello) + ' ' +
     'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato, e al medico o al fisioterapista.';
 }
 // Esercizi che il documento potrebbe nominare: ogni famiglia trovata nel documento deve trovarsi anche nel piano.
@@ -1461,7 +1461,7 @@ function verificaAvvisiPiano(testoPiano) {
 // Riga "Progressione" del piano: la scrive l'app dalla regola unica (il modello la abbreviava e perdeva la frase sulle ripetizioni fisse).
 function testoProgressione(p) {
   let t = REGOLA_PROGRESSIONE.replace(/\s*Non indicare valori in kg\./, '');
-  if (!(p && p.livello === 'principiante')) t = t.replace(/\s*Per i principianti non aggiungere peso prima della quarta settimana \(Weider\)\./, '');
+  if (!(p && p.livello === 'principiante')) t = t.replace(NOTA_PRINCIPIANTI_PROGRESSIONE, '');
   return t;
 }
 function applicaProgressione(testo, p) {
@@ -1540,6 +1540,35 @@ function allineaSeparatoriTabella(testo) {
     if (celle(righe[i + 1]) !== n) righe[i + 1] = '|' + new Array(n + 1).join('---|');
   }
   return righe.join('\n');
+}
+// Sezione "PROIEZIONE" del documento: il modello a volte lascia una riga di tabella senza "|" finale, o spezza la tabella in due con una riga vuota e un secondo separatore.
+// Il codice chiude le righe, toglie le righe vuote tra le righe di tabella e tiene un solo separatore (quello sotto l'intestazione). Solo dentro la sezione Proiezione.
+function riparaTabellaProiezione(testo) {
+  const righe = String(testo || '').split('\n');
+  const eRiga = function (r) { return /^\s*\|/.test(r); };
+  const eSep = function (r) { return eRiga(r) && /^\s*\|?[\s:|-]+\|?\s*$/.test(r) && /-{2,}/.test(r); };
+  const celle = function (r) { return r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').length; };
+  const res = [];
+  let dentro = false, unisci = false;
+  for (let i = 0; i < righe.length; i++) {
+    let r = righe[i];
+    if (/^(?:#{1,3}\s|={5,}|-{3,}\s*$)/.test(r)) { dentro = /^#{1,3}\s.*PROIEZIONE/i.test(r); unisci = false; res.push(r); continue; }
+    if (!dentro) { res.push(r); continue; }
+    if (eRiga(r) && !/\|\s*$/.test(r)) {
+      // riga lasciata aperta: e' il segnale che il modello ha spezzato la tabella. Si chiude e, se dopo la riga vuota la tabella riprende con le stesse colonne, si riunisce.
+      r = r.replace(/\s+$/, '') + ' |';
+      res.push(r);
+      let j = i + 1; while (j < righe.length && righe[j].trim() === '') j++;
+      if (j > i + 1 && j < righe.length && eRiga(righe[j]) && celle(righe[j]) === celle(r)) { unisci = true; i = j - 1; }
+      continue;
+    }
+    if (unisci) {
+      if (eSep(r)) continue;            // secondo separatore: la riga sopra e' un dato, non un'intestazione
+      if (!eRiga(r)) unisci = false;
+    }
+    res.push(r);
+  }
+  return res.join('\n');
 }
 // Avviso sulle kcal delle opzioni dei pasti: le tre opzioni di un pasto sono equivalenti solo all'incirca (Master Document 9.7.13).
 // Testo fisso inserito dal codice (non scritto dal modello): sotto il titolo di ciascun giorno e nelle note pratiche. Idempotente.
@@ -1801,7 +1830,7 @@ function aggiungiAStorico(archivio, precedente, max) {
 }
 function promptDocumentoAssessment(p, r, vincoli, daPiano) {
   return 'Assessment corporeo professionale. Dati: ' + p.peso + 'kg ' + p.altezza + 'cm ' + p.eta + 'a ' + p.sesso + '. Vita:' + p.vita + ' Fianchi:' + p.fianchi + ' Petto:' + p.petto + ' CosciaDx:' + p.coscia_dx + '. Obiettivo:' + p.obiettivo + '. Limitazioni:' + (p.limitazioni || 'nessuna') + '. Somatotipo:' + r.somatotipo + '. Postura:' + r.postura + '. IAM:' + r.iam + '.\n' +
-    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM: livello e approccio 5)PRIORITA: top 5 azioni concrete 6)PROIEZIONE: 12 settimane con numeri. Max 600 parole totali. Ogni azione numerata del punto 5 va su una riga separata.' + (vincoli ? '\n\nVINCOLI (valori calcolati dall\'app e scelte dell\'utente, da rispettare senza modificarli):\n' + vincoli : '') + (daPiano ? '\n\n' + daPiano : '');
+    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM — INDICE DI ADERENZA MENTALE: esito calcolato dall\'app e priorità 5)PRIORITA: top 5 azioni concrete 6)PROIEZIONE: 12 settimane con numeri. Max 600 parole totali. Ogni azione numerata del punto 5 va su una riga separata.' + (vincoli ? '\n\nVINCOLI (valori calcolati dall\'app e scelte dell\'utente, da rispettare senza modificarli):\n' + vincoli : '') + (daPiano ? '\n\n' + daPiano : '');
 }
 // Il modello a volte salta l'a capo prima di un elenco numerato ("...toracica5. **Gestione"): lo ripristina.
 function normalizzaElenchi(testo) {
@@ -1851,13 +1880,16 @@ async function chiamaClaude(messages, opz) {
 // Documento assessment generato DOPO il piano di allenamento: riceve gli esercizi scelti, rimanda al piano e usa la stessa regola di progressione.
 // Se nomina esercizi o criteri senza riscontro nel piano, un solo nuovo tentativo con gli errori espliciti.
 async function generaDocumentoAssessment(p, r, testoPiano) {
-  const vincoli = vincoliAssessmentDocumento(p);
-  const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano) : '';
+  let vincoli = vincoliAssessmentDocumento(p);
+  try { const vi = vincoloIAM(r); if (vi) vincoli = (vincoli ? vincoli + '\n' : '') + vi; } catch (e) { console.warn('Vincolo IAM:', e); }
+  const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano, p) : '';
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
   const rifinisci = function (t) {
     let x = normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim())));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
+    x = riparaTabellaProiezione(x);
+    try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
     return x;
   };
   let doc = rifinisci(gen.testo);
@@ -2046,17 +2078,40 @@ function trovaAlimento(nome) {
 }
 function leggiComponenteOpzione(comp) {
   const t = String(comp || '').trim();
-  const r = { orig: t, nome: t, g: null, ml: null, pezzi: null, unita: null };
-  let m = /^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)\b\.?\s*(?:di\s+|d['’]\s*)?(.+)$/i.exec(t);
-  if (m) {
-    const n = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
-    r.nome = m[3]; r.unita = u;
+  const r = { orig: t, nome: t, g: null, ml: null, pezzi: null, unita: null, riscrivi: null, illeggibile: false };
+  const num = function (x) { return parseFloat(String(x).replace(',', '.')); };
+  const U = '(kg|gr|g|ml|cl|l)';
+  const imposta = function (n, u0) {
+    const u = u0.toLowerCase() === 'gr' ? 'g' : u0.toLowerCase();
+    r.unita = u;
     if (u === 'g') r.g = n; else if (u === 'kg') r.g = n * 1000;
     else r.ml = u === 'ml' ? n : (u === 'cl' ? n * 10 : n * 1000);
-  } else {
-    m = /^(\d+(?:[.,]\d+)?)\s+(?:di\s+)?(.+)$/.exec(t);
-    if (m) { r.pezzi = parseFloat(m[1].replace(',', '.')); r.nome = m[2]; }
+  };
+  const N = '(\\d+(?:[.,]\\d+)?)';
+  const PAR = '\\(\\s*(?:circa\\s+|~\\s*)?' + N + '\\s*(g|gr|ml)\\b[^)]*\\)';
+  let m;
+  // Formati letti: "90 g avena" (quantita' prima), "avena 90g" (nome prima, come scrive il modello con l'elenco chiuso), anche con testo dopo la quantita' ("pollo 160g alla griglia"),
+  // e i pezzi con il peso tra parentesi ("banana 1 (120g)", "1 banana (120 g)"): il peso scritto ha la precedenza sul peso medio in tabella.
+  if ((m = new RegExp('^' + N + '\\s*' + U + '\\b\\.?\\s*(?:di\\s+|d[\'’]\\s*)?(.+)$', 'i').exec(t))) {
+    r.nome = m[3]; imposta(num(m[1]), m[2]);
+    r.riscrivi = function (n) { return t.replace(/^\d+(?:[.,]\d+)?/, String(n)); };
+  } else if ((m = new RegExp('^(.+?)\\s+' + N + '(?:\\s+[a-zà-ù]+)?\\s*' + PAR + '\\s*$', 'i').exec(t))) {
+    r.nome = m[1]; r.pezzi = num(m[2]); imposta(num(m[3]), m[4]); r.unita = 'pz';
+  } else if ((m = new RegExp('^' + N + '\\s+(?:di\\s+)?(.+?)\\s*' + PAR + '\\s*$', 'i').exec(t))) {
+    r.nome = m[2]; r.pezzi = num(m[1]); imposta(num(m[3]), m[4]); r.unita = 'pz';
+  } else if ((m = new RegExp('^(.*?[^\\d\\s(])\\s+' + N + '\\s*' + U + '\\b\\.?(.*)$', 'i').exec(t)) && !/\d\s*(?:kg|gr|g|ml|cl|l)\b/i.test(m[4])) {
+    // nome prima; l'eventuale testo dopo la quantita' ("alla griglia", "(2 fette)", "a crudo") resta nel nome
+    const coda = m[4];
+    r.nome = (m[1] + ' ' + coda).trim(); imposta(num(m[2]), m[3]);
+    const inizio = m[1].length;
+    r.riscrivi = function (n) { return t.slice(0, inizio) + t.slice(inizio).replace(/\d+(?:[.,]\d+)?/, String(n)); };
+  } else if ((m = /^(\d+(?:[.,]\d+)?)\s+(?:di\s+)?(.+)$/.exec(t))) {
+    r.pezzi = num(m[1]); r.nome = m[2];
+  } else if ((m = /^([^\d(]+?)\s+(\d+(?:[.,]\d+)?)$/.exec(t))) {
+    r.pezzi = num(m[2]); r.nome = m[1];
   }
+  // Un componente che contiene una cifra ma la cui quantita' non e' stata capita rende l'opzione non affidabile: non va scalata (si rischierebbe di contare 0 kcal e gonfiare i carboidrati).
+  if (r.g == null && r.ml == null && r.pezzi == null && /\d/.test(t.replace(/\d+(?:[.,]\d+)?\s*%/g, ''))) r.illeggibile = true;
   r.a = trovaAlimento(r.nome);
   r.cotto = /\bcott[oaie]\b|\blessat[oaie]\b|\bbollit[oaie]\b/i.test(r.nome);
   return r;
@@ -2085,7 +2140,7 @@ function analizzaOpzione(riga) {
     else if (c.ml != null) stima += c.ml * KCAL_PER_G_NON_RICONOSCIUTO;
     else if (c.pezzi != null) stima += c.pezzi * 100 * KCAL_PER_G_NON_RICONOSCIUTO;
   });
-  return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
+  return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, illeggibile: comps.some(function (c) { return c.illeggibile; }), quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
 }
 function arrotonda5(x) { return Math.max(5, Math.round(x / 5) * 5); }
 // Riporta ogni opzione al target del suo pasto scalando SOLO la fonte principale di carboidrati (grammi, arrotondati a 5 g).
@@ -2103,7 +2158,7 @@ function equilibraOpzioniPasto(testo, tolleranza) {
     if (mh) { target = parseInt(mh[2], 10); pasto = mh[1].trim(); continue; }
     if (!target || !/^\s*[-*]\s+/.test(r)) continue;
     const an = analizzaOpzione(r);
-    if (an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
+    if (an.illeggibile || an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
     const scarto = (an.totale - target) / target;
     if (Math.abs(scarto) <= tol) continue;
     let idx = -1, kmax = 0;
@@ -2118,7 +2173,7 @@ function equilibraOpzioniPasto(testo, tolleranza) {
     if (nuovo < Math.max(20, c.g * 0.5)) continue;
     nuovo = Math.min(nuovo, arrotonda5(c.g * 2));
     if (nuovo === Math.round(c.g)) continue;
-    const comps = an.componenti.map(function (x, j) { return j === idx ? x.orig.replace(/^\d+(?:[.,]\d+)?/, String(nuovo)) : x.orig; });
+    const comps = an.componenti.map(function (x, j) { return j === idx ? (x.riscrivi ? x.riscrivi(nuovo) : x.orig) : x.orig; });
     const prefisso = /^(\s*[-*]\s+)/.exec(r)[1];
     const nuovaRiga = prefisso + comps.join(' + ');
     modifiche.push({ pasto: pasto, prima: r.trim(), dopo: nuovaRiga.trim(), kcalPrima: Math.round(an.totale), target: target, grammiPrima: c.g, grammiDopo: nuovo });
@@ -2248,8 +2303,13 @@ function formatoMigliaia(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})
 function allineaTotaleSurplus(testo, delta) {
   const tot = totaleSurplus12Settimane(delta);
   if (!tot) return String(testo);
-  return String(testo).replace(/((?:surplus|deficit|eccedenza|variazione calorica) totale[^:\n]*?:\**\s*)(~\s*|circa\s+)?\d[\d\s.,\u00a0\u202f]*\s*kcal/gi,
-    function (m, intro, appross) { return intro + (appross || '') + formatoMigliaia(tot) + ' kcal'; });
+  // Riconosce "Deficit totale: N kcal" e la riga di tabella "| Deficit totale | N kcal |" (anche in grassetto e con "calorico").
+  // Non tocca i valori al giorno o alla settimana: "deficit totale giornaliero", "100 kcal/giorno × 84".
+  return String(testo).replace(/((?:surplus|deficit|eccedenza|variazione calorica)(?:\s+calorico)?\s+totale[^:\n|]*?(?::|\|)[\s*]*)(~\s*|circa\s+)?\d[\d\s.,  ]*\s*kcal(?!\s*(?:\/|al\s+|a\s+|per\s+)\s*(?:giorno|die|d[iì]|settimana))/gi,
+    function (m, intro, appross) {
+      if (/giornalier|settimanal|quotidian|al giorno|medio/i.test(intro)) return m;
+      return intro + (appross || '') + formatoMigliaia(tot) + ' kcal';
+    });
 }
 function allineaCifreSurplus(testo, delta) {
   const d = Math.round(Number(delta) || 0);
@@ -2273,6 +2333,76 @@ function allineaCifreSurplus(testo, delta) {
 const AVVISO_LIMITAZIONE = '⚠ Da valutare con un medico specialista prima di eseguire';
 // Regola di progressione unica, valida per piano, documento assessment e chat. Fonti: Weider (capitolo Progression, nel Project) e ACSM 2009 (Med Sci Sports Exerc 41(3):687-708).
 const REGOLA_PROGRESSIONE = 'Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009). Non indicare valori in kg. Per i principianti non aggiungere peso prima della quarta settimana (Weider).';
+// La frase sui principianti si toglie quando il livello e' noto e diverso da principiante: in documento, chat e prompt dei piani.
+const NOTA_PRINCIPIANTI_PROGRESSIONE = /\s*Per i principianti non aggiungere peso prima della quarta settimana \(Weider\)\./;
+function regolaPerLivello(testo, livello) {
+  // Livello non noto (assessment salvati prima che esistesse il campo): la frase resta, perche' e' gia' condizionata ("Per i principianti…") e togliendola un principiante perderebbe la regola.
+  const l = String(livello || '').toLowerCase();
+  return (!l || l === 'principiante') ? String(testo) : String(testo).replace(NOTA_PRINCIPIANTI_PROGRESSIONE, '');
+}
+// IAM — INDICE DI ADERENZA MENTALE: l'esito lo calcola l'app (il modello lo scriveva a testo libero: "giorniminsostenibile").
+// Due componenti:
+// 1) Carico rispetto al livello. Riferimento per le sedute a settimana: ACSM 2009 (Med Sci Sports Exerc 41(3):687-708): 2-3 principianti, 3-4 intermedi, 4-5 avanzati.
+//    Regola dell'app (non dell'ACSM): entro l'intervallo o sotto = sostenibile; una seduta oltre = impegnativo; due o più oltre = non sostenibile. La durata della seduta non entra nell'esito (nessuna soglia con fonte).
+// 2) Diario degli ultimi 30 giorni: media di energia e di stato emotivo (scala 1-5), solo sui valori presenti. Regola dell'app, senza fonte: servono almeno 7 voci;
+//    una media sotto 2,5 peggiora l'esito di un gradino, mai lo migliora. Con meno di 7 voci il diario non entra nell'esito.
+const FREQUENZA_ACSM = { principiante: [2, 3], intermedio: [3, 4], avanzato: [4, 5] };
+const ESITI_IAM = ['sostenibile', 'impegnativo', 'non sostenibile'];
+const IAM_GIORNI_DIARIO = 30, IAM_VOCI_MINIME = 7, IAM_SOGLIA_BASSA = 2.5;
+function statoDiarioIAM(voci, adesso) {
+  const ora = adesso || Date.now(), limite = ora - IAM_GIORNI_DIARIO * 86400000;
+  const quando = function (v) { if (v && v.ts > 0) return Number(v.ts); const d = v && v.data ? Date.parse(v.data) : NaN; return isNaN(d) ? null : d; };
+  const recenti = (Array.isArray(voci) ? voci : []).filter(function (v) { const t = quando(v); return t != null && t >= limite && t <= ora + 86400000; });
+  const media = function (campo) {
+    const val = recenti.map(function (v) { return parseFloat(v[campo]); }).filter(function (x) { return x >= 1 && x <= 5; });
+    return { n: val.length, media: val.length >= IAM_VOCI_MINIME ? Math.round(val.reduce(function (a, x) { return a + x; }, 0) / val.length * 10) / 10 : null };
+  };
+  const en = media('energia'), em = media('stato_emotivo');
+  const sufficiente = en.media != null || em.media != null;
+  return { voci: recenti.length, energia: en.media, emotivo: em.media, sufficiente: sufficiente,
+    basso: (en.media != null && en.media < IAM_SOGLIA_BASSA) || (em.media != null && em.media < IAM_SOGLIA_BASSA) };
+}
+function valutaIAM(p, diario) {
+  const liv = FREQUENZA_ACSM[String((p && p.livello) || '').toLowerCase()] ? String(p.livello).toLowerCase() : 'intermedio';
+  const g = parseInt(p && p.giorni, 10);
+  const r = FREQUENZA_ACSM[liv];
+  let i = 0;
+  if (g > 0) { const oltre = g - r[1]; i = oltre <= 0 ? 0 : (oltre === 1 ? 1 : 2); }
+  const carico = ESITI_IAM[i];
+  const d = diario && diario.sufficiente ? diario : null;
+  if (d && d.basso) i = Math.min(2, i + 1);
+  const esito = ESITI_IAM[i];
+  const durata = parseInt(p && p.durata, 10);
+  const sedute = g > 0 ? g + (g === 1 ? ' seduta' : ' sedute') + ' a settimana' + (durata > 0 ? ' da ' + durata + ' minuti' : '') : 'sedute a settimana non indicate';
+  const confronto = !(g > 0) ? '' : (g > r[1] ? ', oltre le ' : (g < r[0] ? ', sotto le ' : ', entro le ')) + r[0] + '-' + r[1] + ' raccomandate per il livello ' + liv + ' (ACSM 2009)';
+  const num = function (x) { return String(x).replace('.', ','); };
+  let rigaDiario;
+  if (!d) rigaDiario = 'Diario: dati del diario insufficienti (servono almeno ' + IAM_VOCI_MINIME + ' voci negli ultimi ' + IAM_GIORNI_DIARIO + ' giorni); l\'indice considera solo il carico.';
+  else {
+    const parti = [];
+    if (d.energia != null) parti.push('energia media ' + num(d.energia) + ' su 5');
+    if (d.emotivo != null) parti.push('stato emotivo medio ' + num(d.emotivo) + ' su 5');
+    rigaDiario = 'Diario (ultimi ' + IAM_GIORNI_DIARIO + ' giorni): ' + parti.join(', ') + (d.basso ? '; valori bassi (sotto ' + num(IAM_SOGLIA_BASSA) + '): l\'indice peggiora di un gradino.' : '; l\'indice non cambia.');
+  }
+  const rigaCarico = 'Carico: ' + carico + ' — ' + sedute + confronto + '.';
+  return { esito: esito, carico: carico, titolo: 'IAM — INDICE DI ADERENZA MENTALE: ' + esito.toUpperCase(), livello: liv, giorni: g > 0 ? g : null, intervallo: r,
+    diarioUsato: !!d, descrizione: rigaCarico + '\n' + rigaDiario };
+}
+function titoloIAM(esito) {
+  const e = ESITI_IAM.indexOf(String(esito || '').toLowerCase()) >= 0 ? String(esito).toLowerCase() : null;
+  return e ? 'IAM — INDICE DI ADERENZA MENTALE: ' + e.toUpperCase() : null;
+}
+// Titolo della sezione IAM del documento: lo scrive l'app, con l'esito calcolato. Se l'esito non è uno dei tre ammessi, il testo resta com'è.
+function applicaTitoloIAM(testo, esito) {
+  const tit = titoloIAM(esito);
+  if (!tit) return String(testo || '');
+  return String(testo || '').replace(/^(#{1,3}\s*(?:\d+\s*[·.):-]?\s*)?)\**IAM\b[^\n]*$/m, function (m, pre) { return pre + tit; });
+}
+function vincoloIAM(r) {
+  const tit = titoloIAM(r && r.iam);
+  if (!tit) return '';
+  return 'Sezione 4, titolo esatto: "' + tit + '". Esito calcolato dall\'app: ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Nella sezione scrivi 2-3 frasi che iniziano con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti. Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
+}
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
 - LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
@@ -3133,20 +3263,9 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       throw uploadErr;
     }
 
-    // 2. Leggi dati diario per IAM
-    let mediaEmotivo = '3.0';
-    let mediaEnergia = '3.0';
-    try {
-      const diarioDati = await caricaDiario();
-      const ultimi30 = diarioDati.slice(0, 30);
-      if (ultimi30.length > 0) {
-        mediaEmotivo = (ultimi30.reduce((s, v) => s + (v.emotivo || 3), 0) / ultimi30.length).toFixed(1);
-        mediaEnergia = (ultimi30.reduce((s, v) => s + (v.energia || 3), 0) / ultimi30.length).toFixed(1);
-      }
-    } catch(e) {
-      console.log('Diario non disponibile, uso valori default IAM');
-    }
-    console.log('IAM media emotivo:', mediaEmotivo, 'energia:', mediaEnergia);
+    // 2. Diario degli ultimi 30 giorni per l'IAM (energia e stato emotivo): se non è leggibile, l'indice considera solo il carico
+    let statoDiario = null;
+    try { statoDiario = statoDiarioIAM(await caricaDiario()); } catch (e) { console.warn('Diario non disponibile per l\'IAM:', e); }
 
     // 3. Chiama Claude API — 4 chiamate separate
     // Ricodifica la foto in JPEG (formato sempre corretto per Claude, anche per PNG/WebP/HEIC) e la riduce di dimensione.
@@ -3205,11 +3324,9 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64front }},
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64lat }},
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64post }},
-      { type: 'text', text: `Analizza queste 3 foto corporee. Dati: ${params}. Rispondi con 4 righe numerate ESATTAMENTE cosi senza virgolette nei valori:
+      { type: 'text', text: `Analizza queste 3 foto corporee. Dati: ${params}. Rispondi con 2 righe numerate ESATTAMENTE cosi senza virgolette nei valori:
 1. SOMATOTIPO: una frase breve sulla classificazione
-2. POSTURA: una frase breve sulla postura
-3. IAM: sostenibile
-4. IAM_DESC: una frase breve` }
+2. POSTURA: una frase breve sulla postura` }
     ]}]);
     const lines1 = t1.split('\n').filter(l => l.trim());
     const getVal = (lines, prefix) => {
@@ -3218,11 +3335,12 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       const idx = line.indexOf(':');
       return idx >= 0 ? line.slice(idx+1).trim() : '';
     };
+    const iamCalcolato = valutaIAM(parametriSalvati, statoDiario);
     const r1 = {
       somatotipo: getVal(lines1, 'SOMATOTIPO') || 'Ecto-mesomorfo',
       postura: getVal(lines1, 'POSTURA') || 'Postura da valutare',
-      iam: (getVal(lines1, 'IAM:') || 'sostenibile').toLowerCase().replace(/[^a-z]/g,'').replace('desc','') || 'sostenibile',
-      iam_desc: getVal(lines1, 'IAM_DESC') || 'Piano sostenibile raccomandato'
+      iam: iamCalcolato.esito,
+      iam_desc: iamCalcolato.descrizione
     };
 
     // CHIAMATA 2 — Piano allenamento con sessioni separate
@@ -3288,13 +3406,13 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       return _nomiPasti.map(function (n, i) { return n + ' ' + v[i] + 'kcal'; }).join(', ');
     };
     const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
-    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${REGOLE_COACH}`;
+    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}`;
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" con numerazione progressiva 1, 2, 3, 4, 5 (le sedute non sono numerate come sezioni: il loro titolo è solo "## GIORNO n — titolo"); per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Non scrivere sotto i titoli delle sedute note sul tetto di serie o sul cardio: il cardio è solo l'ultima riga della tabella. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
 ${istruzioniScheda(parametriSalvati)}
 ${istruzioniMobilita(parametriSalvati)}
 Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PROGRESSIONE indicata sopra (nessun valore in kg), RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)RISCALDAMENTO E MOBILITÀ (vedi istruzione sopra) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
-    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${REGOLE_COACH}`;
+    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
@@ -3346,7 +3464,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
-    const t8 = await generaDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam }, testoScheda);
+    const t8 = await generaDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam, iam_desc: r1.iam_desc }, testoScheda);
     const r8 = { documento_assessment: t8 };
 
     const reportCompleto = { ...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...r8 };
@@ -3812,7 +3930,7 @@ function mostraReport(assessment) {
   // Sezioni semplici — testo
   document.getElementById('r-somatotipo').textContent = r.somatotipo || '';
   document.getElementById('r-postura').textContent = r.postura || '';
-  document.getElementById('r-iam').textContent = `Livello: ${(r.iam || '').toUpperCase()}\n\n${r.iam_desc || ''}`;
+  document.getElementById('r-iam').textContent = `Indice: ${(r.iam || '').toUpperCase()}\n\n${r.iam_desc || ''}`;
 
   // Sezioni formattate — html strutturato
   document.getElementById('r-piano').innerHTML = formatPiano(r.piano_allenamento_completo || r.piano_allenamento);
@@ -4042,7 +4160,7 @@ ${r.postura}
 
 =====================================
 INDICE DI ADERENZA MENTALE
-Livello: ${(r.iam||'').toUpperCase()}
+Indice: ${(r.iam||'').toUpperCase()}
 ${r.iam_desc}
 
 =====================================
@@ -4308,6 +4426,7 @@ function testoProfiloPerPrompt(profilo) {
 
 let chatHistory = [];
 let chatAssessmentContext = '';
+let livelloChat = '';
 
 let chatDiarioContext = '';
 function aggiornaContestoDiario(voci) { try { chatDiarioContext = diarioPerPrompt(voci, oggi()); } catch (e) { chatDiarioContext = ''; } }
@@ -4352,11 +4471,14 @@ async function caricaContextoAssessment() {
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
+      livelloChat = p.livello || '';
       chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo);
     } else {
+      livelloChat = '';
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
     }
   } catch(e) {
+    livelloChat = '';
     chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
   }
 }
@@ -4405,7 +4527,7 @@ Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allename
 
 REGOLA SUI FATTI: quando affermi qualcosa sull'utente, distingui ciò che ha detto lui da ciò che deduci tu. Le deduzioni vanno poste come domanda o ipotesi ("mi sembra che...", "è così?"), mai come fatti. Non contraddire i fatti che l'utente ha dichiarato senza dire su quale base lo fai. Resta diretto e assertivo: sfida le sue interpretazioni, non i suoi dati.
 
-${REGOLE_COACH}
+${regolaPerLivello(REGOLE_COACH, livelloChat)}
 
 ${chatAssessmentContext}
 
