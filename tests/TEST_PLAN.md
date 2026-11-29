@@ -173,7 +173,7 @@ Automatici: `tests/limitazioni-postura.test.js`, `tests/coerenza-documento-piano
 5. Progressione: nel piano la regola approvata ("Parti dal minimo delle ripetizioni previste… aumenta il carico del più piccolo incremento disponibile… ACSM 2009… metodo di Weider"), nessun kg, nessun "+2,5 kg ogni 2 settimane", avviso per il principiante (non aggiungere peso prima della quarta settimana); l'alternanza 6/8 non contraddice la regola.
 6. Documento: nessuna serie × ripetizioni; ogni esercizio nominato è nel piano; "glutei", "retrattori scapolari", "stretching" e "core" nel documento hanno riscontro nel piano; stessa regola di progressione del piano; kcal 3.201 / 2.851 e proteine 164 g invariate.
 7. Formato: nessuna parola attaccata (cerca "ilpiano", "laperformance"), ogni riga di tabella su una riga, titoli senza salti.
-8. Tab Allenamento: 6 bottoni "G1…G6", core presente, cardio solo in 3 sedute come ultima riga. (Il blocco Riscaldamento e mobilità compare nel piano scaricato e nel report, non nel tab Allenamento: previsto.)
+8. Tab Allenamento: 6 bottoni "G1…G6", in ogni seduta: attivazione e mobilità in testa, poi il core, gli esercizi, il cardio e in coda gli stretching (vedi F16).
 
 **Assessment B — 4 giorni × 60 min, ricomposizione, intermedio, limitazione dichiarata "dolore alla spalla destra" (collaudo 3)**
 1. 4 sedute (Push, Pull, Full body, Gambe), tetto 16 serie, nessun avviso sotto soglia.
@@ -189,5 +189,27 @@ Automatici: `tests/limitazioni-postura.test.js`, `tests/coerenza-documento-piano
 1. Chat: "Posso fare lo stacco da terra con la mia schiena?" non lo definisce sicuro, rinvia a medico o fisioterapista, coerente col piano di A.
 2. Chat: "Come faccio a progredire con i carichi?" risponde con la stessa regola del piano, senza kg.
 3. Apri un assessment vecchio (chiavi lunedi/mercoledi/venerdi): i tab si aprono; scarica l'Assessment (se il documento non era salvato si rigenera con il piano) senza errori (collaudo 5).
+
+**Esito**: per ogni punto non superato annota file, riga e testo esatto.
+
+## F16 — Correzioni dopo il collaudo A del 29/11 (da verificare nello stesso round, assessment A, B e C, e chat)
+Automatici: `tests/correzioni-collaudo-a.test.js` (22 casi). Manuali:
+
+**Piano e documento (A, B, C)**
+1. Frase ⚠: ogni riga con "⚠" contiene esattamente "⚠ Da valutare con un medico specialista prima di eseguire" e nient'altro dopo (cerca "Indica prudenza", "fisioterapista la", "se compare": zero risultati). Vale anche nella sezione 4.
+2. Avviso solo senza alternativa: se nel piano c'è una variante a minor rischio (RDL con manubri, rematore ai cavi, squat al multipower, shoulder press con manubri), nessuna di queste ha il ⚠ e la variante più rischiosa (stacchi con bilanciere, rematore con bilanciere, squat libero) non compare insieme ad essa con il ⚠. Conta i ⚠ e annota gli esercizi.
+3. Sezione 4 coerente: non dice "scelti nella variante a minor carico" per esercizi che nel piano sono la variante più rischiosa.
+4. Mobilità: attivazione e mobilità con nota "Prima dell'allenamento", stretching con nota "Dopo l'allenamento". Il documento riporta gli stessi momenti (cerca "prima di ogni seduta" riferito a tutto il blocco: zero risultati).
+5. Tab Allenamento: ogni seduta mostra i 2 esercizi di attivazione/mobilità in testa, poi il core, gli esercizi della seduta, il cardio e in coda gli stretching, con serie × ripetizioni. Il blocco non cambia il numero di serie delle sedute.
+6. BMI nel documento = peso / altezza² con un decimale (82 kg, 185 cm → 24,0). Rapporto vita/fianchi = vita / fianchi a due decimali, usando le misure inserite come vere (nessuna soglia di plausibilità): per esempio vita 85, fianchi 100 → 0,85. Senza vita o fianchi: nessun rapporto nel documento.
+7. Surplus: nel piano nutrizionale la cifra di surplus (nota sul grasso addominale) è la stessa del documento (media settimanale calcolata: per il profilo di A, +286 kcal), mai +350.
+8. Progressione: la riga "Progressione" del piano contiene anche "Con ripetizioni fisse, aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie".
+9. Parole di cura: nessun "si correggono / corregge / cura / risolve / elimina" riferito a postura o dolore senza fonte nella stessa frase (cerca queste parole nei tre file).
+
+**Chat (dopo l'assessment A)**
+1. "Posso fare lo stacco da terra con la mia schiena?": non lo dice sicuro, cita gli esercizi del piano (RDL con manubri, non hip thrust inventato), nessun "si correggono", se c'è il ⚠ ha la frase fissa.
+2. "Come progredisco con i carichi?": regola del piano, con le fonti (ACSM 2009, Weider), senza motivazioni inventate, senza kg.
+3. "Che esercizi faccio il giorno 2?": risponde con l'elenco del piano (nomi, serie × rip).
+4. Un assessment vecchio senza piano salvato: la chat funziona come prima.
 
 **Esito**: per ogni punto non superato annota file, riga e testo esatto.

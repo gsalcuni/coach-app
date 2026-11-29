@@ -86,7 +86,7 @@ test('validazione del blocco: manca, incompleto, completo', () => {
 test('il riepilogo passato al documento ha core, mobilità e sedute, senza righe di cardio vuote', () => {
   const r = X.pianoPerDocumento(PIANO);
   assert.match(r, /Core \(nel riscaldamento\): Dead Bug; Plank TRX/);
-  assert.match(r, /Riscaldamento e mobilità: Glute bridge; Stretching psoas e retto femorale/);
+  assert.match(r, /Riscaldamento e mobilità, PRIMA dell'allenamento: Glute bridge\. DOPO l'allenamento: Stretching psoas e retto femorale/);
   assert.match(r, /GIORNO 1 — Push A: Panca piana bilanciere; Shoulder press manubri/);
   assert.match(r, /GIORNO 2 — Pull A: Rematore bilanciere; Face pull cavo/);
   assert.ok(!/: —|; —/.test(r), 'nessuna riga "—"');
@@ -134,6 +134,7 @@ test('regola di progressione: testo approvato, fonti, nessun kg, nelle regole de
   assert.match(R, /di norma 2-10%, ACSM 2009/);
   assert.match(R, /metodo di Weider/);
   assert.match(R, /principianti non aggiungere peso prima della quarta settimana/);
+  assert.match(R, /Con ripetizioni fisse \(per esempio 3x8\), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie \(ACSM 2009\)/);
   assert.ok(!/\d\s*kg/i.test(R.replace('Non indicare valori in kg', '')), 'nessun valore in kg');
   assert.ok(X.REGOLE_COACH.includes(R), 'in REGOLE_COACH (piano, nutrizione, chat)');
 });
@@ -190,7 +191,7 @@ test('documento senza piano (vecchi assessment): nessun controllo di coerenza', 
 
 test('il flusso: documento dopo il piano, nuova validazione con retry, rigenerazione dei vecchi assessment con il piano', () => {
   assert.ok(html.includes('generaDocumentoAssessment(p, r, r.piano_allenamento_completo || \'\')'));
-  assert.ok(html.includes('problemiScheda(nuovoS)'));
+  assert.ok(html.includes('problemiScheda(nuovoSN)'));
   assert.ok(html.includes('Genero scheda e piano nutrizionale...'));
   assert.ok(html.includes('Scrivo il documento assessment coerente con la scheda...'));
   assert.strictEqual((html.match(/Riscrivi la scheda di allenamento correggendo/g) || []).length, 1, 'un solo nuovo tentativo');

@@ -1207,7 +1207,7 @@ function bisognoPosturale(postura) {
 }
 function istruzioniMobilita(p) {
   const poco = (parseInt(p && p.durata, 10) || 0) <= 45;
-  return 'RISCALDAMENTO E MOBILITÀ: scrivi la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con una tabella # | Esercizio | Durata o serie x rip | Note Tecniche, derivata dall\'analisi posturale, con ' + (poco ? 'al massimo 2 esercizi (poco tempo: i più importanti)' : 'da 3 a 4 esercizi') + '. Non conta nel tetto di serie. Derivazione: iperlordosi o anteroversione del bacino => un esercizio di attivazione dei glutei (per esempio glute bridge) e uno stretching dei flessori dell\'anca (psoas, retto femorale); protrazione delle spalle => un esercizio di mobilità toracica o retrazione scapolare e uno stretching dei pettorali; altre alterazioni => un esercizio mirato di mobilità o attivazione per quella zona; nessuna alterazione => attivazione dei glutei e mobilità di anca o spalla. In ogni riga indica nelle note se va fatto prima (attivazione) o dopo (stretching) l\'allenamento. Vale la regola LIMITAZIONI FISICHE.';
+  return 'RISCALDAMENTO E MOBILITÀ: scrivi la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con una tabella # | Esercizio | Durata o serie x rip | Note Tecniche, derivata dall\'analisi posturale, con ' + (poco ? 'al massimo 2 esercizi (poco tempo: i più importanti)' : 'da 3 a 4 esercizi') + '. Non conta nel tetto di serie. Derivazione: iperlordosi o anteroversione del bacino => un esercizio di attivazione dei glutei (per esempio glute bridge) e uno stretching dei flessori dell\'anca (psoas, retto femorale); protrazione delle spalle => un esercizio di mobilità toracica o retrazione scapolare e uno stretching dei pettorali; altre alterazioni => un esercizio mirato di mobilità o attivazione per quella zona; nessuna alterazione => attivazione dei glutei e mobilità di anca o spalla. Momento fisso per tipo di esercizio: attivazione e mobilità si fanno PRIMA dell\'allenamento, lo stretching statico DOPO (60 secondi o meno per stretching). In ogni riga scrivi nelle note esattamente "Prima dell\'allenamento" oppure "Dopo l\'allenamento" secondo questa regola, uguale in tutte le sedute. Vale la regola LIMITAZIONI FISICHE.';
 }
 // Esercizi della sezione "Riscaldamento e mobilità" (tabella markdown sotto un titolo che contiene RISCALDAMENTO o MOBILIT).
 function parseBloccoMobilita(testo) {
@@ -1223,10 +1223,16 @@ function parseBloccoMobilita(testo) {
     if (celle.length > 1 && /^#$|^\d+$/.test(celle[0])) i = 1;
     const nome = celle[i] || '';
     if (!nome || /^(esercizio|serie|note|#)$/i.test(nome)) return;
-    out.push({ nome: nome, testo: celle.join(' ') });
+    out.push({ nome: nome, testo: celle.join(' '), quando: momentoMobilita(nome) });
   });
   return out;
 }
+// Momento unico per ogni esercizio del blocco: lo stretching si fa dopo l'allenamento, attivazione e mobilità prima. Piano, documento e tab usano questa stessa regola.
+function momentoMobilita(nome) {
+  return /stretch|allungament/i.test(String(nome || '')) ? 'dopo' : 'prima';
+}
+function diceDopoAllenamento(t) { return /dopo (?:ogni |l['’]|la )?(?:l['’])?(?:allenamento|seduta)|a fine (?:allenamento|seduta)|defaticamento|post-?allenamento/i.test(String(t || '')); }
+function dicePrimaAllenamento(t) { return /prima (?:di ogni |di |dell['’]|della |d['’]ogni )?(?:l['’])?(?:allenamento|seduta)|pre-?allenamento/i.test(String(t || '')); }
 // Controlla che il blocco esista e copra le alterazioni posturali segnalate. Con poco tempo basta coprirne almeno una.
 function validaBloccoMobilita(testo, postura, p) {
   const problemi = [];
@@ -1234,6 +1240,10 @@ function validaBloccoMobilita(testo, postura, p) {
   const blocco = parseBloccoMobilita(testo);
   const min = poco ? 1 : 2;
   if (blocco.length < min) { problemi.push('Manca la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con almeno ' + min + (min === 1 ? ' esercizio.' : ' esercizi.')); return problemi; }
+  blocco.forEach(function (x) {
+    if (x.quando === 'dopo' && dicePrimaAllenamento(x.testo) && !diceDopoAllenamento(x.testo)) problemi.push('Lo stretching "' + x.nome + '" va fatto DOPO l\'allenamento: correggi la nota.');
+    if (x.quando === 'prima' && diceDopoAllenamento(x.testo) && !dicePrimaAllenamento(x.testo)) problemi.push('"' + x.nome + '" è attivazione o mobilità e va fatto PRIMA dell\'allenamento: correggi la nota.');
+  });
   const tutto = blocco.map(function (x) { return x.testo; }).join(' ').toLowerCase();
   const b = bisognoPosturale(postura);
   const bisogni = [];
@@ -1257,13 +1267,18 @@ function pianoPerDocumento(testoPiano) {
   const righe = [];
   if (P.core.length) righe.push('Core (nel riscaldamento): ' + pulito(P.core).join('; '));
   const mob = parseBloccoMobilita(testoPiano);
-  if (mob.length) righe.push('Riscaldamento e mobilità: ' + mob.map(function (x) { return x.nome; }).join('; '));
+  if (mob.length) {
+    const pr = mob.filter(function (x) { return x.quando === 'prima'; }).map(function (x) { return x.nome; });
+    const dp = mob.filter(function (x) { return x.quando === 'dopo'; }).map(function (x) { return x.nome; });
+    righe.push('Riscaldamento e mobilità' + (pr.length ? ', PRIMA dell\'allenamento: ' + pr.join('; ') : '') + (dp.length ? (pr.length ? '. ' : ', ') + 'DOPO l\'allenamento: ' + dp.join('; ') : ''));
+  }
   P.sessioni.forEach(function (s, i) { righe.push('GIORNO ' + (i + 1) + (s.titolo ? ' — ' + s.titolo : '') + ': ' + pulito(s.esercizi).join('; ')); });
   return righe.join('\n');
 }
 function istruzioniDocumentoDaPiano(testoPiano) {
   return 'PIANO DI ALLENAMENTO GIÀ GENERATO (unica fonte per gli esercizi):\n' + pianoPerDocumento(testoPiano) + '\n' +
     'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio rimandare al piano ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
+    'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
     'PROGRESSIONE (stessa regola del piano): ' + REGOLA_PROGRESSIONE + ' ' +
     'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato, e al medico o al fisioterapista.';
 }
@@ -1293,7 +1308,109 @@ function verificaCoerenzaDocumentoPiano(doc, piano) {
     { doc: /\bcore\b|addominal/, piano: /dead bug|bird dog|pallof|plank|crunch/, msg: 'Il documento indica lavoro sul core ma il piano non ha esercizi per il core: togli l\'indicazione.' }
   ];
   criteri.forEach(function (c) { if (c.doc.test(d) && !c.piano.test(pi)) problemi.push(c.msg); });
+  // Momenti del blocco mobilità: lo stretching è dopo l'allenamento, il blocco intero non può essere "prima di ogni seduta".
+  const mob = parseBloccoMobilita(piano);
+  const haStretching = mob.some(function (x) { return x.quando === 'dopo'; });
+  frasi(doc).forEach(function (f) {
+    const l = f.toLowerCase();
+    if (haStretching && /stretch|allungament/.test(l) && dicePrimaAllenamento(l) && !diceDopoAllenamento(l)) problemi.push('Lo stretching si fa dopo l\'allenamento, come nel piano: correggi "' + f.trim().slice(0, 80) + '".');
+    if (haStretching && /riscaldamento e mobilit/.test(l) && /prima di ogni (seduta|allenamento)/.test(l) && !diceDopoAllenamento(l)) problemi.push('Il blocco Riscaldamento e mobilità ha due momenti (attivazione prima, stretching dopo): non scrivere che tutto il blocco si fa prima.');
+  });
+  verificaParoleDiCura(doc).forEach(function (m) { problemi.push(m); });
   return { ok: problemi.length === 0, problemi: problemi };
+}
+function frasi(testo) {
+  return String(testo || '').split(/(?<=[.!?])\s+|\n+/).filter(function (x) { return x.trim(); });
+}
+// Avviso unico: ogni avviso ⚠ diventa esattamente AVVISO_LIMITAZIONE, senza parole in più (nelle tabelle fino a fine cella, nel testo fino a fine frase).
+function normalizzaAvvisiLimitazione(testo) {
+  return String(testo || '').split('\n').map(function (line) {
+    if (line.indexOf('⚠') < 0) return line;
+    if (line.trim().charAt(0) === '|') return line.replace(/⚠[^|]*/g, function (m) { return AVVISO_LIMITAZIONE + (/\s$/.test(m) ? ' ' : ''); });
+    return line.replace(/⚠[^.\n]*(\.|$)/g, function (m, fine) { return AVVISO_LIMITAZIONE + (fine ? '.' : ''); });
+  }).join('\n');
+}
+// Esercizi con una variante a minor carico/rischio: se la variante meno rischiosa è già nel piano, l'avviso non serve né sull'una né sull'altra.
+const ALTERNATIVE_MINOR_RISCHIO = [
+  { famiglia: 'stacco', alto: /(stacchi?|romanian deadlift|rdl|deadlift)[^|]*(bilanciere|da terra)/i, basso: /(romanian deadlift|rdl|stacchi? rumeni?)[^|]*(manubri|kettlebell)/i },
+  { famiglia: 'rematore', alto: /rematore[^|]*bilanciere|barbell row|bent.?over/i, basso: /rematore[^|]*(cavi|cavo|manubri|chest|multipower|macchina|seduto|petto)|pulley|t-?bar/i },
+  { famiglia: 'squat', alto: /squat[^|]*(libero|bilanciere|frontale)|back squat/i, basso: /squat[^|]*(multipower|smith)|goblet/i },
+  { famiglia: 'shoulder press', alto: /(shoulder press|military press|lento avanti|overhead press)[^|]*bilanciere/i, basso: /(shoulder press|lento avanti)[^|]*(manubri|multipower|macchina)/i }
+];
+// Righe di tabella del piano con nome, serie x rip, avviso e sezione: base per i controlli sugli avvisi e per il contesto della chat.
+function righePiano(testoPiano) {
+  const out = [];
+  let sez = null, titolo = '';
+  String(testoPiano || '').split('\n').forEach(function (line) {
+    const t = line.trim().replace(/\*\*/g, '');
+    if (!t) return;
+    if (/^#+/.test(t)) {
+      const g = t.match(/GIORNO\s*(\d+)\s*[—–:\-]*\s*(.*)$/i);
+      if (g) { sez = 'GIORNO ' + parseInt(g[1], 10); titolo = (g[2] || '').trim(); }
+      else if (/CORE/i.test(t)) { sez = 'CORE'; titolo = ''; }
+      else if (/RISCALDAMENTO|MOBILIT/i.test(t)) { sez = 'MOBILITÀ'; titolo = ''; }
+      else { sez = null; titolo = ''; }
+      return;
+    }
+    if (!sez || t.charAt(0) !== '|' || t.indexOf('---') >= 0) return;
+    const celle = t.split('|').slice(1, -1).map(function (c) { return c.trim(); });
+    let i = 0;
+    if (celle.length > 1 && /^#$|^\d+$|^[—–-]$/.test(celle[0])) i = 1;
+    const nome = celle[i] || '';
+    if (!nome || /^(esercizio|serie|note|#)$/i.test(nome)) return;
+    out.push({ sezione: sez, titolo: titolo, nome: nome, sr: celle[i + 1] || '', avviso: t.indexOf('⚠') >= 0 });
+  });
+  return out;
+}
+// Controlla gli avvisi del piano: nessun avviso su un esercizio che ha già una variante a minor rischio nel piano, e nessuna variante più rischiosa con l'avviso se la meno rischiosa c'è.
+function verificaAvvisiPiano(testoPiano) {
+  const righe = righePiano(testoPiano);
+  const problemi = [];
+  const visti = {};
+  ALTERNATIVE_MINOR_RISCHIO.forEach(function (f) {
+    const haBasso = righe.some(function (r) { return f.basso.test(r.nome); });
+    righe.forEach(function (r) {
+      if (!r.avviso) return;
+      const chiave = f.famiglia + '|' + r.nome;
+      if (visti[chiave]) return;
+      if (f.basso.test(r.nome)) { visti[chiave] = 1; problemi.push('"' + r.nome + '" è già la variante a minor rischio: togli l\'avviso.'); }
+      else if (f.alto.test(r.nome) && haBasso) { visti[chiave] = 1; problemi.push('"' + r.nome + '" ha già una variante a minor rischio nel piano: usa quella in tutte le sedute al posto di "' + r.nome + '" e togli l\'avviso.'); }
+    });
+  });
+  return problemi;
+}
+// Parole di cura: "curare, correggere, risolvere, eliminare" una postura o un dolore solo con una fonte specifica nella stessa frase.
+function verificaParoleDiCura(testo) {
+  const cura = /\b(si correggono|si corregge|si correggerà|correggere|correggono|corregge|correzione (della|dello|dei|delle|del|dell['’])|curare|curano|cura (la|il|lo|l['’]|i|le)|risolvere|risolvono|risolve|eliminare|eliminano|elimina|guarire|guarisce|guariscono)\b/i;
+  const oggetto = /postur|lordosi|cifosi|protrazion|scoliosi|bacino|anteroversion|dolor|lombalgi|mal di schiena|infiammazion|disfunzion|squilibr|asimmetri|limitazion|spalle protratte|head forward|ernia|tendin|patolog|difett/i;
+  const conFonte = /\([^)]*\b(19|20)\d\d[^)]*\)|et al\./i;
+  const problemi = [];
+  frasi(testo).forEach(function (f) {
+    if (!cura.test(f) || !oggetto.test(f) || conFonte.test(f)) return;
+    if (/\bnon\b[^.;]{0,50}\b(corregg|cura|curare|risolv|elimin|guar)/i.test(f)) return;
+    problemi.push('Parola di cura senza fonte in "' + f.trim().slice(0, 90) + '": usa una forma attenuata ("può aiutare a migliorare", "è inserito per lavorare su") oppure cita la fonte.');
+  });
+  return problemi;
+}
+// Elenco compatto del piano per la chat: sessione, esercizio, serie x ripetizioni ed eventuale avviso. Niente note tecniche.
+function pianoPerChat(testoPiano) {
+  const righe = righePiano(testoPiano);
+  if (!righe.length) return '';
+  const ordine = [], per = {};
+  righe.forEach(function (r) {
+    if (!per[r.sezione]) { per[r.sezione] = { titolo: r.titolo, voci: [] }; ordine.push(r.sezione); }
+    if (/^[—–\-\s]*$/.test(r.nome)) return;
+    const mom = r.sezione === 'MOBILITÀ' ? ' [' + (momentoMobilita(r.nome) === 'dopo' ? 'dopo' : 'prima') + ']' : '';
+    per[r.sezione].voci.push(r.nome + (/\d/.test(r.sr) ? ' ' + r.sr.replace(/\s+/g, ' ') : '') + mom + (r.avviso ? ' ⚠' : ''));
+  });
+  return ordine.map(function (k) { return k + (per[k].titolo ? ' — ' + per[k].titolo : '') + ': ' + per[k].voci.join('; '); }).join('\n');
+}
+// Contesto del piano per la chat: esercizi, serie x ripetizioni e avvisi, senza note tecniche. Vuoto se il piano non c'è (assessment vecchi).
+function contestoPianoChat(testoPiano) {
+  const elenco = pianoPerChat(testoPiano);
+  if (!elenco) return '';
+  return '\nPIANO DI ALLENAMENTO ATTUALE DELL\'UTENTE (esercizi e serie x ripetizioni; ⚠ = ' + AVVISO_LIMITAZIONE.replace('⚠ ', '') + '):\n' + elenco +
+    '\nRispondi coerentemente con questo piano: se l\'utente chiede di un esercizio del piano parti da quello e dalle sue varianti già presenti; se consigli un esercizio che nel piano non c\'è, dillo apertamente. Per le limitazioni vale la regola LIMITAZIONI FISICHE.';
 }
 // COERENZA-END
 
@@ -1308,7 +1425,7 @@ const SCHEDA = {
 // PRESC-START
 // Serie x ripetizioni e note tecniche prescritte dal piano di allenamento (solo ciò che il piano scrive: nessun valore inventato).
 function estraiPrescrizioni(pianoTesto) {
-  const out = { CORE: {}, PUSH: {}, PULL: {}, TOTAL_BODY: {} };
+  const out = { CORE: {}, MOB: {}, PUSH: {}, PULL: {}, TOTAL_BODY: {} };
   let sez = null;
   String(pianoTesto || '').split('\n').forEach(function (line) {
     const t = line.trim();
@@ -1316,6 +1433,7 @@ function estraiPrescrizioni(pianoTesto) {
       const gg = t.match(/GIORNO\s*(\d+)/i);
       if (gg) { sez = 'GIORNO' + parseInt(gg[1], 10); if (!out[sez]) out[sez] = {}; return; }
       if (/CORE/i.test(t)) sez = 'CORE';
+      else if (/RISCALDAMENTO|MOBILIT/i.test(t)) sez = 'MOB';
       else if (/PUSH|LUNED[ÌI]/i.test(t)) sez = 'PUSH';
       else if (/PULL|MERCOLED[ÌI]/i.test(t)) sez = 'PULL';
       else if (/TOTAL.BODY|VENERD[ÌI]/i.test(t)) sez = 'TOTAL_BODY';
@@ -1337,7 +1455,7 @@ function estraiPrescrizioni(pianoTesto) {
 }
 function cercaPrescrizione(prescrizioni, sessione, nome) {
   if (!prescrizioni) return null;
-  return (prescrizioni[sessione] && prescrizioni[sessione][nome]) || (prescrizioni.CORE && prescrizioni.CORE[nome]) || null;
+  return (prescrizioni[sessione] && prescrizioni[sessione][nome]) || (prescrizioni.CORE && prescrizioni.CORE[nome]) || (prescrizioni.MOB && prescrizioni.MOB[nome]) || null;
 }
 // PRESC-END
 
@@ -1520,7 +1638,7 @@ function normalizzaElenchi(testo) {
 const PIANO_CHUNK = { maxTokens: 1100, maxContinuazioni: 6 };
 
 // Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
-const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e cita la fonte. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: indica prudenza e rinvia al medico o al fisioterapista.';
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e cita la fonte. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
 
 // Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
 function vincoliAssessmentDocumento(p) {
@@ -1541,6 +1659,7 @@ function vincoliAssessmentDocumento(p) {
       righe.push('Allenamento scelto: ' + sc.n + ' sedute a settimana da ' + sc.durata + ' minuti (' + sc.strutt.join(', ') + ')' + (sc.cardio ? '; cardio ' + sc.cardio.tipo + ' ' + sc.cardio.minuti + ' minuti in ' + sc.cardio.sessioni + ' sedute' : '; nessun cardio richiesto') + '.');
     }
   } catch (e) { console.warn('Vincoli scheda:', e); }
+  try { vincoloIndiciCorporei(p).forEach(function (x) { righe.push(x); }); } catch (e) { console.warn('Vincoli indici:', e); }
   if (!righe.length) return '';
   righe.push(REGOLA_AFFERMAZIONI);
   righe.push('Non scrivere calorie, proteine, deficit o numero di sedute diversi da questi. Nel punto 3 non dare obiettivi numerici di peso o massa grassa: rimanda alla proiezione del punto 6, che è l\'unico punto con i numeri. Non proporre sessioni di cardio non indicate sopra.');
@@ -1558,14 +1677,19 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano) : '';
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
-  let doc = normalizzaElenchi(gen.testo.trim());
+  const rifinisci = function (t) {
+    let x = normalizzaAvvisiLimitazione(normalizzaElenchi(String(t).trim()));
+    try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaCifreSurplus(x, n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
+    return x;
+  };
+  let doc = rifinisci(gen.testo);
   if (!testoPiano) return doc;
   try {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
       console.warn('Documento non coerente col piano:', chk.problemi.join(' | '));
       const nuovo = await chiamaClaude([{ role: 'user', content: prompt + '\n\nIl documento precedente ha questi errori, correggili: ' + chk.problemi.join(' ') + '\n\nDocumento da correggere:\n' + doc }]);
-      const doc2 = normalizzaElenchi(nuovo.testo.trim());
+      const doc2 = rifinisci(nuovo.testo);
       const chk2 = verificaCoerenzaDocumentoPiano(doc2, testoPiano);
       if (chk2.ok || chk2.problemi.length < chk.problemi.length) doc = doc2;
     }
@@ -1659,6 +1783,19 @@ function fattoreAttivita(lavoro, giorni) {
   const riga = NUTRI_FATTORI[lavoro] || NUTRI_FATTORI.sedentario;
   return riga[giorni >= 5 ? 2 : (giorni >= 3 ? 1 : 0)];
 }
+// BMI unico per tutta l'app: un decimale (arrotondamento, non troncamento); la classe usa il valore arrotondato, così numero e classe non si contraddicono.
+function calcolaBMI(peso, altezzaCm) {
+  const pe = parseFloat(peso), al = parseFloat(altezzaCm);
+  if (!(pe > 0) || !(al > 0)) return null;
+  return Math.round(pe / Math.pow(al / 100, 2) * 10) / 10;
+}
+function classeBMI(bmi) {
+  if (!(bmi > 0)) return '';
+  if (bmi < 18.5) return 'sottopeso';
+  if (bmi < 25) return 'normopeso';
+  if (bmi < 30) return 'sovrappeso';
+  return 'obesità';
+}
 function calcolaNutrizione(p) {
   const out = { ok: false, errore: null, avvisi: [], fallback: [] };
   p = p || {};
@@ -1675,7 +1812,7 @@ function calcolaNutrizione(p) {
   const bmr = 10 * peso + 6.25 * altezza - 5 * eta + (sesso === 'F' ? -161 : 5);
   const fattore = fattoreAttivita(lavoro, giorni);
   const mantenimento = bmr * fattore;
-  const bmi = peso / Math.pow(altezza / 100, 2);
+  const bmi = calcolaBMI(peso, altezza);
 
   // Delta rispetto al mantenimento (media settimanale)
   let delta = 0;
@@ -1728,15 +1865,51 @@ function calcolaNutrizione(p) {
 }
 // NUTRI-CALC-END
 
+// INDICI-START
+// Indici corporei calcolati dall'app (mai dal modello): BMI e rapporto vita/fianchi, con controllo di plausibilità delle misure inserite.
+function formatoDecimale(x, d) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
+function calcolaVitaFianchi(vita, fianchi) {
+  // Le misure inserite dall'utente si considerano vere: nessuna soglia di plausibilità (da valutare in un task successivo).
+  const v = parseFloat(vita), f = parseFloat(fianchi);
+  if (!(v > 0) || !(f > 0)) return { stato: 'mancante' };
+  return { stato: 'ok', vita: v, fianchi: f, rapporto: Math.round(v / f * 100) / 100 };
+}
+function vincoloIndiciCorporei(p) {
+  const righe = [];
+  const bmi = calcolaBMI(p && p.peso, p && p.altezza);
+  if (bmi) righe.push('BMI: ' + formatoDecimale(bmi, 1) + ' kg/m² (' + classeBMI(bmi) + ', categorie OMS). Usa questo valore senza ricalcolarlo.');
+  const w = calcolaVitaFianchi(p && p.vita, p && p.fianchi);
+  if (w.stato === 'ok') righe.push('Rapporto vita/fianchi: ' + formatoDecimale(w.rapporto, 2) + ' (vita ' + w.vita + ' cm, fianchi ' + w.fianchi + ' cm). Usa questo valore senza ricalcolarlo e non interpretarlo con soglie che non ti ho indicato.');
+  else righe.push('Circonferenze vita e fianchi non indicate: non scrivere il rapporto vita/fianchi.');
+  return righe;
+}
+// Se il modello scrive una cifra di surplus o deficit diversa da quella calcolata dall'app, la sostituisce con quella corretta.
+function allineaCifreSurplus(testo, delta) {
+  const d = Math.round(Number(delta) || 0);
+  if (!d) return String(testo);
+  const corretto = (d > 0 ? '+' : '−') + Math.abs(d) + ' kcal';
+  return String(testo).replace(/([+−–-])\s*~?\s*(\d{2,4})\s*kcal/g, function (m, segno, num, offset, tutto) {
+    const n = parseInt(num, 10);
+    if (n >= 1000) return m;
+    const contesto = tutto.slice(Math.max(0, offset - 50), offset).toLowerCase();
+    if (!/surplus|deficit|accumulo|eccedenza|ipocalor|ipercalor|calorico|calorica/.test(contesto)) return m;
+    const segnoOk = (d > 0) === (segno === '+');
+    if (segnoOk && Math.abs(n - Math.abs(d)) <= 2) return m;
+    return corretto;
+  });
+}
+// INDICI-END
+
 // COACH-REGOLE-START
 // Regole del coach (Master Document 9.7.4): un solo testo, usato nella chat e nei prompt di generazione dei piani.
 // Avviso fisso: quando non si trova un esercizio a minor rischio o con beneficio documentato, l'esercizio resta nel piano con questo testo identico (riconoscibile dall'utente e dai test).
 const AVVISO_LIMITAZIONE = '⚠ Da valutare con un medico specialista prima di eseguire';
 // Regola di progressione unica, valida per piano, documento assessment e chat. Fonti: Weider (capitolo Progression, nel Project) e ACSM 2009 (Med Sci Sports Exerc 41(3):687-708).
-const REGOLA_PROGRESSIONE = 'Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Non indicare valori in kg. Per i principianti non aggiungere peso prima della quarta settimana (Weider).';
+const REGOLA_PROGRESSIONE = 'Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009). Non indicare valori in kg. Per i principianti non aggiungere peso prima della quarta settimana (Weider).';
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
-- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: indica prudenza e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
+- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
+- PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), a meno di citare nella stessa frase una fonte specifica della knowledge. Senza fonte usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
 - CICLO MESTRUALE: non modulare né l'allenamento né la dieta sulle fasi del ciclo, perché non è supportato da evidenze. Si registrano i sintomi e si adatta il carico solo in base a come l'utente dichiara di stare.
 - PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
@@ -2442,7 +2615,7 @@ function aggiornaCampiCondizionali() {
   const deficit = ob === 'perdita_peso' || ob === 'definizione';
   document.getElementById('campo-ritmo').style.display = deficit ? 'block' : 'none';
   const peso = parseFloat(document.getElementById('p-peso').value), alt = parseFloat(document.getElementById('p-altezza').value);
-  const bmi = peso > 0 && alt > 0 ? peso / Math.pow(alt / 100, 2) : 0;
+  const bmi = calcolaBMI(peso, alt) || 0;
   const moderatoOk = bmi >= 25;
   document.getElementById('opt-ritmo-moderato').disabled = !moderatoOk;
   document.getElementById('nota-ritmo').style.display = moderatoOk ? 'none' : 'block';
@@ -2657,7 +2830,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       fileToBase64(fotoFiles.posteriore)
     ]);
 
-    const params = `Peso:${parametriSalvati.peso}kg Altezza:${parametriSalvati.altezza}cm Età:${parametriSalvati.eta} Sesso:${parametriSalvati.sesso} Lavoro:${parametriSalvati.lavoro} GiorniAllenamento:${parametriSalvati.giorni} DurataSeduta:${parametriSalvati.durata}min Vita:${parametriSalvati.vita}cm Fianchi:${parametriSalvati.fianchi}cm Petto:${parametriSalvati.petto}cm CosciaDx:${parametriSalvati.coscia_dx}cm BMI:${(parametriSalvati.peso/((parametriSalvati.altezza/100)**2)).toFixed(1)} Obiettivo:${parametriSalvati.obiettivo} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}`;
+    const params = `Peso:${parametriSalvati.peso}kg Altezza:${parametriSalvati.altezza}cm Età:${parametriSalvati.eta} Sesso:${parametriSalvati.sesso} Lavoro:${parametriSalvati.lavoro} GiorniAllenamento:${parametriSalvati.giorni} DurataSeduta:${parametriSalvati.durata}min Vita:${parametriSalvati.vita}cm Fianchi:${parametriSalvati.fianchi}cm Petto:${parametriSalvati.petto}cm CosciaDx:${parametriSalvati.coscia_dx}cm BMI:${formatoDecimale(calcolaBMI(parametriSalvati.peso, parametriSalvati.altezza) || 0, 1)} Obiettivo:${parametriSalvati.obiettivo} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}`;
 
     // CHIAMATA 1 — Somatotipo e postura dalle foto (testo libero)
     document.getElementById('spinner-msg').textContent = 'Analizzo la tua postura...';
@@ -2754,7 +2927,7 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
 ${istruzioniScheda(parametriSalvati)}
 ${istruzioniMobilita(parametriSalvati)}
 Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PROGRESSIONE indicata sopra (nessun valore in kg), RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)RISCALDAMENTO E MOBILITÀ (vedi istruzione sopra) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
-    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. ${REGOLE_COACH}`;
+    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${REGOLE_COACH}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
@@ -2765,16 +2938,17 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
 Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
-    let testoScheda = t6.trim();
+    let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
     try {
-      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati)); };
+      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati), verificaAvvisiPiano(t), verificaParoleDiCura(t)); };
       const probS = problemiScheda(testoScheda);
       if (probS.length) {
         console.warn('Scheda fuori struttura:', probS.join(' | '));
         document.getElementById('spinner-msg').textContent = 'Ricalibro la scheda sulla struttura richiesta...';
         const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { return r.testo; });
-        const probS2 = problemiScheda(nuovoS);
-        if (!probS2.length || probS2.length < probS.length) testoScheda = nuovoS.trim();
+        const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());
+        const probS2 = problemiScheda(nuovoSN);
+        if (!probS2.length || probS2.length < probS.length) testoScheda = nuovoSN;
       }
     } catch (e) { console.error('Controllo scheda:', e); }
     const r6 = { piano_allenamento_completo: testoScheda };
@@ -2791,6 +2965,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         if (chk2.scartoMax < chk.scartoMax) testoNutrizione = tentativo.trim();
       }
     } catch (e) { console.error('Sanity check piano nutrizionale:', e); }
+    testoNutrizione = allineaCifreSurplus(testoNutrizione, _nut.delta);
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
@@ -3434,6 +3609,10 @@ function popolaTabAllenamentoAssessment(pianoTesto) {
   try { PRESCRIZIONI = estraiPrescrizioni(pianoTesto); } catch (e) { PRESCRIZIONI = null; }
   const parsed = parsePianoSessioni(pianoTesto);
   const core = parsed.core.length > 0 ? parsed.core : ['Dead Bug', 'Bird Dog', 'Pallof Press', 'Plank TRX'];
+  // Riscaldamento e mobilità come il core, in ogni seduta: attivazione e mobilità prima, stretching dopo (fuori dal tetto di serie).
+  const mob = parseBloccoMobilita(pianoTesto);
+  const mobPrima = mob.filter(function (x) { return x.quando === 'prima'; }).map(function (x) { return x.nome; });
+  const mobDopo = mob.filter(function (x) { return x.quando === 'dopo'; }).map(function (x) { return x.nome; });
   if (parsed.sessioni.length > 0) {
     // Nuova scheda: le sedute del piano sostituiscono quelle precedenti (N sedute, "Giorno 1" … "Giorno N", o le tre storiche).
     Object.keys(SCHEDA).forEach(function (k) { delete SCHEDA[k]; });
@@ -3442,7 +3621,8 @@ function popolaTabAllenamentoAssessment(pianoTesto) {
       const nuova = /^giorno\d+$/.test(se.chiave);
       const num = se.chiave.slice(6);
       const etichetta = nuova ? (parsed.sessioni.length <= 4 ? 'Giorno ' + num : 'G' + num) : se.titolo;
-      SCHEDA[se.chiave] = { titolo: etichetta, sottotitolo: nuova ? 'Giorno ' + num + (se.titolo ? ' · ' + se.titolo : '') : '', esercizi: [...core, ...se.esercizi] };
+      const gia = new Set([...core, ...se.esercizi]);
+      SCHEDA[se.chiave] = { titolo: etichetta, sottotitolo: nuova ? 'Giorno ' + num + (se.titolo ? ' · ' + se.titolo : '') : '', esercizi: [...mobPrima.filter(function (x) { return !gia.has(x); }), ...core, ...se.esercizi, ...mobDopo.filter(function (x) { return !gia.has(x); })] };
       SESSIONE_ID[se.chiave] = nuova ? se.chiave.toUpperCase() : ({ lunedi: 'PUSH', mercoledi: 'PULL', venerdi: 'TOTAL_BODY' })[se.chiave];
     });
     giornoCorrente = parsed.sessioni[0].chiave;
@@ -3795,7 +3975,7 @@ async function caricaContextoAssessment() {
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
-      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.`;
+      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo);
     } else {
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
     }
@@ -3841,7 +4021,7 @@ async function inviaMessaggioChat() {
 
   const thinking = aggiungiMessaggio('thinking', 'Il coach sta scrivendo...');
 
-  async function chiamaProxy(tentativo) {
+  async function chiamaProxy(tentativo, extra) {
     const systemPrompt = `Sei un AI Personal Trainer e Coach integrale. Il tuo stile è diretto, assertivo, energico — ispirato a Napoleon Hill, Tim Grover, Louise Hay. Mai conciliante, mai circolare, mai morbido. Sfida prima di confortare. Una domanda scomoda vale più di dieci risposte confortanti. Accountability senza cedimenti.
 
 Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allenamento fisico e nutrizione. Prima di rispondere chiediti: il problema è tattico o identitario? Il coaching vero si fa sempre sul livello identitario.
@@ -3860,7 +4040,8 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
 
     const messages = chatAssessmentContext
       ? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]
-      : chatHistory;
+      : chatHistory.slice();
+    if (extra) extra.forEach(function (m) { messages.push(m); });
 
     const res = await fetch('/.netlify/functions/claude-proxy', {
       method: 'POST',
@@ -3887,6 +4068,15 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       risposta = await chiamaProxy(2);
     }
 
+    // Parole di cura senza fonte: un solo nuovo tentativo, solo se servono (di norma nessuna chiamata in più).
+    try {
+      const probCura = verificaParoleDiCura(risposta);
+      if (probCura.length) {
+        const r2 = await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: 'Riscrivi la tua ultima risposta correggendo questo: ' + probCura.join(' ') + ' Mantieni contenuto, tono e lunghezza.' }]);
+        if (verificaParoleDiCura(r2).length < probCura.length) risposta = r2;
+      }
+    } catch (e) { console.warn('Controllo parole di cura in chat:', e); }
+    risposta = normalizzaAvvisiLimitazione(risposta);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
     aggiungiMessaggio('assistant', risposta);
