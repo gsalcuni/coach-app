@@ -1101,9 +1101,9 @@ function istruzioniScheda(p) {
   }
   righe.push(regolaCore(p));
   righe.push(ripetizioniPerObiettivo(p.obiettivo));
-  righe.push('VOLUME: con questo piano ci sono al massimo ' + r.serieSettimana + ' serie a settimana in totale. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
-  if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe).');
-  if (r.principianteTroppiGiorni) righe.push('AVVISO DA DARE (principiante con ' + r.n + ' giorni): scrivi che per chi è alle prime armi le sedute in più possono non dare benefici aggiuntivi e che la motivazione può calare (Behm et al.); costruisci comunque la scheda con meno serie per muscolo a ogni seduta; chiedi quanti di questi giorni riesce a mantenere nei mesi difficili e dì che nel check mensile si ricalibra.');
+  righe.push('VOLUME: il tetto complessivo è ' + r.serieSettimana + ' serie a settimana: è un massimo, non il volume del piano. Nel razionale non citare né il tetto né questo massimo come volume del piano: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
+  if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe). Non usare il simbolo ⚠ per questo avviso.');
+  if (r.principianteTroppiGiorni) righe.push('PRINCIPIANTE con ' + r.n + ' giorni: costruisci la scheda con meno serie per muscolo a ogni seduta. Non scrivere nel razionale l\'avviso sul numero di giorni e sulla motivazione né la domanda sull\'aderenza: li aggiunge l\'app. Il simbolo ⚠ è riservato all\'avviso sulle limitazioni fisiche.');
   righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, citando la knowledge.');
   return righe.join('\n');
 }
@@ -1278,6 +1278,7 @@ function pianoPerDocumento(testoPiano) {
 function istruzioniDocumentoDaPiano(testoPiano) {
   return 'PIANO DI ALLENAMENTO GIÀ GENERATO (unica fonte per gli esercizi):\n' + pianoPerDocumento(testoPiano) + '\n' +
     'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio rimandare al piano ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
+    'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
     'PROGRESSIONE (stessa regola del piano): ' + REGOLA_PROGRESSIONE + ' ' +
     'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato, e al medico o al fisioterapista.';
@@ -1294,6 +1295,31 @@ const ESERCIZI_NOTI = [
   ['pallof', /pallof/], ['plank', /\bplank\b/], ['scrollate', /scrollate|shrug/], ['pullover', /pullover/],
   ['crunch', /crunch/], ['iperestensioni', /iperestension|hyperextension/]
 ];
+// Serie reali del piano generato (escluso il core e il cardio): il razionale le cita al posto dei tetti, che sono solo massimi.
+function volumeRealePiano(testo) {
+  const ps = parsePianoSessioni(testo);
+  if (!ps || !ps.nuovo || !ps.sessioni || !ps.sessioni.length) return null;
+  const v = ps.sessioni.map(function (x) { return x.serie; });
+  return { min: Math.min.apply(null, v), max: Math.max.apply(null, v), totale: v.reduce(function (a, b) { return a + b; }, 0) };
+}
+function applicaVolumeReale(testo, p) {
+  const t = String(testo || '');
+  const vol = volumeRealePiano(t);
+  const i = t.search(/^#+\s*\d*\)?\s*RAZIONALE/mi);
+  if (!vol || i < 0) return t;
+  const r = riepilogoScheda(p);
+  const fascia = String(vol.min === vol.max ? vol.min : vol.min + '-' + vol.max);
+  let coda = t.slice(i);
+  coda = coda.replace(/\d+\s*[-–]\s*\d+(\s*serie\s+(?:a|per)\s+seduta)/gi, function (m, resto) { return fascia + resto; });
+  coda = coda.replace(/(per seduta[^.\n]{0,40}?)\d+\s*[-–]\s*\d+(\s*serie)/gi, function (m, pre, resto) { return pre + fascia + resto; });
+  coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?/gi, 'di ' + vol.totale + ' serie');
+  if (r.ok && r.cardio) coda = coda.replace(/(?:\bil\s+)?volume(?:\s+di serie|\s+per seduta)?\s+(?:è\s+|viene\s+)?ridott[oa]\s+a\s+\d+(?:\s+serie)?/gi, 'il tetto scende a ' + r.capCardio + ' serie');
+  return t.slice(0, i) + coda;
+}
+// Il modello a volte rimanda a parti del prompt che nel documento non esistono (per esempio "vedi valori al punto Vincoli"): si tolgono.
+function togliRimandiInterni(testo) {
+  return String(testo || '').replace(/[ \t]*\((?:vedi|cfr\.?|si veda)[^)\n]*\bvincol[io]\b[^)\n]*\)/gi, '');
+}
 function verificaCoerenzaDocumentoPiano(doc, piano) {
   const d = String(doc || '').toLowerCase(), pi = String(piano || '').toLowerCase();
   const problemi = [];
@@ -1316,6 +1342,14 @@ function verificaCoerenzaDocumentoPiano(doc, piano) {
     if (haStretching && /stretch|allungament/.test(l) && dicePrimaAllenamento(l) && !diceDopoAllenamento(l)) problemi.push('Lo stretching si fa dopo l\'allenamento, come nel piano: correggi "' + f.trim().slice(0, 80) + '".');
     if (haStretching && /riscaldamento e mobilit/.test(l) && /prima di ogni (seduta|allenamento)/.test(l) && !diceDopoAllenamento(l)) problemi.push('Il blocco Riscaldamento e mobilità ha due momenti (attivazione prima, stretching dopo): non scrivere che tutto il blocco si fa prima.');
   });
+  // Il blocco Riscaldamento e mobilità va descritto per gli esercizi che contiene (il Glute Bridge attiva i glutei, non il core).
+  const mobHaCore = righePiano(piano).some(function (r) { return r.sezione === 'MOBILITÀ' && /dead bug|bird dog|plank|pallof|crunch|addomin|\bcore\b/i.test(r.nome); });
+  if (!mobHaCore) {
+    frasi(doc).forEach(function (f) {
+      const l = f.toLowerCase();
+      if (/attivazione\s+(del\s+)?core/.test(l) && /blocco|riscaldamento|mobilit/.test(l)) problemi.push('Il blocco Riscaldamento e mobilità non contiene esercizi per il core: descrivi gli esercizi per il distretto che lavorano (per esempio Glute Bridge: glutei) in "' + f.trim().slice(0, 60) + '…".');
+    });
+  }
   verificaParoleDiCura(doc).forEach(function (m) { problemi.push(m); });
   return { ok: problemi.length === 0, problemi: problemi };
 }
@@ -1323,12 +1357,56 @@ function frasi(testo) {
   return String(testo || '').split(/(?<=[.!?])\s+|\n+/).filter(function (x) { return x.trim(); });
 }
 // Avviso unico: ogni avviso ⚠ diventa esattamente AVVISO_LIMITAZIONE, senza parole in più (nelle tabelle fino a fine cella, nel testo fino a fine frase).
+// Il simbolo ⚠ è riservato all'avviso sulle limitazioni: gli altri avvisi (principiante, tempo insufficiente) non vanno toccati.
+const ALTRI_AVVISI = /principiant|prime armi|motivazione|aderenza|tempo a disposizione|serie settimanali|Behm/i;
+// Indice del punto che chiude la frase (seguito da maiuscola o fine riga); non si ferma sulle abbreviazioni ("et al.", "ecc.").
+function fineFraseAvviso(s) {
+  const re = /\.(?=\s+[A-ZÀ-Ý*(]|\s*$)/g;
+  let m;
+  while ((m = re.exec(s))) {
+    if (/\b(al|ecc|es|vs)$/i.test(s.slice(0, m.index))) continue;
+    return m.index;
+  }
+  return -1;
+}
 function normalizzaAvvisiLimitazione(testo) {
   return String(testo || '').split('\n').map(function (line) {
     if (line.indexOf('⚠') < 0) return line;
     if (line.trim().charAt(0) === '|') return line.replace(/⚠[^|]*/g, function (m) { return AVVISO_LIMITAZIONE + (/\s$/.test(m) ? ' ' : ''); });
-    return line.replace(/⚠[^.\n]*(\.|$)/g, function (m, fine) { return AVVISO_LIMITAZIONE + (fine ? '.' : ''); });
+    let out = '', resto = line;
+    for (;;) {
+      const i = resto.indexOf('⚠');
+      if (i < 0) { out += resto; break; }
+      out += resto.slice(0, i);
+      const dopo = resto.slice(i + 1);
+      const fine = fineFraseAvviso(dopo);
+      const frase = fine >= 0 ? dopo.slice(0, fine) : dopo;
+      if (!ALTRI_AVVISI.test(frase)) {
+        out += AVVISO_LIMITAZIONE + (fine >= 0 ? '.' : '');
+        resto = fine >= 0 ? dopo.slice(fine + 1) : '';
+        if (fine < 0) break;
+      } else {
+        out += '⚠';
+        resto = dopo;
+      }
+    }
+    return out;
   }).join('\n');
+}
+// Avviso per il principiante con 5-6 giorni: lo scrive l'app, con la fonte della knowledge (Behm et al., Minimalist Training; Granacher e Behm 2019).
+function avvisoPrincipiante(p) {
+  const r = riepilogoScheda(p);
+  if (!r.ok || !r.principianteTroppiGiorni) return '';
+  return '**Volume e principiante:**\nper chi è alle prime armi, più sedute a settimana possono non dare benefici aggiuntivi e la motivazione può calare (Behm et al., Minimalist Training; Granacher e Behm 2019). Il piano è costruito con meno serie per muscolo a ogni seduta proprio per questo motivo. Ti chiedo: quanti di questi ' + r.n + ' giorni riesci a mantenere nei mesi più difficili (lavoro, impegni, stanchezza)? La risposta orienterà il check mensile, in cui si ricalibra il piano in base alla reale aderenza.';
+}
+// Se il modello ha scritto il paragrafo lo sostituisce, altrimenti lo aggiunge in fondo al razionale.
+function applicaAvvisoPrincipiante(testo, p) {
+  const avviso = avvisoPrincipiante(p);
+  if (!avviso) return testo;
+  const t = String(testo || '');
+  const re = /\*\*Volume e principiante:?\*\*:?[\s\S]*?(?=\n\s*\n\*\*|\n\s*\n#|\n---|$)/;
+  if (re.test(t)) return t.replace(re, function () { return avviso; });
+  return t.replace(/\s+$/, '') + '\n\n' + avviso;
 }
 // Esercizi con una variante a minor carico/rischio: se la variante meno rischiosa è già nel piano, l'avviso non serve né sull'una né sull'altra.
 const ALTERNATIVE_MINOR_RISCHIO = [
@@ -1380,6 +1458,43 @@ function verificaAvvisiPiano(testoPiano) {
   return problemi;
 }
 // Parole di cura: "curare, correggere, risolvere, eliminare" una postura o un dolore solo con una fonte specifica nella stessa frase.
+// Riga "Progressione" del piano: la scrive l'app dalla regola unica (il modello la abbreviava e perdeva la frase sulle ripetizioni fisse).
+function testoProgressione(p) {
+  let t = REGOLA_PROGRESSIONE.replace(/\s*Non indicare valori in kg\./, '');
+  if (!(p && p.livello === 'principiante')) t = t.replace(/\s*Per i principianti non aggiungere peso prima della quarta settimana \(Weider\)\./, '');
+  return t;
+}
+function applicaProgressione(testo, p) {
+  const t = String(testo || '');
+  const re = /^([ \t]*)\*\*Progressione:?\*\*:?[^\n]*$/m;
+  if (!re.test(t)) return t;
+  return t.replace(re, function (m, rientro) { return rientro + '**Progressione:** ' + testoProgressione(p); });
+}
+// C'è una limitazione che attiva la regola: dichiarata dall'utente, oppure emersa dall'analisi posturale e riportata nelle note (sezione 4) del piano.
+function haLimitazioniNelPiano(testoPiano, p) {
+  const dich = String((p && p.limitazioni) || '').trim();
+  if (dich && !/^(nessuna|nessuno|no|-|n\/?a)\.?$/i.test(dich)) return true;
+  const m = String(testoPiano || '').match(/Limitazioni emerse dall.analisi posturale:?\**\s*([\s\S]{0,200})/i);
+  if (!m) return false;
+  const dopo = m[1].replace(/^[\s*:\-–]+/, '');
+  return !!dopo && !/^nessun/i.test(dopo);
+}
+// Con una limitazione, la variante a minor rischio presente nel piano si usa in tutte le sedute (Giorno 2 rematore con manubrio, Giorno 5 rematore con bilanciere: no).
+function verificaVarianteUnica(testoPiano, p) {
+  if (!haLimitazioniNelPiano(testoPiano, p)) return [];
+  const righe = righePiano(testoPiano);
+  const problemi = [], visti = {};
+  ALTERNATIVE_MINOR_RISCHIO.forEach(function (f) {
+    const bassa = righe.filter(function (r) { return f.basso.test(r.nome); })[0];
+    if (!bassa) return;
+    righe.forEach(function (r) {
+      if (!f.alto.test(r.nome) || f.basso.test(r.nome) || visti[r.nome]) return;
+      visti[r.nome] = 1;
+      problemi.push('"' + r.nome + '" ha già la variante a minor rischio "' + bassa.nome + '" nel piano: usa quella in tutte le sedute al posto di "' + r.nome + '".');
+    });
+  });
+  return problemi;
+}
 function verificaParoleDiCura(testo) {
   const cura = /\b(si correggono|si corregge|si correggerà|correggere|correggono|corregge|correzione (della|dello|dei|delle|del|dell['’])|curare|curano|cura (la|il|lo|l['’]|i|le)|risolvere|risolvono|risolve|eliminare|eliminano|elimina|guarire|guarisce|guariscono)\b/i;
   const oggetto = /postur|lordosi|cifosi|protrazion|scoliosi|bacino|anteroversion|dolor|lombalgi|mal di schiena|infiammazion|disfunzion|squilibr|asimmetri|limitazion|spalle protratte|head forward|ernia|tendin|patolog|difett/i;
@@ -1568,6 +1683,20 @@ function unisciContinuazione(testo, parte) {
   for (let k = max; k >= 8; k--) {
     if (base.endsWith(p.slice(0, k))) return base + p.slice(k);
   }
+  // Il modello a volte cambia la punteggiatura nella parte ripetuta ("+ 200 ml" diventa "-200 ml"): si confrontano solo lettere e cifre.
+  const norm = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]/g, ''); };
+  const coda = norm(base.slice(-300));
+  for (let k = Math.min(p.length, 200); k >= 8; k--) {
+    const np = norm(p.slice(0, k));
+    if (np.length >= 8 && coda.endsWith(np)) {
+      let kk = k;
+      while (kk > 0 && !/[a-z0-9àèéìòù]/i.test(p.charAt(kk - 1))) kk--;   // la punteggiatura finale della parte ripetuta non fa parte della sovrapposizione
+      let resto = p.slice(kk);
+      // dentro un elenco la ripetizione non deve lasciare una riga vuota tra due voci
+      if (/^\s*\n\s*\n\s*[-*•]/.test(resto) && /(^|\n)\s*[-*•][^\n]*$/.test(base)) resto = resto.replace(/^\s*\n\s*\n/, '\n');
+      return base + resto;
+    }
+  }
   return String(testo) + p;   // nessuna sovrapposizione trovata: comportamento precedente
 }
 async function callClaudeCompleto(fetchFn, messages, opz) {
@@ -1650,6 +1779,7 @@ function vincoliAssessmentDocumento(p) {
       const kgSett = Math.round(n.delta * 7 / 7700 * 100) / 100;
       righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; media settimanale ' + n.media + ' kcal (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal al giorno rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
       righe.push('Proteine: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg).');
+      righe.push('Surplus o deficit totale in 12 settimane (84 giorni): ' + String(Math.abs(Math.round(n.delta)) * 84).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kcal (' + Math.abs(n.delta) + ' kcal al giorno × 84 giorni). Se scrivi il totale usa esattamente questa cifra e non rifare la moltiplicazione.');
       righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + kgSett + ' kg a settimana, circa ' + Math.round(kgSett * 12 * 10) / 10 + ' kg in 12 settimane (stima: 7.700 kcal per kg). Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.');
     }
   } catch (e) { console.warn('Vincoli nutrizione:', e); }
@@ -1662,6 +1792,7 @@ function vincoliAssessmentDocumento(p) {
   try { vincoloIndiciCorporei(p).forEach(function (x) { righe.push(x); }); } catch (e) { console.warn('Vincoli indici:', e); }
   if (!righe.length) return '';
   righe.push(REGOLA_AFFERMAZIONI);
+  righe.push('Non rimandare a punti o sezioni che non esistono nel documento (per esempio "punto Vincoli"): queste indicazioni non fanno parte del testo.');
   righe.push('Non scrivere calorie, proteine, deficit o numero di sedute diversi da questi. Nel punto 3 non dare obiettivi numerici di peso o massa grassa: rimanda alla proiezione del punto 6, che è l\'unico punto con i numeri. Non proporre sessioni di cardio non indicate sopra.');
   return righe.join('\n');
 }
@@ -1678,8 +1809,8 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
   const rifinisci = function (t) {
-    let x = normalizzaAvvisiLimitazione(normalizzaElenchi(String(t).trim()));
-    try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaCifreSurplus(x, n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
+    let x = normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim())));
+    try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     return x;
   };
   let doc = rifinisci(gen.testo);
@@ -1884,6 +2015,18 @@ function vincoloIndiciCorporei(p) {
   return righe;
 }
 // Se il modello scrive una cifra di surplus o deficit diversa da quella calcolata dall'app, la sostituisce con quella corretta.
+// Surplus o deficit totale in 12 settimane (84 giorni): il modello sbagliava la moltiplicazione (286 × 12 invece di 286 × 84), lo calcola l'app.
+function totaleSurplus12Settimane(delta) {
+  const d = Math.round(Number(delta) || 0);
+  return Math.abs(d) * 84;
+}
+function formatoMigliaia(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function allineaTotaleSurplus(testo, delta) {
+  const tot = totaleSurplus12Settimane(delta);
+  if (!tot) return String(testo);
+  return String(testo).replace(/((?:surplus|deficit|eccedenza|variazione calorica) totale[^:\n]*?:\**\s*)(~\s*|circa\s+)?\d[\d\s.,\u00a0\u202f]*\s*kcal/gi,
+    function (m, intro, appross) { return intro + (appross || '') + formatoMigliaia(tot) + ' kcal'; });
+}
 function allineaCifreSurplus(testo, delta) {
   const d = Math.round(Number(delta) || 0);
   if (!d) return String(testo);
@@ -2940,7 +3083,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
     try {
-      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati), verificaAvvisiPiano(t), verificaParoleDiCura(t)); };
+      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati), verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)); };
       const probS = problemiScheda(testoScheda);
       if (probS.length) {
         console.warn('Scheda fuori struttura:', probS.join(' | '));
@@ -2951,6 +3094,9 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         if (!probS2.length || probS2.length < probS.length) testoScheda = nuovoSN;
       }
     } catch (e) { console.error('Controllo scheda:', e); }
+    testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
+    testoScheda = applicaProgressione(testoScheda, parametriSalvati);
+    testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
     let testoNutrizione = t7.trim();

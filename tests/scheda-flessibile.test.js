@@ -74,13 +74,13 @@ test('ripetizioni per obiettivo e nessuna promessa sul grasso', () => {
   assert.ok(/fino a 15/.test(perf) && /mantenimento/.test(perf));
 });
 
-test('principiante con 5-6 giorni: avviso con Behm; non con 4 giorni o da intermedio', () => {
+test('principiante con 5-6 giorni: istruzione di meno serie (l\'avviso lo scrive l\'app); non con 4 giorni o da intermedio', () => {
   for (const g of [5, 6]) {
     const t = I({ giorni: g, durata: 60, obiettivo: 'massa', livello: 'principiante' });
-    assert.ok(/Behm/.test(t) && /meno serie per muscolo/.test(t) && /check mensile/.test(t));
+    assert.ok(/PRINCIPIANTE con/.test(t) && /meno serie per muscolo/.test(t) && /li aggiunge l'app/.test(t));
   }
-  assert.ok(!/Behm/.test(I({ giorni: 4, durata: 60, obiettivo: 'massa', livello: 'principiante' })));
-  assert.ok(!/Behm/.test(I({ giorni: 5, durata: 60, obiettivo: 'massa', livello: 'intermedio' })));
+  assert.ok(!/PRINCIPIANTE con/.test(I({ giorni: 4, durata: 60, obiettivo: 'massa', livello: 'principiante' })));
+  assert.ok(!/PRINCIPIANTE con/.test(I({ giorni: 5, durata: 60, obiettivo: 'massa', livello: 'intermedio' })));
 });
 
 test('le istruzioni elencano esattamente N sedute; il formato breve ha N righe GIORNO', () => {

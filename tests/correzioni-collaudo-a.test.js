@@ -13,7 +13,7 @@ const blocco = function (nome) {
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + blocco('PRESC') + blocco('NUTRI-CALC') + blocco('INDICI') +
-  ';this.X={AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
+  ';this.X={AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
 const X = ctx.X;
 const A = X.AVVISO_LIMITAZIONE;
 
@@ -255,7 +255,7 @@ test('il surplus calcolato entra nel prompt del piano nutrizionale e nel documen
   assert.ok(html.includes('Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal)'));
   assert.ok(html.includes('usa solo questa cifra e non inventarne altre'));
   assert.ok(html.includes('testoNutrizione = allineaCifreSurplus(testoNutrizione, _nut.delta);'));
-  assert.ok(html.includes('x = allineaCifreSurplus(x, n.delta);'));
+  assert.ok(html.includes('allineaCifreSurplus(x, n.delta)'));
   const n = X.calcolaNutrizione({ peso: 82, altezza: 185, eta: 49, sesso: 'M', lavoro: 'sedentario', giorni: 6, obiettivo: 'massa', livello: 'principiante' });
   assert.ok(n.ok);
   assert.ok(Math.abs(n.delta) > 0);
@@ -299,9 +299,9 @@ test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', ()
 
 test('piano e documento: controlli e normalizzazione collegati al flusso di generazione', () => {
   assert.ok(html.includes('let testoScheda = normalizzaAvvisiLimitazione(t6.trim());'));
-  assert.ok(html.includes('verificaAvvisiPiano(t), verificaParoleDiCura(t)'));
+  assert.ok(html.includes('verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
   assert.ok(html.includes('const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());'));
-  assert.ok(html.includes('let x = normalizzaAvvisiLimitazione(normalizzaElenchi(String(t).trim()));'));
+  assert.ok(html.includes('normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim())))'));
   assert.ok(html.includes('verificaParoleDiCura(doc).forEach'), 'parole di cura anche nel controllo del documento');
 });
 
@@ -313,4 +313,157 @@ test('le regole del documento e dell\'affermazione ripetono la frase fissa e il 
   assert.ok(/cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica/.test(R));
   assert.ok(!/indica prudenza/i.test(R), 'niente istruzione "indica prudenza" che genera forme alternative');
   assert.ok(!/indica prudenza e rinvia/i.test(X.REGOLE_COACH));
+});
+
+// ---- Avviso per il principiante (F16-A, 29/11): il normalizzatore non lo tocca e lo scrive l'app ----
+const PRINC6 = { livello: 'principiante', giorni: 6, durata: 90 };
+test('normalizzatore: non taglia una frase con "et al." né altri avvisi con ⚠', () => {
+  assert.strictEqual(X.fineFraseAvviso('Per chi è alle prime armi (Behm et al.). Il piano'), 'Per chi è alle prime armi (Behm et al.)'.length);
+  const altro = '⚠ Per chi è alle prime armi le sedute in più possono non dare benefici (Behm et al.). Il piano è costruito con meno serie.';
+  assert.strictEqual(X.normalizzaAvvisiLimitazione(altro), altro, 'un ⚠ di altro tipo (principiante, tempo) resta com\'è');
+  const tempo = '⚠ Il tempo a disposizione non permette 8 serie settimanali per gruppo muscolare. Privilegia i multiarticolari.';
+  assert.strictEqual(X.normalizzaAvvisiLimitazione(tempo), tempo);
+});
+test('normalizzatore: sostituisce l\'avviso sulle limitazioni anche con "et al." e con più ⚠ nella riga', () => {
+  const t = '⚠ Valuta con il fisioterapista (Smith et al.). Poi altro testo. ⚠ Indica prudenza e rinvia al medico.';
+  assert.strictEqual(X.normalizzaAvvisiLimitazione(t), A + '. Poi altro testo. ' + A + '.');
+  assert.strictEqual(X.normalizzaAvvisiLimitazione('Nota ⚠ Rinvia al medico se compare dolore'), 'Nota ' + A);
+});
+test('avviso principiante: solo principiante con 5-6 giorni, testo fisso con fonte e numero di giorni', () => {
+  const a = X.avvisoPrincipiante(PRINC6);
+  assert.ok(a.startsWith('**Volume e principiante:**'));
+  assert.ok(!a.includes('⚠'));
+  assert.ok(/Behm et al\., Minimalist Training; Granacher e Behm 2019/.test(a));
+  assert.ok(/quanti di questi 6 giorni/.test(a));
+  assert.ok(/check mensile, in cui si ricalibra il piano/.test(a));
+  assert.ok(/quanti di questi 5 giorni/.test(X.avvisoPrincipiante({ livello: 'principiante', giorni: 5, durata: 60 })));
+  assert.strictEqual(X.avvisoPrincipiante({ livello: 'principiante', giorni: 4, durata: 60 }), '');
+  assert.strictEqual(X.avvisoPrincipiante({ livello: 'intermedio', giorni: 6, durata: 90 }), '');
+});
+test('avviso principiante: aggiunto in fondo, sostituito se il modello lo ha scritto, assente negli altri casi', () => {
+  const piano = '## 5) RAZIONALE\n\n**Cardio:**\nEllittica a fine seduta.';
+  const aggiunto = X.applicaAvvisoPrincipiante(piano, PRINC6);
+  assert.ok(aggiunto.startsWith(piano) && /\n\n\*\*Volume e principiante:\*\*\nper chi è alle prime armi/.test(aggiunto));
+  const scritto = piano + '\n\n**Volume e principiante:**\n⚠ Da valutare con un medico specialista prima di eseguire.). Testo rovinato.\n\n**Somatotipo:**\nMesomorfo.';
+  const sost = X.applicaAvvisoPrincipiante(scritto, PRINC6);
+  assert.ok(!sost.includes('Testo rovinato') && !sost.includes('⚠'));
+  assert.ok(sost.includes('**Somatotipo:**\nMesomorfo.'), 'il paragrafo seguente resta');
+  assert.strictEqual((sost.match(/Volume e principiante/g) || []).length, 1);
+  assert.strictEqual(X.applicaAvvisoPrincipiante(aggiunto, PRINC6), aggiunto, 'idempotente');
+  assert.strictEqual(X.applicaAvvisoPrincipiante(piano, { livello: 'intermedio', giorni: 6, durata: 90 }), piano);
+});
+test('prompt e flusso: il modello non scrive l\'avviso principiante e l\'app lo applica prima del documento', () => {
+  assert.ok(/li aggiunge l\\'app/.test(html) && !html.includes("'AVVISO DA DARE (principiante"));
+  assert.ok(html.includes('Il simbolo ⚠ è riservato all'));
+  const i = html.indexOf('testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);');
+  assert.ok(i > 0 && i < html.indexOf('generaDocumentoAssessment(parametriSalvati'));
+});
+
+// ---- Variante a minor rischio in tutte le sedute quando c'è una limitazione, dichiarata o emersa dalla postura (decisione 29/11) ----
+const RIGHE_REM = '## GIORNO 2 — Pull A\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n| 1 | Rematore con manubrio (un braccio) | 3x6-8 | neutro |\n\n## GIORNO 5 — Pull B\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n| 1 | Rematore con bilanciere (Yates row) | 3x6-8 | schiena neutra |\n';
+const SEZ4_POSTURA = '\n## 4) NOTE\n**Limitazioni dichiarate:** nessuna.\n**Limitazioni emerse dall\'analisi posturale:**\n\n**Iperlordosi lombare:**\nVarianti a minor rischio.\n';
+test('variante unica: con evidenze posturali nelle note il rematore con bilanciere va sostituito dove c\'è il rematore con manubrio', () => {
+  const pr = X.verificaVarianteUnica(RIGHE_REM + SEZ4_POSTURA, { limitazioni: '' });
+  assert.strictEqual(pr.length, 1);
+  assert.ok(/Rematore con bilanciere \(Yates row\)/.test(pr[0]) && /Rematore con manubrio/.test(pr[0]) && /in tutte le sedute/.test(pr[0]));
+});
+test('variante unica: con limitazione dichiarata scatta anche senza note posturali', () => {
+  assert.strictEqual(X.verificaVarianteUnica(RIGHE_REM, { limitazioni: 'dolore alla spalla destra' }).length, 1);
+});
+test('variante unica: senza limitazioni dichiarate né evidenze posturali (postura neutra) non chiede nulla', () => {
+  assert.deepStrictEqual([...X.verificaVarianteUnica(RIGHE_REM, { limitazioni: '' })], []);
+  assert.deepStrictEqual([...X.verificaVarianteUnica(RIGHE_REM, { limitazioni: 'nessuna' })], []);
+  const neutra = RIGHE_REM + '\n## 4) NOTE\n**Limitazioni dichiarate:** nessuna.\n**Limitazioni emerse dall\'analisi posturale:** nessuna.\n';
+  assert.deepStrictEqual([...X.verificaVarianteUnica(neutra, { limitazioni: '' })], []);
+});
+test('variante unica: nessun problema se nel piano c\'è solo una delle due varianti, o già solo la meno rischiosa', () => {
+  const solo = '## GIORNO 5 — Pull B\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n| 1 | Rematore con bilanciere | 3x6-8 | x |\n' + SEZ4_POSTURA;
+  assert.deepStrictEqual([...X.verificaVarianteUnica(solo, { limitazioni: '' })], []);
+  const ok = RIGHE_REM.replace('Rematore con bilanciere (Yates row)', 'Rematore ai cavi (seduto)') + SEZ4_POSTURA;
+  assert.deepStrictEqual([...X.verificaVarianteUnica(ok, { limitazioni: '' })], []);
+});
+test('variante unica: il controllo è nel flusso di validazione della scheda', () => {
+  assert.ok(html.includes('verificaVarianteUnica(t, parametriSalvati)'));
+});
+
+// ---- Riga Progressione scritta dall'app dalla regola unica (F16-A punto 8) ----
+const PIANO_PROG = '## 1) PRINCIPI DI ALLENAMENTO\n\n**TUT:** 3-1-0.\n**Progressione:** metodo Weider; parti dal minimo delle ripetizioni. Nessun aumento di carico prima della quarta settimana.\n**RIR:** 2-3.\n';
+test('progressione: la riga abbreviata dal modello diventa la regola unica, con la frase sulle ripetizioni fisse', () => {
+  const r = X.applicaProgressione(PIANO_PROG, { livello: 'principiante' });
+  assert.ok(/\*\*Progressione:\*\* Parti dal minimo delle ripetizioni previste\./.test(r));
+  assert.ok(/Con ripetizioni fisse \(per esempio 3x8\), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie \(ACSM 2009\)\./.test(r));
+  assert.ok(/2-10%, ACSM 2009/.test(r) && /metodo di Weider/.test(r));
+  assert.ok(r.includes('**TUT:** 3-1-0.') && r.includes('**RIR:** 2-3.'), 'le altre righe restano');
+  assert.ok(!/Non indicare valori in kg/.test(r) && !/\bkg\b/.test(r.split('**Progressione:**')[1].split('\n')[0]));
+});
+test('progressione: la nota sulla quarta settimana solo per i principianti; idempotente; senza riga resta com\'è', () => {
+  const nota = /Per i principianti non aggiungere peso prima della quarta settimana \(Weider\)\./;
+  assert.ok(nota.test(X.applicaProgressione(PIANO_PROG, { livello: 'principiante' })));
+  assert.ok(!nota.test(X.applicaProgressione(PIANO_PROG, { livello: 'intermedio' })));
+  assert.ok(!/quarta settimana/.test(X.applicaProgressione(PIANO_PROG, { livello: 'intermedio' })));
+  const una = X.applicaProgressione(PIANO_PROG, { livello: 'principiante' });
+  assert.strictEqual(X.applicaProgressione(una, { livello: 'principiante' }), una);
+  assert.strictEqual(X.applicaProgressione('## 2) CORE\nniente', { livello: 'principiante' }), '## 2) CORE\nniente');
+});
+test('progressione: applicata nel flusso dopo l\'avviso principiante e prima del documento', () => {
+  const i = html.indexOf('testoScheda = applicaProgressione(testoScheda, parametriSalvati);');
+  assert.ok(i > html.indexOf('testoScheda = applicaAvvisoPrincipiante(') && i < html.indexOf('generaDocumentoAssessment(parametriSalvati'));
+});
+
+// ---- Surplus totale, rimandi interni, blocco mobilità e giunzione delle continuazioni (F16-A, 29/11) ----
+test('surplus totale: 286 kcal al giorno per 84 giorni sono 24.024 kcal, non 3.432', () => {
+  assert.strictEqual(X.totaleSurplus12Settimane(286), 24024);
+  assert.strictEqual(X.totaleSurplus12Settimane(-250), 21000);
+  assert.strictEqual(X.totaleSurplus12Settimane(0), 0);
+  assert.strictEqual(X.formatoMigliaia(24024), '24.024');
+  assert.strictEqual(X.formatoMigliaia(950), '950');
+});
+test('surplus totale: la cifra sbagliata del modello viene riscritta, il resto del testo resta', () => {
+  const doc = '**Surplus totale stimato:** ~3 432 kcal sopra mantenimento (286 kcal/giorno × 84 giorni).\n**Variazione di peso teorica:** +3,1 kg in 12 settimane.';
+  const r = X.allineaTotaleSurplus(doc, 286);
+  assert.ok(r.startsWith('**Surplus totale stimato:** ~24.024 kcal sopra mantenimento (286 kcal/giorno × 84 giorni).'));
+  assert.ok(r.includes('+3,1 kg in 12 settimane'));
+  assert.strictEqual(X.allineaTotaleSurplus(r, 286), r, 'idempotente');
+  assert.strictEqual(X.allineaTotaleSurplus('Deficit totale: circa 9 999 kcal', -250), 'Deficit totale: circa 21.000 kcal');
+  assert.strictEqual(X.allineaTotaleSurplus(doc, 0), doc, 'senza variazione calorica non tocca nulla');
+});
+test('surplus totale: il vincolo del documento riporta il totale calcolato e il rimando ai "Vincoli" viene tolto', () => {
+  assert.ok(html.includes("Surplus o deficit totale in 12 settimane (84 giorni): '"));
+  assert.ok(html.includes('allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta)'));
+  assert.strictEqual(X.togliRimandiInterni('distribuzione calorica tra giorni di allenamento e riposo (vedi valori al punto Vincoli), e monitoraggio'), 'distribuzione calorica tra giorni di allenamento e riposo, e monitoraggio');
+  assert.strictEqual(X.togliRimandiInterni('Vedi la proiezione al punto 6 (vedi sezione 6).'), 'Vedi la proiezione al punto 6 (vedi sezione 6).');
+  assert.ok(/punto Vincoli/.test(html.match(/Non rimandare a punti o sezioni[^']*/)[0]));
+});
+test('blocco mobilità: "attivazione del core" riferita al blocco senza esercizi per il core viene segnalata', () => {
+  const piano = '## 3) RISCALDAMENTO E MOBILITÀ\n| # | Esercizio | Durata o Serie x Rip | Note Tecniche |\n|---|---|---|---|\n| 1 | Glute Bridge | 2x12 | Attiva i glutei; Prima dell\'allenamento |\n| 2 | Stretching pettorali | 1x45sec | Dopo l\'allenamento |\n\n## GIORNO 1 — Push\n| # | Esercizio | Serie x Rip | Note Tecniche |\n|---|---|---|---|\n| 1 | Panca piana | 4x8 | x |\n';
+  const doc = 'Il blocco di attivazione e mobilità lavora sul pattern di attivazione del core e sulla mobilità toracica.';
+  const r = X.verificaCoerenzaDocumentoPiano(doc, piano);
+  assert.ok(r.problemi.some(function (m) { return /Glute Bridge: glutei/.test(m); }));
+  const ok = X.verificaCoerenzaDocumentoPiano('Il blocco di attivazione e mobilità lavora sull\'attivazione dei glutei e sulla mobilità toracica.', piano);
+  assert.ok(!ok.problemi.some(function (m) { return /core/.test(m); }));
+  assert.ok(/Glute Bridge: glutei, non core/.test(X.istruzioniDocumentoDaPiano(piano)));
+});
+
+// ---- Razionale: serie reali del piano al posto dei tetti (F16-A, 29/11) ----
+const sedutaV = function (n, righe, cardio) { return '## GIORNO ' + n + ' — T' + n + '\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n' + righe.map(function (r, i) { return '| ' + (i + 1) + ' | ' + r + ' | note |'; }).join('\n') + (cardio ? '\n| Cardio | Ellittica | 30 min | x |' : '') + '\n\n'; };
+const PIANO_VOL = sedutaV(1, ['Panca | 4x6-8', 'Press | 3x6-8', 'Croci | 3x12', 'Dip | 3x8'], true) + sedutaV(2, ['Lat | 4x6-8', 'Row | 3x6-8', 'Face | 3x12', 'Curl | 3x8'], false) +
+  '## 5) RAZIONALE\n\n**Distribuzione:**\nIl volume per seduta è contenuto (10-16 serie) per rispettare il tetto, con un totale settimanale entro le 120 serie.\n**Cardio:**\nNelle sedute con cardio il volume di serie è ridotto a 16 per rispettare la durata.\n';
+test('volume reale: somma delle serie per seduta, senza cardio né core', () => {
+  assert.deepStrictEqual({ ...X.volumeRealePiano(PIANO_VOL) }, { min: 13, max: 13, totale: 26 });
+  assert.strictEqual(X.volumeRealePiano('testo senza sedute'), null);
+});
+test('razionale: "10-16 serie per seduta", "entro le 120 serie" e "ridotto a 16" diventano i numeri reali', () => {
+  const r = X.applicaVolumeReale(PIANO_VOL, { giorni: 2, durata: 90, cardio: { tipo: 'ellittica', minuti: 30, sessioni: 1 } });
+  assert.ok(r.includes('per seduta è contenuto (13 serie)') && !r.includes('10-16'));
+  assert.ok(X.applicaVolumeReale(PIANO_VOL.replace('(10-16 serie)', 'di 10-16 serie per seduta'), { giorni: 2, durata: 90 }).includes('di 13 serie per seduta'));
+  assert.ok(r.includes('totale settimanale di 26 serie') && !r.includes('120'));
+  assert.ok(r.includes('Nelle sedute con cardio il tetto scende a 16 serie') && !r.includes('ridotto a 16') && !/il il/.test(r));
+  assert.ok(r.startsWith(PIANO_VOL.slice(0, PIANO_VOL.indexOf('## 5) RAZIONALE'))), 'le sedute non cambiano');
+  assert.strictEqual(X.applicaVolumeReale(r, { giorni: 2, durata: 90, cardio: { tipo: 'ellittica', minuti: 30, sessioni: 1 } }), r, 'idempotente');
+});
+test('razionale: senza sezione razionale o senza sedute il testo resta uguale; il prompt non fa citare il tetto come volume', () => {
+  const senza = sedutaV(1, ['Panca | 4x8'], false);
+  assert.strictEqual(X.applicaVolumeReale(senza, { giorni: 2, durata: 60 }), senza);
+  assert.ok(html.includes('è un massimo, non il volume del piano'));
+  assert.ok(html.indexOf('testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);') > html.indexOf('testoScheda = applicaProgressione('));
 });

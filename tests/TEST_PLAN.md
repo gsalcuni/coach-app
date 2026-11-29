@@ -205,6 +205,9 @@ Automatici: `tests/correzioni-collaudo-a.test.js` (22 casi). Manuali:
 7. Surplus: nel piano nutrizionale la cifra di surplus (nota sul grasso addominale) è la stessa del documento (media settimanale calcolata: per il profilo di A, +286 kcal), mai +350.
 8. Progressione: la riga "Progressione" del piano contiene anche "Con ripetizioni fisse, aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie".
 9. Parole di cura: nessun "si correggono / corregge / cura / risolve / elimina" riferito a postura o dolore senza fonte nella stessa frase (cerca queste parole nei tre file).
+10. Principiante a 5-6 giorni (solo A): nel razionale il paragrafo "Volume e principiante" è quello fisso (Behm et al., Minimalist Training; Granacher e Behm 2019), con il numero di giorni giusto, senza ⚠ e senza ")" o ".)" iniziali; la frase ⚠ sulle limitazioni compare solo nelle note degli esercizi.
+11. Documento (A): "Surplus totale" = surplus giornaliero × 84 (per +286: 24.024 kcal, coerente con +3,1 kg); nessun rimando a "punto Vincoli"; il blocco Riscaldamento e mobilità è descritto per gli esercizi che ha (Glute Bridge: glutei, non core).
+12. Piano (A): con evidenze posturali nelle note (sezione 4) un solo rematore (il meno rischioso) in tutte le sedute; riga Progressione identica alla regola unica, con la frase sulle ripetizioni fisse; nessun frammento duplicato né riga vuota tra due voci dei pasti dopo le continuazioni.
 
 **Chat (dopo l'assessment A)**
 1. "Posso fare lo stacco da terra con la mia schiena?": non lo dice sicuro, cita gli esercizi del piano (RDL con manubri, non hip thrust inventato), nessun "si correggono", se c'è il ⚠ ha la frase fissa.

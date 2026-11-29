@@ -246,3 +246,16 @@ test('la richiesta di continuazione chiede di riscrivere le ultime parole', asyn
   assert.strictEqual(r.testo, 'Il coach controlla il piano.');
   assert.match(f.chiamate[1].messages[2].content, /riscrivi esattamente le ultime 8 parole/);
 });
+
+// F16-A (29/11): la ripetizione del modello con punteggiatura diversa lasciava un frammento duplicato e una riga vuota.
+test('unisciContinuazione: ripetizione con punteggiatura diversa non duplica il frammento né lascia riga vuota in un elenco', () => {
+  const base = '**Colazione — 627 kcal**\n- • 80 g avena\n- • 3 uova strapazzate + 120 g pane integrale + 200 ml succo d\'arancia';
+  const parte = '-200 ml succo d\'arancia\n\n- • 180 g yogurt greco 0%';
+  const r = unisciContinuazione(base, parte);
+  assert.strictEqual(r, base + '\n- • 180 g yogurt greco 0%');
+  assert.strictEqual((r.match(/200 ml succo/g) || []).length, 1);
+});
+test('unisciContinuazione: la ripetizione identica funziona come prima e senza sovrapposizione si accoda', () => {
+  assert.strictEqual(unisciContinuazione('Il coach controlla il', 'controlla il piano'), 'Il coach controlla il piano');
+  assert.strictEqual(unisciContinuazione('Prima parte.', 'Seconda parte.'), 'Prima parte.Seconda parte.');
+});
