@@ -547,9 +547,10 @@ test('Opzioni dei pasti: kcal calcolate dalla tabella USDA sul piano reale del 2
   assert.ok(Math.abs(kc("- 100 g fiocchi d'avena + 200 ml latte parzialmente scremato + 2 uova strapazzate + 1 banana") - 730) <= 5);
   assert.ok(kc('- 150 g riso bianco cotto') < kc('- 150 g riso bianco'), 'la variante cotta ha meno kcal');
 });
-test('Equilibrio opzioni: porta le opzioni al target del pasto scalando solo il carboidrato principale', () => {
+test('Equilibrio opzioni: porta le opzioni al target del pasto scalando prima il carboidrato principale', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_FIX);
-  assert.strictEqual(r.modifiche.length, 17);
+  assert.strictEqual(r.modifiche.length, 19);
+  assert.strictEqual(r.modifiche.filter(function (m) { return m.modo === 'carboidrato'; }).length, 17, 'il primo passaggio resta quello di prima');
   assert.ok(r.testo.includes('- 120 g riso basmati + 150 g salmone al forno + insalata mista + 15 ml olio EVO'));
   assert.ok(r.testo.includes('- 135 g farro + 150 g legumi misti + 100 g tofu + 200 g zucchine + 10 ml olio EVO'));
   assert.ok(r.testo.includes('- 120 g riso integrale + 180 g manzo magro + 200 g broccoli + 15 ml olio EVO'));
@@ -561,23 +562,23 @@ test('Equilibrio opzioni: porta le opzioni al target del pasto scalando solo il 
   const sc = scartiOpzioni(r.testo);
   assert.strictEqual(sc.length, 30);
   sc.forEach(function (o) { assert.strictEqual(o.ignoto, 0, o.riga); });
-  // Tre opzioni non si possono correggere scalando un carboidrato (avena che scenderebbe a 10 g, gallette + tonno + kiwi, yogurt + mandorle): restano come scritte.
+  // Due delle tre opzioni che il carboidrato non correggeva rientrano con il passaggio proporzionale; resta quella che richiederebbe un fattore fuori da 0,5-1,5.
+  assert.ok(r.testo.includes("- 180 g yogurt greco 0% + 20 g mandorle"));
+  assert.ok(r.testo.includes("- 20 g fiocchi d'avena + 90 ml latte p.s. + 1 mela"));
   const fuoriTolleranza = sc.filter(function (o) { return Math.abs(o.scarto) > 0.085; }).map(function (o) { return o.riga.trim(); });
-  assert.deepStrictEqual([...fuoriTolleranza].sort(), [
-    "- 150 g yogurt greco 0% + 15 g mandorle",
-    "- 2 gallette di riso + 30 g tonno al naturale + 1 kiwi",
-    "- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela"
-  ].sort());
+  assert.deepStrictEqual([...fuoriTolleranza], ["- 2 gallette di riso + 30 g tonno al naturale + 1 kiwi"]);
   assert.strictEqual(X.equilibraOpzioniPasto(r.testo).modifiche.length, 0, 'idempotente');
 });
 test('Equilibrio opzioni: opzioni non leggibili o non scalabili restano intatte, nessuna rigenerazione', () => {
   const base = '## 2 · GIORNO ALLENAMENTO — 2974 kcal\n\n**Pranzo — 892 kcal**\n';
   const fuori = base + '- 300 g minestrone di verdure + 80 g pane integrale + 150 g petto di pollo\n';
   assert.strictEqual(X.equilibraOpzioniPasto(fuori).testo, fuori, 'molte kcal fuori tabella');
-  const senzaAmido = base + '- 300 g petto di pollo + 200 g broccoli + 30 ml olio EVO\n';
-  assert.strictEqual(X.equilibraOpzioniPasto(senzaAmido).testo, senzaAmido, 'nessuna fonte di carboidrati scalabile');
-  const troppoPoco = "## 3 · GIORNO RIPOSO — 2624 kcal\n\n**Metà Mattina — 210 kcal**\n- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela\n";
-  assert.strictEqual(X.equilibraOpzioniPasto(troppoPoco).testo, troppoPoco, 'servirebbe una porzione irrealistica');
+  const senzaAmido = base + '- 150 g petto di pollo + 200 g broccoli + 10 ml olio EVO\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(senzaAmido).testo, senzaAmido, 'nessun carboidrato e fattore proporzionale oltre 1,5');
+  const troppoPoco = "## 3 · GIORNO RIPOSO — 2624 kcal\n\n**Metà Mattina — 110 kcal**\n- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela\n";
+  assert.strictEqual(X.equilibraOpzioniPasto(troppoPoco).testo, troppoPoco, 'servirebbe una porzione irrealistica (fattore sotto 0,5)');
+  const soloPezzi = base + '- 2 uova + 1 banana + 1 mela\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(soloPezzi).testo, soloPezzi, 'solo pezzi interi: niente da scalare');
   const fuoriSezione = '## 4 · SUPPLEMENTAZIONE\n\n**Pranzo — 892 kcal**\n- 500 g riso basmati\n';
   assert.strictEqual(X.equilibraOpzioniPasto(fuoriSezione).testo, fuoriSezione, 'solo nelle sezioni dei giorni');
   assert.strictEqual(X.equilibraOpzioniPasto('').testo, '');
@@ -610,33 +611,36 @@ test('F16-B parser kcal: "banana 1 (120g)" usa il peso scritto, "Yogurt greco 0%
   assert.strictEqual(X.analizzaOpzione('- 1 banana (120g)').componenti[0].g, 120);
 });
 
-test('F16-B parser kcal: piano reale con alimento prima della quantità, 7 opzioni riportate al target, il resto invariato', () => {
+test('F16-B parser kcal: piano reale con alimento prima della quantità, 15 opzioni riportate al target, il resto invariato', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_B);
-  assert.strictEqual(r.modifiche.length, 7);
+  assert.strictEqual(r.modifiche.length, 15);
+  assert.strictEqual(r.modifiche.filter(function (m) { return /carboidrato/.test(m.modo); }).length, 7);
   const righe = r.testo.split('\n'), orig = NUTRI_B.split('\n');
   assert.strictEqual(righe.length, orig.length);
   let diverse = 0;
   righe.forEach(function (l, i) { if (l !== orig[i]) diverse++; });
-  assert.strictEqual(diverse, 7, 'cambiano solo le 7 righe modificate');
+  assert.strictEqual(diverse, 15, 'cambiano solo le 15 righe modificate');
   // il formato resta quello del modello: nome prima, quantità dopo
   const riso = r.modifiche.find(function (m) { return /Riso bianco 110g/.test(m.prima); });
   assert.ok(riso && /Riso bianco 90g \+ salmone 160g/.test(riso.dopo), riso && riso.dopo);
   r.modifiche.forEach(function (m) {
     const an = X.analizzaOpzione(m.dopo);
-    assert.ok(Math.abs(an.totale - m.target) / m.target <= 0.08 + 0.03, m.dopo + ' ' + Math.round(an.totale) + ' vs ' + m.target);
+    assert.ok(Math.abs(an.totale - m.target) / m.target <= 0.08 + 0.005, m.dopo + ' ' + Math.round(an.totale) + ' vs ' + m.target);
   });
 });
 
-test('F16-B parser kcal: le opzioni senza fonte di carboidrati da scalare restano come scritte (livello 3)', () => {
+test('F16-B: gli spuntini senza carboidrato da scalare rientrano con il passaggio proporzionale; fuori da 0,5-1,5 restano come scritti', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_B);
-  assert.ok(r.testo.includes('Gallette di riso 25g + ricotta magra 100g + miele 10g + kiwi 1 (100g)'), 'spuntino +71% resta invariato');
-  assert.ok(r.testo.includes('Gallette di riso 25g + burro d\'arachidi 20g + mela 1 (150g)'));
-  assert.ok(r.testo.includes('Fiocchi di latte 120g + banana 1 (120g) + mandorle 10g'));
+  assert.ok(r.testo.includes('Gallette di riso 25g + ricotta magra 100g + miele 10g + kiwi 1 (100g)'), 'spuntino +71%: fattore sotto 0,5, resta invariato');
+  const m = r.modifiche.find(function (x) { return /Fiocchi di latte 120g/.test(x.prima); });
+  assert.strictEqual(m.modo, 'proporzionale');
+  assert.strictEqual(m.kcalPrima > m.target * 1.3 && Math.abs(m.kcalDopo - m.target) / m.target <= 0.08, true, 'spuntino +37% riportato al target');
+  assert.match(m.dopo, /banana 1 \(120g\)/, 'i pezzi interi non cambiano');
 });
 
 test('F16-B parser kcal: il formato "90 g avena" continua a funzionare sul piano di F16-A bis', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_FIX);
-  assert.strictEqual(r.modifiche.length, 17);
+  assert.strictEqual(r.modifiche.filter(function (m) { return m.modo === 'carboidrato'; }).length, 17);
 });
 
 test('F16-B proiezione: tabella spezzata riparata, una sola intestazione e un solo separatore', () => {
@@ -807,8 +811,66 @@ test('IAM: il modello riceve l\'esito calcolato e non decide più il livello', (
   assert.match(v, /Priorità:/);
   assert.match(v, /dati del diario insufficienti/);
   assert.match(v, /piano nutrizionale va aggiornato/);
+  assert.match(v, /non è un diario alimentare/);
+  assert.match(v, /non scrivere "calcolato dall'app"/);
+  assert.ok(!/Esito calcolato dall'app/.test(v), 'nessuna frase interna che il modello possa copiare');
   assert.strictEqual(X.vincoloIAM({ iam: 'giorniminsostenibile' }), '');
   assert.ok(!/3\. IAM: sostenibile|IAM_DESC/.test(html), 'la chiamata 1 non chiede più l\'IAM al modello');
   assert.ok(/iam: iamCalcolato\.esito/.test(html) && /vincoloIAM\(r\)/.test(html) && /applicaTitoloIAM\(x, r && r\.iam\)/.test(html) && /statoDiarioIAM\(await caricaDiario\(\)\)/.test(html));
   assert.ok(!/v\.emotivo \|\| 3/.test(html), 'niente più medie con il valore finto 3');
+});
+
+// ---- Correzioni dopo il collaudo F16-B bis (30/11/2026) ----
+const NUTRI_BBIS = fs.readFileSync(__dirname + '/fixtures/piano_nutrizionale_f16b_bis.txt', 'utf8');
+const PIANO_BBIS = fs.readFileSync(__dirname + '/fixtures/piano_allenamento_f16b_bis.txt', 'utf8');
+
+test('F16-B bis spuntini: le opzioni sopra il titolo rientrano entro la tolleranza con la scalatura proporzionale', () => {
+  const prima = scartiOpzioni(NUTRI_BBIS).filter(function (o) { return Math.abs(o.scarto) > 0.08; });
+  assert.strictEqual(prima.length, 11, 'nel file reale 11 opzioni fuori tolleranza, tutte spuntini');
+  const r = X.equilibraOpzioniPasto(NUTRI_BBIS);
+  assert.strictEqual(r.modifiche.length, 10);
+  r.modifiche.forEach(function (m) {
+    assert.strictEqual(m.modo, 'proporzionale');
+    assert.ok(/Metà/.test(m.pasto), 'solo spuntini: ' + m.pasto);
+    assert.ok(m.fattore >= 0.5 && m.fattore <= 1.5);
+    assert.ok(Math.abs(m.kcalDopo - m.target) / m.target <= 0.08, m.dopo);
+  });
+  assert.ok(r.testo.includes("- Yogurt greco 0% 150 g + fiocchi d'avena 25 g + miele 10 g + noci 10 g"));
+  assert.ok(r.testo.includes("- Gallette di riso 25 g + burro d'arachidi 15 g + mela 1 (150 g)"), 'la mela intera non cambia');
+  const dopo = scartiOpzioni(r.testo).filter(function (o) { return Math.abs(o.scarto) > 0.08; });
+  assert.deepStrictEqual([...dopo.map(function (o) { return o.riga.trim(); })], ['- Gallette di riso 30 g + ricotta magra 100 g + mela 1 (150 g)'], 'resta solo quella con fattore sotto 0,5');
+  const noOpz = function (t) { return t.split('\n').filter(function (l) { return !/^- [A-ZÀ-Ù]/.test(l) || /\*\*/.test(l); }).join('\n'); };
+  assert.strictEqual(noOpz(r.testo), noOpz(NUTRI_BBIS), 'titoli, macro, supplementi e note identici');
+  assert.strictEqual(X.equilibraOpzioniPasto(r.testo).modifiche.length, 0, 'idempotente');
+});
+
+test('F16-B bis spuntini: il giorno calcolato con le opzioni torna vicino al target', () => {
+  const media = function (t) {
+    const perPasto = {}; let giorno = '';
+    let target = 0;
+    t.split('\n').forEach(function (l) {
+      if (/^## .*GIORNO/.test(l)) { giorno = /ALLENAMENTO/.test(l) ? 'A' : 'R'; return; }
+      if (/^## /.test(l)) { giorno = ''; return; }
+      const h = /^\*\*([^*]+?) — (\d+) kcal\*\*/.exec(l);
+      if (h && giorno) { target = giorno + h[1]; perPasto[target] = []; return; }
+      if (giorno && /^- /.test(l) && perPasto[target]) perPasto[target].push(X.analizzaOpzione(l).totale);
+    });
+    const tot = { A: 0, R: 0 };
+    Object.keys(perPasto).forEach(function (k) { const v = perPasto[k]; tot[k[0]] += v.reduce(function (a, x) { return a + x; }, 0) / v.length; });
+    return tot;
+  };
+  const prima = media(NUTRI_BBIS), dopo = media(X.equilibraOpzioniPasto(NUTRI_BBIS).testo);
+  assert.ok(prima.A - 2741 > 140 && prima.R - 2391 > 95, 'prima: giorni sopra il target');
+  assert.ok(Math.abs(dopo.A - 2741) < 40, 'allenamento ' + Math.round(dopo.A));
+  assert.ok(Math.abs(dopo.R - 2391) < 70, 'riposo ' + Math.round(dopo.R));
+});
+
+test('F16-B bis progressione: la riga scritta come voce di elenco ("- **Progressione**: …") viene sostituita dalla regola unica', () => {
+  assert.match(PIANO_BBIS, /^- \*\*Progressione\*\*: metodo di Weider/m, 'nel file reale la riga è del modello');
+  const x = X.applicaProgressione(PIANO_BBIS, { livello: 'intermedio' });
+  const riga = x.split('\n').find(function (l) { return /Progressione/.test(l); });
+  assert.strictEqual(riga, '- **Progressione:** ' + X.testoProgressione({ livello: 'intermedio' }));
+  assert.strictEqual(x.split('\n').length, PIANO_BBIS.split('\n').length);
+  assert.strictEqual(X.applicaProgressione('**Progressione:** x', { livello: 'principiante' }), '**Progressione:** ' + X.testoProgressione({ livello: 'principiante' }), 'la forma senza trattino resta valida');
+  assert.strictEqual(X.applicaProgressione(x, { livello: 'intermedio' }), x, 'idempotente');
 });

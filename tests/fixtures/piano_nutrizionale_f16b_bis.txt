@@ -1,0 +1,115 @@
+IL TUO COACH — PIANO NUTRIZIONALE
+Data: 2026-11-29
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+# Piano Nutrizionale — Ricomposizione Corporea
+
+**Uomo, 49 anni | 82 kg | 185 cm | BMI 24,0**
+
+---
+
+## MACRO TARGET
+
+| | Allenamento | Riposo |
+|---|---|---|
+| **Kcal** | 2741 | 2391 |
+| **Proteine** | 180 g | 180 g |
+| **Carboidrati** | 357 g | 251 g |
+| **Grassi** | 66 g | 74 g |
+
+---
+
+## 1 · TIMING NUTRIENTI
+
+- **Pre-allenamento (1–2 h prima):** pasto misto con carboidrati e proteine moderate, grassi ridotti per favorire la digestione.
+- **Post-allenamento (entro 2 h):** pasto ricco di proteine e carboidrati per supportare il recupero muscolare (ACSM/AND/DC Joint Position Statement, 2016).
+- **Distribuzione proteica:** 4–5 pasti con 35–45 g di proteine ciascuno per massimizzare la sintesi proteica muscolare (Areta et al., 2013; Moore et al., 2012).
+- **Sera:** includere una fonte proteica a lenta digestione (es. ricotta, fiocchi di latte) può prolungare la sintesi proteica notturna (Res et al., 2012).
+
+---
+
+## 2 · GIORNO ALLENAMENTO — 2741 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione — 603 kcal**
+- Fiocchi d'avena 75 g + latte parzialmente scremato 250 ml + miele 15 g + mirtilli 100 g + mandorle 15 g
+- Pane integrale 80 g + burro d'arachidi 30 g + banana 1 (120 g) + yogurt greco 0% 150 g + miele 10 g
+- Granola 50 g + latte di soia 250 ml + uova 2 (100 g) + arancia 1 (150 g)
+
+**Metà Mattina — 274 kcal**
+- Yogurt greco 0% 200 g + fiocchi d'avena 30 g + miele 10 g + noci 15 g
+- Pane integrale 60 g + ricotta magra 100 g + marmellata 20 g + kiwi 1 (80 g)
+- Gallette di riso 40 g + burro d'arachidi 25 g + mela 1 (150 g)
+
+**Pranzo — 822 kcal**
+- Pasta integrale 110 g + petto di pollo 200 g + olio EVO 15 ml + pomodori 150 g + zucchine 100 g
+- Riso bianco 55 g + salmone 200 g + olio EVO 15 ml + broccoli 150 g + carote 100 g
+- Farro 110 g + manzo magro 200 g + olio EVO 15 ml + peperoni 150 g + spinaci 100 g
+
+**Metà Pomeriggio — 274 kcal**
+- Whey protein 30 g + banana 1 (120 g) + mandorle 15 g
+- Fiocchi di latte 150 g + gallette di riso 30 g + mirtilli 80 g + miele 10 g
+- Yogurt greco 0% 200 g + pane integrale 50 g + marmellata 15 g + noci 10 g
+
+**Cena — 768 kcal**
+- Riso integrale 100 g + merluzzo 220 g + olio EVO 15 ml + verdure miste 200 g + parmigiano 20 g
+- Patate dolci 250 g + tacchino 220 g + olio EVO 15 ml + fagiolini 150 g + mozzarella 60 g
+- Quinoa 65 g + petto di pollo 220 g + olio EVO 15 ml + melanzane 150 g + ricotta magra 80 g
+
+---
+
+## 3 · GIORNO RIPOSO — 2391 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione — 526 kcal**
+- Fiocchi d'avena 65 g + latte parzialmente scremato 200 ml + miele 10 g + mirtilli 100 g + mandorle 15 g
+- Pane integrale 60 g + burro d'arachidi 25 g + banana 1 (120 g) + yogurt greco 0% 150 g + miele 8 g
+- Granola 40 g + latte di soia 200 ml + uova 2 (100 g) + arancia 1 (150 g)
+
+**Metà Mattina — 191 kcal**
+- Yogurt greco 0% 150 g + fiocchi d'avena 20 g + miele 8 g + noci 10 g
+- Gallette di riso 30 g + ricotta magra 100 g + mela 1 (150 g)
+- Fiocchi di latte 120 g + mirtilli 80 g + mandorle 10 g
+
+**Pranzo — 765 kcal**
+- Pasta integrale 100 g + petto di pollo 190 g + olio EVO 12 ml + pomodori 150 g + zucchine 100 g
+- Riso bianco 50 g + salmone 190 g + olio EVO 12 ml + broccoli 150 g + carote 100 g
+- Farro 100 g + manzo magro 190 g + olio EVO 12 ml + peperoni 150 g + spinaci 100 g
+
+**Metà Pomeriggio — 191 kcal**
+- Fiocchi di latte 150 g + gallette di riso 25 g + mirtilli 80 g
+- Yogurt greco 0% 200 g + mela 1 (150 g) + noci 10 g
+- Whey protein 25 g + banana 1 (120 g) + mandorle 10 g
+
+**Cena — 718 kcal**
+- Riso integrale 90 g + merluzzo 210 g + olio EVO 12 ml + verdure miste 200 g + parmigiano 20 g
+- Patate dolci 220 g + tacchino 210 g + olio EVO 12 ml + fagiolini 150 g + mozzarella 50 g
+- Quinoa 60 g + petto di pollo 210 g + olio EVO 12 ml + melanzane 150 g + ricotta magra 80 g
+
+---
+
+## 4 · SUPPLEMENTAZIONE
+
+- **Whey protein:** post-allenamento nei giorni di allenamento, già inclusa nel piano alimentare; utile per raggiungere il target proteico giornaliero (ACSM/AND/DC, 2016).
+- **Creatina monoidrato 3–5 g/die:** supporta la forza e la massa muscolare con evidenza solida (Lanhers et al., 2017; Branch, 2003); assumere a qualsiasi ora, preferibilmente con un pasto.
+- **Vitamina D 1000–2000 UI/die:** valutare con il medico curante, specie in caso di esposizione solare limitata (Holick et al., 2011).
+- **Omega-3 (EPA+DHA 1–2 g/die):** può supportare il recupero muscolare (Smith et al., 2011); assumere con i pasti principali.
+
+---
+
+## 5 · NOTE PRATICHE
+
+- Il deficit medio di **−100 kcal/die** rispetto al mantenimento (2691 kcal) favorisce una ricomposizione graduale, limitando la perdita di massa muscolare.
+- **Idratazione:** 35–40 ml/kg di peso corporeo al giorno; aumentare nei giorni di allenamento.
+- **Proteine distribuite** in 4–5 pasti (35–45 g per pasto) per ottimizzare la sintesi proteica muscolare (Moore et al., 2012).
+- La **ricotta magra e i fiocchi di latte** a cena sono inseriti per lavorare sula sintesi proteica notturna (Res et al., 2012).
+- Nei giorni di riposo i carboidrati sono ridotti a 251 g, mentre i grassi salgono leggermente a 74 g, mantenendo invariato il target proteico di 180 g per sostenere il recupero muscolare.
+- Per il dolore alla spalla destra, rivolgiti al medico o al fisioterapista prima di modificare autonomamente il piano alimentare o di integrazione in relazione a eventuali farmaci o terapie in corso.
+- **Kcal indicative:** le kcal delle opzioni sono approssimative. Il valore preciso può scostarsi in base al tipo di alimenti e alla loro composizione (per esempio un minestrone di verdure) e a come li pesi. Pesa pasta, riso, farro e quinoa a crudo, i legumi cotti e sgocciolati, carne e pesce a crudo.
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

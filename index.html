@@ -1466,7 +1466,7 @@ function testoProgressione(p) {
 }
 function applicaProgressione(testo, p) {
   const t = String(testo || '');
-  const re = /^([ \t]*)\*\*Progressione:?\*\*:?[^\n]*$/m;
+  const re = /^([ \t]*(?:[-*•][ \t]+)?)\*\*Progressione:?\*\*:?[^\n]*$/m;   // anche come voce di elenco ("- **Progressione**: …")
   if (!re.test(t)) return t;
   return t.replace(re, function (m, rientro) { return rientro + '**Progressione:** ' + testoProgressione(p); });
 }
@@ -2143,8 +2143,43 @@ function analizzaOpzione(riga) {
   return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, illeggibile: comps.some(function (c) { return c.illeggibile; }), quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
 }
 function arrotonda5(x) { return Math.max(5, Math.round(x / 5) * 5); }
-// Riporta ogni opzione al target del suo pasto scalando SOLO la fonte principale di carboidrati (grammi, arrotondati a 5 g).
-// Non rigenera nulla: le opzioni non leggibili (o con troppe kcal fuori tabella) restano come scritte.
+// Riporta ogni opzione al target del suo pasto in due passaggi, senza rigenerare nulla:
+// 1) scala la fonte principale di carboidrati (grammi, arrotondati a 5 g), che lascia invariate le fonti proteiche;
+// 2) se l'opzione resta fuori tolleranza (tipico degli spuntini, che non hanno un carboidrato da scalare), scala in proporzione tutte le quantita' in g o ml
+//    degli alimenti in tabella; i pezzi interi (mela, banana, uova) restano come scritti. Fattore ammesso tra 0,5 e 1,5: oltre, l'opzione resta come scritta.
+// Le opzioni non leggibili (o con troppe kcal fuori tabella) restano come scritte.
+const FATTORE_PROPORZIONALE_MIN = 0.5, FATTORE_PROPORZIONALE_MAX = 1.5;
+function scalaCarboidrato(an, target) {
+  let idx = -1, kmax = 0;
+  an.componenti.forEach(function (c, j) {
+    if (c.a && c.a.am && c.g != null && c.unita === 'g') { const k = kcalComponente(c); if (k > kmax) { kmax = k; idx = j; } }
+  });
+  if (idx < 0) return null;
+  const c = an.componenti[idx];
+  const k100 = (c.cotto && c.a.kcc) ? c.a.kcc : c.a.kc;
+  let nuovo = arrotonda5(c.g + (target - an.totale) / k100 * 100);
+  // Porzioni plausibili: se per arrivare al target servirebbe meno della meta' (o meno di 20 g) il carboidrato resta come scritto; in aumento si ferma al doppio.
+  if (nuovo < Math.max(20, c.g * 0.5)) return null;
+  nuovo = Math.min(nuovo, arrotonda5(c.g * 2));
+  if (nuovo === Math.round(c.g)) return null;
+  return { corpo: an.componenti.map(function (x, j) { return j === idx ? (x.riscrivi ? x.riscrivi(nuovo) : x.orig) : x.orig; }).join(' + '), grammiPrima: c.g, grammiDopo: nuovo };
+}
+function scalaProporzionale(an, target) {
+  const scalabile = function (c) { return !!(c.a && c.riscrivi && (c.unita === 'g' || c.unita === 'ml')); };
+  let variabile = 0;
+  an.componenti.forEach(function (c) { if (scalabile(c)) variabile += kcalComponente(c) || 0; });
+  if (variabile <= 0) return null;
+  const fattore = (target - (an.totale - variabile)) / variabile;
+  if (!(fattore >= FATTORE_PROPORZIONALE_MIN && fattore <= FATTORE_PROPORZIONALE_MAX)) return null;
+  let cambiato = false;
+  const corpo = an.componenti.map(function (c) {
+    if (!scalabile(c)) return c.orig;
+    const q = c.g != null ? c.g : c.ml, n = arrotonda5(q * fattore);
+    if (n !== Math.round(q)) cambiato = true;
+    return c.riscrivi(n);
+  }).join(' + ');
+  return cambiato ? { corpo: corpo, fattore: Math.round(fattore * 100) / 100 } : null;
+}
 function equilibraOpzioniPasto(testo, tolleranza) {
   const tol = tolleranza == null ? TOLLERANZA_OPZIONI : tolleranza;
   const righe = String(testo || '').split('\n');
@@ -2159,25 +2194,25 @@ function equilibraOpzioniPasto(testo, tolleranza) {
     if (!target || !/^\s*[-*]\s+/.test(r)) continue;
     const an = analizzaOpzione(r);
     if (an.illeggibile || an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
-    const scarto = (an.totale - target) / target;
-    if (Math.abs(scarto) <= tol) continue;
-    let idx = -1, kmax = 0;
-    an.componenti.forEach(function (c, j) {
-      if (c.a && c.a.am && c.g != null && c.unita === 'g') { const k = kcalComponente(c); if (k > kmax) { kmax = k; idx = j; } }
-    });
-    if (idx < 0) continue;
-    const c = an.componenti[idx];
-    const k100 = (c.cotto && c.a.kcc) ? c.a.kcc : c.a.kc;
-    let nuovo = arrotonda5(c.g + (target - an.totale) / k100 * 100);
-    // Porzioni plausibili: se per arrivare al target servirebbe meno della meta' (o meno di 20 g) l'opzione resta come scritta; in aumento si ferma al doppio.
-    if (nuovo < Math.max(20, c.g * 0.5)) continue;
-    nuovo = Math.min(nuovo, arrotonda5(c.g * 2));
-    if (nuovo === Math.round(c.g)) continue;
-    const comps = an.componenti.map(function (x, j) { return j === idx ? (x.riscrivi ? x.riscrivi(nuovo) : x.orig) : x.orig; });
+    const fuori = function (a) { return Math.abs((a.totale - target) / target) > tol; };
+    if (!fuori(an)) continue;
     const prefisso = /^(\s*[-*]\s+)/.exec(r)[1];
-    const nuovaRiga = prefisso + comps.join(' + ');
-    modifiche.push({ pasto: pasto, prima: r.trim(), dopo: nuovaRiga.trim(), kcalPrima: Math.round(an.totale), target: target, grammiPrima: c.g, grammiDopo: nuovo });
-    righe[i] = nuovaRiga;
+    let corrente = an, corpo = null, modo = [];
+    const m = { pasto: pasto, prima: r.trim(), kcalPrima: Math.round(an.totale), target: target };
+    const p1 = scalaCarboidrato(corrente, target);
+    if (p1) { corpo = p1.corpo; corrente = analizzaOpzione(prefisso + corpo); modo.push('carboidrato'); m.grammiPrima = p1.grammiPrima; m.grammiDopo = p1.grammiDopo; }
+    if (fuori(corrente)) {
+      const p2 = scalaProporzionale(corrente, target);
+      if (p2) {
+        const dopo = analizzaOpzione(prefisso + p2.corpo);
+        // si applica solo se avvicina davvero l'opzione al target
+        if (Math.abs(dopo.totale - target) < Math.abs(corrente.totale - target)) { corpo = p2.corpo; corrente = dopo; modo.push('proporzionale'); m.fattore = p2.fattore; }
+      }
+    }
+    if (corpo == null) continue;
+    m.dopo = (prefisso + corpo).trim(); m.kcalDopo = Math.round(corrente.totale); m.modo = modo.join('+');
+    modifiche.push(m);
+    righe[i] = prefisso + corpo;
   }
   return { testo: righe.join('\n'), modifiche: modifiche };
 }
@@ -2401,7 +2436,7 @@ function applicaTitoloIAM(testo, esito) {
 function vincoloIAM(r) {
   const tit = titoloIAM(r && r.iam);
   if (!tit) return '';
-  return 'Sezione 4, titolo esatto: "' + tit + '". Esito calcolato dall\'app: ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Nella sezione scrivi 2-3 frasi che iniziano con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti. Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
+  return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
 - LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
@@ -3458,7 +3493,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     try {
       const eq = equilibraOpzioniPasto(testoNutrizione);
       testoNutrizione = eq.testo;
-      if (eq.modifiche.length) console.info('Opzioni dei pasti riportate al target:', JSON.stringify(eq.modifiche.map(function (m) { return m.pasto + ': ' + m.grammiPrima + ' g -> ' + m.grammiDopo + ' g (' + m.kcalPrima + ' -> ' + m.target + ' kcal)'; })));
+      if (eq.modifiche.length) console.info('Opzioni dei pasti riportate al target:', JSON.stringify(eq.modifiche.map(function (m) { return m.pasto + ' [' + m.modo + '] ' + m.prima + ' => ' + m.dopo + ' (' + m.kcalPrima + ' -> ' + m.kcalDopo + ' kcal, target ' + m.target + ')'; })));
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
     const r7 = { piano_nutrizionale_completo: testoNutrizione };

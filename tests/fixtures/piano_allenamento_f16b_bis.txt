@@ -1,0 +1,106 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-11-29
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+- **TUT**: 3-1-0 (3 sec eccentrica, 1 sec pausa, 0 sec concentrica)
+- **Progressione**: metodo di Weider — parti dal minimo delle ripetizioni previste; aggiungi una ripetizione per serie a ogni seduta se mantieni la forma; quando raggiungi il massimo in tutte le serie, aumenta il carico del più piccolo incremento disponibile (2-10%, ACSM 2009) e riparti dal minimo. Con ripetizioni fisse, aumenta il carico quando esegui 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009)
+- **RIR**: 2-3 ripetizioni in riserva
+- **Deload**: settimana 7-8, riduci volume e intensità del 40-50%
+
+---
+
+## 2) CORE
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Lombare a contatto con il pavimento; estendi braccio e gamba opposti lentamente |
+| 2 | Bird Dog | 2x10 | Bacino neutro; evita la rotazione del tronco durante l'estensione |
+| 3 | Pallof Press | 2x12 | Stazione in piedi; premi il cavo in avanti mantenendo il core bracing |
+| 4 | Plank TRX | 3x30 sec | Avambracci nelle maniglie TRX; corpo allineato dalla testa ai talloni |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o Serie x Rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge | 2x15 | Spingi attraverso i talloni, contrai i glutei in cima; è inserito per lavorare sull'attivazione glutea in relazione all'anteroversione del bacino — Prima dell'allenamento |
+| 2 | Mobilità toracica con foam roller | 2x8 estensioni | Rullo posizionato tra le scapole; è inserito per lavorare sulla mobilità toracica in relazione alla protrazione delle spalle — Prima dell'allenamento |
+| 3 | Stretching flessori dell'anca (affondo basso) | 60 sec per lato | Bacino neutro, non inarcare la lombare; inserito in relazione all'iperlordosi lombare — Dopo l'allenamento |
+| 4 | Stretching pettorale al muro | 60 sec per lato | Braccio a 90°, ruota il busto lentamente; inserito in relazione alla protrazione delle spalle — Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Panca piana con manubri | 4x8-10 | Preferita al bilanciere per ridurre il vincolo articolare sulla spalla destra; scapole retratte e depresse, range controllato |
+| 2 | Shoulder press con manubri (seduto) | 3x8-10 | Preferita al bilanciere overhead per ridurre il vincolo articolare; non estendere completamente il gomito in cima |
+| 3 | Panca inclinata con manubri | 3x10-12 | Inclinazione 30-45°; enfasi sulla parte clavicolare del pettorale |
+| 4 | Croci ai cavi bassi | 3x12-15 | Traiettoria ampia ma controllata; non iperestendere la spalla destra |
+| 5 | Tricep pushdown al cavo | 3x12-15 | Gomiti fissi ai fianchi; pronazione del polso a fine movimento |
+
+---
+
+## GIORNO 2 — Pull
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat machine presa larga | 4x8-10 | Presa prona, tira verso il petto; scapole retratte in basso a fine movimento |
+| 2 | Rematore con manubrio (unilaterale) | 3x10-12 | Ginocchio e mano di supporto sulla panca; schiena parallela al suolo, gomito vicino al fianco |
+| 3 | Facepull al cavo | 3x12-15 | Corda all'altezza del viso; gomiti alti, retroversione scapolare; è inserito per lavorare sulla protrazione delle spalle |
+| 4 | Curl con manubri alternati | 3x10-12 | Supinazione del polso durante la salita; gomiti fissi ai fianchi |
+| 5 | Curl al cavo basso | 3x12-15 | Tensione costante sull'eccentrica; non oscillare il busto |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet squat | 3x10-12 | Manubrio al petto; ginocchia allineate alle punte, busto eretto; riduce il carico sulla spalla destra rispetto al back squat |
+| 2 | Romanian deadlift con manubri | 3x10-12 | Cerniera all'anca; schiena neutra, manubri vicini alle cosce |
+| 3 | Panca piana con manubri | 3x8-10 | Stessa esecuzione del Giorno 1; volume ridotto per gestione del recupero |
+| 4 | Lat machine presa stretta (neutra) | 3x10-12 | Presa neutra per ridurre il sovraccarico sulla spalla destra; tira verso il mento |
+| 5 | Plank su gomiti | 2x30 sec | Corpo allineato; non cedere sui fianchi; inserito come rinforzo del core nella seduta |
+
+---
+
+## GIORNO 4 — Gambe
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Leg press | 4x10-12 | Piedi a larghezza spalle; non iperestendere le ginocchia in cima; utile per il profilo ectomorfo-mesomorfo con poca massa nelle gambe |
+| 2 | Bulgarian split squat | 3x10-12 | Piede posteriore sulla panca; busto eretto; manubri ai fianchi per non caricare la spalla destra |
+| 3 | Leg curl sdraiato | 3x10-12 | Flessione controllata; enfasi sull'eccentrica (TUT 3-1-0) |
+| 4 | Leg extension | 3x12-15 | Range completo; evitare il blocco articolare in estensione massima |
+| 5 | Calf raise in piedi al macchinario | 3x15-20 | Massima dorsiflessione in discesa; pausa in cima |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Dolore alla spalla destra (dichiarata)**
+Sostituiti tutti gli esercizi con bilanciere overhead o in presa fissa con varianti a manubri (shoulder press seduto, panca con manubri, rematore unilaterale). La shoulder press con manubri (seduto) è la variante a minor rischio rispetto al bilanciere overhead ed è già nel piano; non è quindi contrassegnata con avviso. Rinviare a medico o fisioterapista prima di eseguire qualsiasi esercizio di spinta verticale.
+
+**Protrazione delle spalle (postura)**
+Inseriti facepull al cavo e mobilità toracica con foam roller per lavorare sulla muscolatura della cintura scapolare; lo stretching del pettorale è collocato dopo l'allenamento.
+
+**Iperlordosi lombare e anteroversione del bacino (postura)**
+Inseriti glute bridge nel riscaldamento e Dead Bug + Bird Dog nel core per lavorare sull'attivazione del core e dei glutei. Romanian deadlift con manubri è preferito al bilanciere per mantenere una posizione più eretta del busto e ridurre il momento flessorio lombare. Lo stretching dei flessori dell'anca è collocato dopo l'allenamento.
+
+**Head-forward posture (postura)**
+Non sono stati inseriti esercizi specifici isolati per questa alterazione; il lavoro di retrazione scapolare (facepull, lat machine) e la mobilità toracica possono aiutare a migliorare l'allineamento del rachide cervicale nel contesto globale del piano.
+
+---
+
+## 5) RAZIONALE DELLA DISTRIBUZIONE
+
+La struttura Push/Pull/Full Body/Gambe consente di distribuire il volume settimanale su quattro sedute rispettando le indicazioni di frequenza e volume minimo per gruppo muscolare (Iversen 2021). Il profilo ectomorfo-mesomorfo con scarsa massa nelle gambe giustifica una seduta dedicata interamente agli arti inferiori (Giorno 4), con esercizi multiarticolari e monoarticolari per massimizzare lo stimolo su quadricipiti, femorali e polpacci. Il Full Body del Giorno 3 riprende i pattern di spinta e trazione con volume ridotto, garantendo una seconda stimolazione settimanale ai principali gruppi muscolari senza superare la soglia di recupero. La scelta di manubri in luogo del bilanciere negli esercizi di spinta è motivata dalla necessità di ridurre il vincolo articolare sulla spalla destra, fermo restando il parere del medico o del fisioterapista. Il leggero accumulo adiposo addominale è affrontato indirettamente attraverso l'obiettivo di ricomposizione corporea, combinando stimolo ipertrofico e deficit calorico moderato, in linea con le indicazioni ACSM (2009). Il core è inserito nel riscaldamento in ogni seduta per lavorare sulla stabilità lombo-pelvica in relazione all'iperlordosi e all'anteroversione del bacino rilevate dall'analisi posturale.
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.
