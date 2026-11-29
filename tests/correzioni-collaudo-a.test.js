@@ -12,8 +12,8 @@ const blocco = function (nome) {
 };
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + blocco('PRESC') + blocco('NUTRI-CALC') + blocco('INDICI') +
-  ';this.X={AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
+vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + blocco('PRESC') + blocco('NUTRI-CALC') + blocco('INDICI') + blocco('ALIMENTI-KCAL') +
+  ';this.X={equilibraOpzioniPasto,analizzaOpzione,trovaAlimento,nomiAlimentiAmmessi,ALIMENTI_KCAL,applicaAvvisoKcalOpzioni,AVVISO_KCAL_GIORNO,AVVISO_KCAL_NOTE,allineaSeparatoriTabella,AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
 const X = ctx.X;
 const A = X.AVVISO_LIMITAZIONE;
 
@@ -466,4 +466,121 @@ test('razionale: senza sezione razionale o senza sedute il testo resta uguale; i
   assert.strictEqual(X.applicaVolumeReale(senza, { giorni: 2, durata: 60 }), senza);
   assert.ok(html.includes('è un massimo, non il volume del piano'));
   assert.ok(html.indexOf('testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);') > html.indexOf('testoScheda = applicaProgressione('));
+});
+
+test('F16-A bis: separatore di tabella allineato alle colonne dell\'intestazione', () => {
+  const rotto = '## GIORNO 2 — Pull A\n\n| # | Esercizio | Serie x Rip | Note Tecniche |\n|---|-------------|---------------|\n| 1 | Lat machine | 4 x 6-8 | Tira verso il petto |\n';
+  const r = X.allineaSeparatoriTabella(rotto);
+  assert.ok(r.includes('\n|---|---|---|---|\n'), r);
+  assert.ok(r.includes('| 1 | Lat machine | 4 x 6-8 | Tira verso il petto |'));
+  assert.strictEqual(X.allineaSeparatoriTabella(r), r, 'idempotente');
+  const ok = '| # | A | B |\n|---|---|---|\n| 1 | x | y |';
+  assert.strictEqual(X.allineaSeparatoriTabella(ok), ok, 'tabella corretta intatta');
+  const troppi = '| A | B |\n|---|---|---|\n| x | y |';
+  assert.ok(X.allineaSeparatoriTabella(troppi).includes('\n|---|---|\n'));
+  assert.strictEqual(X.allineaSeparatoriTabella('Testo senza tabelle\n---\nAltro'), 'Testo senza tabelle\n---\nAltro');
+  assert.ok(html.includes('testoScheda = allineaSeparatoriTabella(testoScheda);'), 'applicata nel flusso del piano');
+});
+
+test('F16-A bis: avviso fisso sulle kcal delle opzioni, senza rompere i parser del piano nutrizionale', () => {
+  const pianoNutri = fs.readFileSync(__dirname + '/fixtures/piano_nutrizionale_f16a_bis.txt', 'utf8');
+  const r = X.applicaAvvisoKcalOpzioni(pianoNutri);
+  assert.strictEqual(r.split(X.AVVISO_KCAL_GIORNO).length - 1, 2, 'una riga sotto ciascun giorno');
+  assert.ok(/## 2 · GIORNO ALLENAMENTO — 2974 kcal\n\n\*Le kcal di ogni pasto/.test(r));
+  assert.ok(/## 3 · GIORNO RIPOSO — 2624 kcal\n\n\*Le kcal di ogni pasto/.test(r));
+  assert.ok(!/Pesa gli alimenti a crudo per maggiore precisione/.test(r), 'nota del modello sostituita');
+  assert.strictEqual(r.split('Kcal indicative:').length - 1, 1);
+  assert.ok(r.includes('minestrone di verdure') && r.includes('legumi cotti e sgocciolati'));
+  const iNote = r.indexOf('Kcal indicative:'), iDisc = r.indexOf('I piani sono indicazioni generali');
+  assert.ok(iNote > r.indexOf('## 5 · NOTE PRATICHE') && iNote < iDisc, 'dentro la sezione note pratiche');
+  assert.strictEqual(X.applicaAvvisoKcalOpzioni(r), r, 'idempotente');
+  assert.ok(r.includes('- Monitora il peso corporeo settimanalmente'), 'le altre note restano');
+  assert.ok(html.includes('testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);'));
+  assert.ok(html.includes('legumi cotti e sgocciolati; carne e pesce a crudo'), 'regola dei pesi nel prompt');
+  // il controllo delle somme kcal e i parser leggono ancora lo stesso piano
+  const c2 = {}; vm.createContext(c2);
+  vm.runInContext(blocco('PIANO-PARSE') + ';this.v=verificaSommeKcal;', c2);
+  assert.strictEqual(c2.v(r, 2974, 2624).ok, true);
+  assert.strictEqual(c2.v(pianoNutri, 2974, 2624).ok, true);
+});
+
+const NUTRI_FIX = fs.readFileSync(__dirname + '/fixtures/piano_nutrizionale_f16a_bis.txt', 'utf8');
+const scartiOpzioni = function (testo) {
+  const out = []; let tgt = null, inG = false;
+  testo.split('\n').forEach(function (l) {
+    if (/^#{1,3}\s/.test(l)) { inG = /GIORNO/.test(l); tgt = null; return; }
+    if (!inG) return;
+    const h = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(l.trim());
+    if (h) { tgt = +h[2]; return; }
+    if (tgt && /^\s*-\s/.test(l)) { const a = X.analizzaOpzione(l); out.push({ riga: l, target: tgt, kcal: a.totale, ignoto: a.quotaNonRiconosciuta, scarto: (a.totale - tgt) / tgt }); }
+  });
+  return out;
+};
+test('Tabella alimenti USDA: voci tracciabili, nomi unici, alias principali', () => {
+  const T = X.ALIMENTI_KCAL;
+  assert.ok(T.length >= 70);
+  assert.strictEqual(new Set(T.map(function (a) { return a.k; })).size, T.length, 'chiavi uniche');
+  T.forEach(function (a) {
+    assert.ok(a.kc > 0, a.k);
+    assert.ok(/^(SR|FF) \d+/.test(a.ft) || /^derivato/.test(a.ft), 'fonte tracciata: ' + a.k);
+    if (a.kcc != null) assert.ok(/ \/ (SR|FF) \d+/.test(a.ft), 'ID cotto: ' + a.k);
+  });
+  const k = function (n) { const a = X.trovaAlimento(n); return a && a.k; };
+  assert.strictEqual(k('riso basmati'), 'riso bianco');
+  assert.strictEqual(k('riso integrale'), 'riso integrale');
+  assert.strictEqual(k('riso soffiato'), 'riso soffiato');
+  assert.strictEqual(k('pasta integrale'), 'pasta integrale');
+  assert.strictEqual(k('gallette di riso'), 'gallette di riso');
+  assert.strictEqual(k('latte p.s.'), 'latte parzialmente scremato');
+  assert.strictEqual(k('fiocchi di latte'), 'fiocchi di latte');
+  assert.strictEqual(k('petto di pollo'), 'petto di pollo');
+  assert.strictEqual(k('legumi misti'), 'legumi misti (lenticchie)');
+  assert.strictEqual(k('verdure grigliate'), 'verdure miste');
+  assert.strictEqual(k('melanzane grigliate'), 'melanzane');
+  assert.strictEqual(k('minestrone di verdure'), null, 'piatto composto fuori tabella');
+  assert.ok(X.nomiAlimentiAmmessi().includes('riso bianco') && !X.nomiAlimentiAmmessi().includes('riso basmati'));
+});
+test('Opzioni dei pasti: kcal calcolate dalla tabella USDA sul piano reale del 29/11', () => {
+  const kc = function (riga) { return Math.round(X.analizzaOpzione(riga).totale); };
+  assert.ok(Math.abs(kc('- 150 g pasta integrale + 150 g petto di pollo + 200 g verdure grigliate + 15 ml olio EVO') - 873) <= 3);
+  assert.ok(Math.abs(kc('- 200 g riso basmati + 150 g salmone al forno + insalata mista + 15 ml olio EVO') - 1180) <= 5);
+  assert.ok(Math.abs(kc("- 100 g fiocchi d'avena + 200 ml latte parzialmente scremato + 2 uova strapazzate + 1 banana") - 730) <= 5);
+  assert.ok(kc('- 150 g riso bianco cotto') < kc('- 150 g riso bianco'), 'la variante cotta ha meno kcal');
+});
+test('Equilibrio opzioni: porta le opzioni al target del pasto scalando solo il carboidrato principale', () => {
+  const r = X.equilibraOpzioniPasto(NUTRI_FIX);
+  assert.strictEqual(r.modifiche.length, 17);
+  assert.ok(r.testo.includes('- 120 g riso basmati + 150 g salmone al forno + insalata mista + 15 ml olio EVO'));
+  assert.ok(r.testo.includes('- 135 g farro + 150 g legumi misti + 100 g tofu + 200 g zucchine + 10 ml olio EVO'));
+  assert.ok(r.testo.includes('- 120 g riso integrale + 180 g manzo magro + 200 g broccoli + 15 ml olio EVO'));
+  assert.ok(r.testo.includes('- 150 g pasta integrale + 150 g merluzzo al vapore + 300 g verdure miste + 15 ml olio EVO'));
+  assert.ok(r.testo.includes('- 135 g pane integrale + 40 g ricotta magra + 30 g miele + 200 ml latte p.s. + 1 arancia'));
+  assert.ok(r.testo.includes('- 150 g pasta integrale + 150 g petto di pollo + 200 g verdure grigliate + 15 ml olio EVO'), 'opzione gia in tolleranza invariata');
+  const noOpz = function (t) { return t.split('\n').filter(function (l) { return !/^- \d/.test(l); }).join('\n'); };
+  assert.strictEqual(noOpz(r.testo), noOpz(NUTRI_FIX), 'titoli, macro, supplementi e note identici');
+  const sc = scartiOpzioni(r.testo);
+  assert.strictEqual(sc.length, 30);
+  sc.forEach(function (o) { assert.strictEqual(o.ignoto, 0, o.riga); });
+  // Tre opzioni non si possono correggere scalando un carboidrato (avena che scenderebbe a 10 g, gallette + tonno + kiwi, yogurt + mandorle): restano come scritte.
+  const fuoriTolleranza = sc.filter(function (o) { return Math.abs(o.scarto) > 0.085; }).map(function (o) { return o.riga.trim(); });
+  assert.deepStrictEqual([...fuoriTolleranza].sort(), [
+    "- 150 g yogurt greco 0% + 15 g mandorle",
+    "- 2 gallette di riso + 30 g tonno al naturale + 1 kiwi",
+    "- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela"
+  ].sort());
+  assert.strictEqual(X.equilibraOpzioniPasto(r.testo).modifiche.length, 0, 'idempotente');
+});
+test('Equilibrio opzioni: opzioni non leggibili o non scalabili restano intatte, nessuna rigenerazione', () => {
+  const base = '## 2 · GIORNO ALLENAMENTO — 2974 kcal\n\n**Pranzo — 892 kcal**\n';
+  const fuori = base + '- 300 g minestrone di verdure + 80 g pane integrale + 150 g petto di pollo\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(fuori).testo, fuori, 'molte kcal fuori tabella');
+  const senzaAmido = base + '- 300 g petto di pollo + 200 g broccoli + 30 ml olio EVO\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(senzaAmido).testo, senzaAmido, 'nessuna fonte di carboidrati scalabile');
+  const troppoPoco = "## 3 · GIORNO RIPOSO — 2624 kcal\n\n**Metà Mattina — 210 kcal**\n- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela\n";
+  assert.strictEqual(X.equilibraOpzioniPasto(troppoPoco).testo, troppoPoco, 'servirebbe una porzione irrealistica');
+  const fuoriSezione = '## 4 · SUPPLEMENTAZIONE\n\n**Pranzo — 892 kcal**\n- 500 g riso basmati\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(fuoriSezione).testo, fuoriSezione, 'solo nelle sezioni dei giorni');
+  assert.strictEqual(X.equilibraOpzioniPasto('').testo, '');
+  assert.ok(html.includes('equilibraOpzioniPasto(testoNutrizione)'), 'applicata nel flusso, senza rigenerazione');
+  assert.ok(html.includes("${nomiAlimentiAmmessi().join(', ')}"), 'elenco chiuso di alimenti nel prompt');
 });

@@ -1527,6 +1527,53 @@ function contestoPianoChat(testoPiano) {
   return '\nPIANO DI ALLENAMENTO ATTUALE DELL\'UTENTE (esercizi e serie x ripetizioni; ⚠ = ' + AVVISO_LIMITAZIONE.replace('⚠ ', '') + '):\n' + elenco +
     '\nRispondi coerentemente con questo piano: se l\'utente chiede di un esercizio del piano parti da quello e dalle sue varianti già presenti; se consigli un esercizio che nel piano non c\'è, dillo apertamente. Per le limitazioni vale la regola LIMITAZIONI FISICHE.';
 }
+// Tabelle del piano: la riga dei trattini sotto l'intestazione deve avere lo stesso numero di colonne dell'intestazione.
+// Se il modello ne scrive di meno o di più, la tabella può non essere resa: il codice la riscrive (nessuna chiamata al modello).
+function allineaSeparatoriTabella(testo) {
+  const righe = String(testo || '').split('\n');
+  const celle = function (r) { return r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').length; };
+  for (let i = 0; i + 1 < righe.length; i++) {
+    if (!/^\s*\|.*\|\s*$/.test(righe[i])) continue;
+    if (!/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(righe[i + 1]) || righe[i + 1].indexOf('|') < 0) continue;
+    if (/^\s*\|?[\s:|-]+\|?\s*$/.test(righe[i])) continue; // la riga corrente è già un separatore
+    const n = celle(righe[i]);
+    if (celle(righe[i + 1]) !== n) righe[i + 1] = '|' + new Array(n + 1).join('---|');
+  }
+  return righe.join('\n');
+}
+// Avviso sulle kcal delle opzioni dei pasti: le tre opzioni di un pasto sono equivalenti solo all'incirca (Master Document 9.7.13).
+// Testo fisso inserito dal codice (non scritto dal modello): sotto il titolo di ciascun giorno e nelle note pratiche. Idempotente.
+const AVVISO_KCAL_GIORNO = "*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*";
+const AVVISO_KCAL_NOTE = "- **Kcal indicative:** le kcal delle opzioni sono approssimative. Il valore preciso può scostarsi in base al tipo di alimenti e alla loro composizione (per esempio un minestrone di verdure) e a come li pesi. Pesa pasta, riso, farro e quinoa a crudo, i legumi cotti e sgocciolati, carne e pesce a crudo.";
+function applicaAvvisoKcalOpzioni(testo) {
+  let righe = String(testo || '').split('\n');
+  // Il modello può aver scritto una sua nota sul peso a crudo: la sostituisce quella fissa, che distingue crudo e cotto.
+  const pulite = [];
+  righe.forEach(function (r) {
+    if (r.trim() === AVVISO_KCAL_GIORNO) { if (pulite.length && pulite[pulite.length - 1].trim() === '') pulite.pop(); return; }
+    if (/pesa\w*\s+gli\s+alimenti\s+a\s+crudo/i.test(r) || r.indexOf('Kcal indicative:') >= 0) return;
+    pulite.push(r);
+  });
+  righe = pulite;
+  const out = [];
+  let inNote = false;
+  for (let i = 0; i < righe.length; i++) {
+    out.push(righe[i]);
+    if (/^#{1,3}\s+.*GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(righe[i])) { out.push(''); out.push(AVVISO_KCAL_GIORNO); }
+  }
+  let t = out.join('\n');
+  const m = /^#{1,3}\s+.*\bNOTE\b.*$/mi.exec(t);
+  if (m) {
+    const dopo = t.slice(m.index + m[0].length);
+    const n = /^(?:#{1,3}\s|={5,})/m.exec(dopo);
+    const fine = n ? m.index + m[0].length + n.index : t.length;
+    const corpo = t.slice(m.index, fine).replace(/\s+$/, '');
+    t = t.slice(0, m.index) + corpo + '\n' + AVVISO_KCAL_NOTE + '\n' + (n ? '\n' : '') + t.slice(fine).replace(/^\n+/, '');
+  } else {
+    t = t.replace(/\s+$/, '') + '\n\n' + AVVISO_KCAL_NOTE + '\n';
+  }
+  return t;
+}
 // COERENZA-END
 
 // Core in ogni sessione (come nel piano generato dall'assessment).
@@ -1903,6 +1950,183 @@ const btnAllenamento = document.getElementById('btn-allenamento');
 const btnRiposo = document.getElementById('btn-riposo');
 const macroAccordionsEl = document.getElementById('macro-accordions');
 
+// ALIMENTI-KCAL-START
+// Tabella alimenti da USDA FoodData Central (SR Legacy 2018-04 e Foundation Foods 2026-10; dati di pubblico dominio, CC0; fonte: U.S. Department of Agriculture, Agricultural Research Service, FoodData Central, fdc.nal.usda.gov).
+// kc = kcal per 100 g nello stato in cui si pesa; kcc = kcal della variante cotta; ft = ID FDC; u = grammi per unita'; d = g/ml; am = fonte di carboidrati scalabile; qd = grammi se manca la quantita'.
+// st: crudo | cotto | tq (tal quale). Valori USDA: margine circa 5-10% su alimenti italiani. Master Document 9.7.13.
+const ALIMENTI_KCAL = [
+  {k:"riso soffiato", re:/\b(?:riso soffiato)\b/, st:"tq", am:true, kc:402.0, kcc:null, ft:"SR 173912", u:null, d:null, qd:null},
+  {k:"gallette di riso", re:/\b(?:gallett[ae])\b/, st:"tq", am:false, kc:387.0, kcc:null, ft:"SR 170250", u:9, d:null, qd:null},
+  {k:"fiocchi d'avena", re:/\b(?:fiocchi d['’]avena|avena)\b/, st:"crudo", am:true, kc:379.0, kcc:null, ft:"SR 173904", u:null, d:null, qd:null},
+  {k:"fiocchi di latte", re:/\b(?:fiocchi di latte|cottage)\b/, st:"tq", am:false, kc:81.0, kcc:null, ft:"SR 172182", u:null, d:null, qd:null},
+  {k:"latte di soia", re:/\b(?:latte di soia|bevanda (?:di |alla )?soia)\b/, st:"tq", am:false, kc:54.0, kcc:null, ft:"SR 172446", u:null, d:1.03, qd:null},
+  {k:"latte intero", re:/\b(?:latte intero)\b/, st:"tq", am:false, kc:61.0, kcc:null, ft:"SR 172217", u:null, d:1.03, qd:null},
+  {k:"latte parzialmente scremato", re:/\b(?:latte)\b/, st:"tq", am:false, kc:50.0, kcc:null, ft:"SR 171267", u:null, d:1.03, qd:null},
+  {k:"albume", re:/\b(?:albume|albumi)\b/, st:"tq", am:false, kc:52.0, kcc:null, ft:"SR 172183", u:33, d:null, qd:null},
+  {k:"uova", re:/\b(?:uova|uovo)\b/, st:"tq", am:false, kc:143.0, kcc:null, ft:"SR 171287", u:50, d:null, qd:null},
+  {k:"banana", re:/\b(?:banana|banane)\b/, st:"tq", am:false, kc:89.0, kcc:null, ft:"SR 173944", u:118, d:null, qd:null},
+  {k:"pane integrale", re:/\b(?:pane integrale|pane di segale)\b/, st:"tq", am:true, kc:252.0, kcc:null, ft:"SR 172688", u:null, d:null, qd:null},
+  {k:"pane bianco", re:/\b(?:pane|panino|bruschett)\b/, st:"tq", am:true, kc:266.0, kcc:null, ft:"SR 174924", u:null, d:null, qd:null},
+  {k:"cracker", re:/\b(?:cracker)\b/, st:"tq", am:true, kc:510.0, kcc:null, ft:"SR 174982", u:null, d:null, qd:null},
+  {k:"ricotta magra", re:/\b(?:ricotta)\b/, st:"tq", am:false, kc:138.0, kcc:null, ft:"SR 171248", u:null, d:null, qd:null},
+  {k:"miele", re:/\b(?:miele)\b/, st:"tq", am:false, kc:304.0, kcc:null, ft:"SR 169640", u:null, d:null, qd:null},
+  {k:"marmellata", re:/\b(?:marmellata|confettura)\b/, st:"tq", am:false, kc:278.0, kcc:null, ft:"SR 169641", u:null, d:null, qd:null},
+  {k:"arancia", re:/\b(?:arancia|arance)\b/, st:"tq", am:false, kc:47.0, kcc:null, ft:"SR 169097", u:131, d:null, qd:null},
+  {k:"yogurt greco 0%", re:/\b(?:yogurt)\b/, st:"tq", am:false, kc:59.0, kcc:null, ft:"SR 170894", u:null, d:null, qd:null},
+  {k:"granola", re:/\b(?:granola)\b/, st:"tq", am:true, kc:489.0, kcc:null, ft:"SR 171646", u:null, d:null, qd:null},
+  {k:"mozzarella", re:/\b(?:mozzarella)\b/, st:"tq", am:false, kc:299.0, kcc:null, ft:"SR 170845", u:null, d:null, qd:null},
+  {k:"parmigiano", re:/\b(?:parmigiano|grana)\b/, st:"tq", am:false, kc:392.0, kcc:null, ft:"SR 170848", u:null, d:null, qd:null},
+  {k:"fragole", re:/\b(?:fragole|fragola)\b/, st:"tq", am:false, kc:32.0, kcc:null, ft:"SR 167762", u:null, d:null, qd:null},
+  {k:"mirtilli", re:/\b(?:mirtilli|frutti di bosco)\b/, st:"tq", am:false, kc:57.0, kcc:null, ft:"SR 171711", u:null, d:null, qd:null},
+  {k:"tonno al naturale", re:/\b(?:tonno)\b/, st:"tq", am:false, kc:90.0, kcc:null, ft:"FF 334194", u:null, d:null, qd:null},
+  {k:"mela", re:/\b(?:mela|mele)\b/, st:"tq", am:false, kc:52.0, kcc:null, ft:"SR 171688", u:182, d:null, qd:null},
+  {k:"pera", re:/\b(?:pera|pere)\b/, st:"tq", am:false, kc:57.0, kcc:null, ft:"SR 169118", u:178, d:null, qd:null},
+  {k:"kiwi", re:/\b(?:kiwi)\b/, st:"tq", am:false, kc:61.0, kcc:null, ft:"SR 168153", u:69, d:null, qd:null},
+  {k:"ananas", re:/\b(?:ananas)\b/, st:"tq", am:false, kc:50.0, kcc:null, ft:"SR 169124", u:null, d:null, qd:null},
+  {k:"mandorle", re:/\b(?:mandorle|mandorla)\b/, st:"tq", am:false, kc:579.0, kcc:null, ft:"SR 170567", u:null, d:null, qd:null},
+  {k:"noci", re:/\b(?:noci|noce)\b/, st:"tq", am:false, kc:654.0, kcc:null, ft:"SR 170187", u:null, d:null, qd:null},
+  {k:"nocciole", re:/\b(?:nocciole|nocciola)\b/, st:"tq", am:false, kc:628.0, kcc:null, ft:"SR 170581", u:null, d:null, qd:null},
+  {k:"anacardi", re:/\b(?:anacardi)\b/, st:"tq", am:false, kc:553.0, kcc:null, ft:"SR 170162", u:null, d:null, qd:null},
+  {k:"burro d'arachidi", re:/\b(?:burro d['’]arachidi|burro di arachidi)\b/, st:"tq", am:false, kc:598.0, kcc:null, ft:"SR 172470", u:null, d:null, qd:null},
+  {k:"burro", re:/\b(?:burro)\b/, st:"tq", am:false, kc:717.0, kcc:null, ft:"SR 173430", u:null, d:null, qd:null},
+  {k:"cioccolato fondente", re:/\b(?:cioccolato)\b/, st:"tq", am:false, kc:598.0, kcc:null, ft:"SR 170273", u:null, d:null, qd:null},
+  {k:"avocado", re:/\b(?:avocado)\b/, st:"tq", am:false, kc:160.0, kcc:null, ft:"SR 171705", u:null, d:null, qd:null},
+  {k:"olio EVO", re:/\b(?:olio)\b/, st:"tq", am:false, kc:884.0, kcc:null, ft:"SR 171413", u:null, d:0.91, qd:null},
+  {k:"pasta integrale", re:/\b(?:pasta integrale|spaghetti integrali|penne integrali|fusilli integrali)\b/, st:"crudo", am:true, kc:352.0, kcc:149.0, ft:"SR 169738 / SR 168910", u:null, d:null, qd:null},
+  {k:"pasta", re:/\b(?:pasta|spaghetti|penne|fusilli|rigatoni|tagliatelle)\b/, st:"crudo", am:true, kc:371.0, kcc:158.0, ft:"SR 169736 / SR 169737", u:null, d:null, qd:null},
+  {k:"riso integrale", re:/\b(?:riso integrale)\b/, st:"crudo", am:true, kc:367.0, kcc:123.0, ft:"SR 169703 / SR 169704", u:null, d:null, qd:null},
+  {k:"riso bianco", re:/\b(?:riso)\b/, st:"crudo", am:true, kc:365.0, kcc:130.0, ft:"SR 168877 / SR 168878", u:null, d:null, qd:null},
+  {k:"farro", re:/\b(?:farro)\b/, st:"crudo", am:true, kc:338.0, kcc:127.0, ft:"SR 169745 / SR 169746", u:null, d:null, qd:null},
+  {k:"quinoa", re:/\b(?:quinoa)\b/, st:"crudo", am:true, kc:368.0, kcc:120.0, ft:"SR 168874 / SR 168917", u:null, d:null, qd:null},
+  {k:"orzo", re:/\b(?:orzo)\b/, st:"crudo", am:true, kc:352.0, kcc:123.0, ft:"SR 170284 / SR 170285", u:null, d:null, qd:null},
+  {k:"couscous", re:/\b(?:cous ?cous)\b/, st:"crudo", am:true, kc:376.0, kcc:112.0, ft:"SR 169699 / SR 169700", u:null, d:null, qd:null},
+  {k:"patate dolci", re:/\b(?:patate dolci|patata dolce)\b/, st:"crudo", am:true, kc:86.0, kcc:90.0, ft:"SR 168482 / SR 168483", u:null, d:null, qd:null},
+  {k:"patate", re:/\b(?:patate|patata)\b/, st:"crudo", am:true, kc:77.0, kcc:87.0, ft:"SR 170026 / SR 170438", u:null, d:null, qd:null},
+  {k:"petto di pollo", re:/\b(?:pollo)\b/, st:"crudo", am:false, kc:120.0, kcc:165.0, ft:"SR 171077 / SR 171477", u:null, d:null, qd:null},
+  {k:"tacchino affettato", re:/\b(?:tacchino affettato|fesa di tacchino|affettato di tacchino)\b/, st:"tq", am:false, kc:106.0, kcc:null, ft:"SR 172941", u:null, d:null, qd:null},
+  {k:"tacchino", re:/\b(?:tacchino)\b/, st:"crudo", am:false, kc:114.0, kcc:147.0, ft:"SR 171098 / SR 171496", u:null, d:null, qd:null},
+  {k:"manzo magro", re:/\b(?:manzo|girello|fesa di manzo|controfiletto)\b/, st:"crudo", am:false, kc:116.0, kcc:158.0, ft:"SR 171759 / SR 169472", u:null, d:null, qd:null},
+  {k:"vitello", re:/\b(?:vitello)\b/, st:"crudo", am:false, kc:107.0, kcc:null, ft:"SR 175269", u:null, d:null, qd:null},
+  {k:"lonza di maiale", re:/\b(?:maiale|lonza)\b/, st:"crudo", am:false, kc:143.0, kcc:null, ft:"SR 168230", u:null, d:null, qd:null},
+  {k:"salmone", re:/\b(?:salmone)\b/, st:"crudo", am:false, kc:208.0, kcc:206.0, ft:"SR 175167 / SR 175168", u:null, d:null, qd:null},
+  {k:"merluzzo", re:/\b(?:merluzzo|nasello)\b/, st:"crudo", am:false, kc:82.0, kcc:105.0, ft:"SR 171955 / SR 171956", u:null, d:null, qd:null},
+  {k:"branzino", re:/\b(?:branzino|spigola)\b/, st:"crudo", am:false, kc:97.0, kcc:null, ft:"SR 171948", u:null, d:null, qd:null},
+  {k:"pesce spada", re:/\b(?:pesce spada)\b/, st:"crudo", am:false, kc:144.0, kcc:null, ft:"SR 173703", u:null, d:null, qd:null},
+  {k:"gamberi", re:/\b(?:gamberi|gamberetti)\b/, st:"crudo", am:false, kc:71.0, kcc:null, ft:"SR 174210", u:null, d:null, qd:null},
+  {k:"tofu", re:/\b(?:tofu)\b/, st:"tq", am:false, kc:144.0, kcc:null, ft:"SR 172475", u:null, d:null, qd:null},
+  {k:"whey protein", re:/\b(?:whey|proteine in polvere)\b/, st:"tq", am:false, kc:359.0, kcc:null, ft:"SR 173177", u:null, d:null, qd:null},
+  {k:"legumi misti (lenticchie)", re:/\b(?:legumi|lenticchie)\b/, st:"cotto", am:false, kc:116.0, kcc:null, ft:"SR 172421", u:null, d:null, qd:null},
+  {k:"ceci", re:/\b(?:ceci)\b/, st:"cotto", am:false, kc:164.0, kcc:null, ft:"SR 173757", u:null, d:null, qd:null},
+  {k:"fagioli", re:/\b(?:fagioli)\b/, st:"cotto", am:false, kc:127.0, kcc:null, ft:"SR 173740", u:null, d:null, qd:null},
+  {k:"piselli", re:/\b(?:piselli)\b/, st:"tq", am:false, kc:81.0, kcc:null, ft:"SR 170419", u:null, d:null, qd:null},
+  {k:"broccoli", re:/\b(?:broccoli)\b/, st:"crudo", am:false, kc:34.0, kcc:35.0, ft:"SR 170379 / SR 169967", u:null, d:null, qd:null},
+  {k:"spinaci", re:/\b(?:spinaci)\b/, st:"crudo", am:false, kc:23.0, kcc:23.0, ft:"SR 168462 / SR 168463", u:null, d:null, qd:null},
+  {k:"zucchine", re:/\b(?:zucchine|zucchina)\b/, st:"crudo", am:false, kc:17.0, kcc:15.0, ft:"SR 169291 / SR 169292", u:null, d:null, qd:null},
+  {k:"carote", re:/\b(?:carote|carota)\b/, st:"tq", am:false, kc:41.0, kcc:null, ft:"SR 170393", u:null, d:null, qd:null},
+  {k:"pomodori", re:/\b(?:pomodori|pomodoro|pomodorini)\b/, st:"tq", am:false, kc:18.0, kcc:null, ft:"SR 170457", u:null, d:null, qd:null},
+  {k:"peperoni", re:/\b(?:peperoni|peperone)\b/, st:"tq", am:false, kc:26.0, kcc:null, ft:"SR 170108", u:null, d:null, qd:null},
+  {k:"melanzane", re:/\b(?:melanzane|melanzana)\b/, st:"tq", am:false, kc:25.0, kcc:null, ft:"SR 169228", u:null, d:null, qd:null},
+  {k:"funghi", re:/\b(?:funghi)\b/, st:"tq", am:false, kc:22.0, kcc:null, ft:"SR 169251", u:null, d:null, qd:null},
+  {k:"cavolfiore", re:/\b(?:cavolfiore)\b/, st:"tq", am:false, kc:25.0, kcc:null, ft:"SR 169986", u:null, d:null, qd:null},
+  {k:"finocchi", re:/\b(?:finocchi|finocchio)\b/, st:"tq", am:false, kc:31.0, kcc:null, ft:"SR 169385", u:null, d:null, qd:null},
+  {k:"cetrioli", re:/\b(?:cetrioli|cetriolo)\b/, st:"tq", am:false, kc:15.0, kcc:null, ft:"SR 168409", u:null, d:null, qd:null},
+  {k:"fagiolini", re:/\b(?:fagiolini)\b/, st:"tq", am:false, kc:31.0, kcc:null, ft:"SR 169961", u:null, d:null, qd:null},
+  {k:"cavolo", re:/\b(?:cavolo|verza)\b/, st:"tq", am:false, kc:25.0, kcc:null, ft:"SR 169975", u:null, d:null, qd:null},
+  {k:"verdure miste", re:/^(?:verdure|ortaggi|contorno di verdure)\b/, st:"tq", am:false, kc:22, kcc:null, ft:"derivato: media di zucchine 17, melanzane 25, peperoni rossi 26, pomodori 18 (USDA SR Legacy)", u:null, d:null, qd:null},
+  {k:"insalata", re:/\b(?:insalata|lattuga|rucola|songino)\b/, st:"tq", am:false, kc:17.0, kcc:null, ft:"SR 169247", u:null, d:null, qd:100}
+];
+const TOLLERANZA_OPZIONI = 0.08;          // scarto oltre il quale la fonte di carboidrati viene riscalata
+const QUOTA_MAX_NON_RICONOSCIUTA = 0.20;  // se piu' del 20% delle kcal dell'opzione non e' riconosciuto, l'opzione resta intatta
+const KCAL_PER_G_NON_RICONOSCIUTO = 1.5;  // stima prudenziale per un alimento fuori tabella
+function nomiAlimentiAmmessi() { return ALIMENTI_KCAL.map(function (a) { return a.k; }); }
+function trovaAlimento(nome) {
+  const n = String(nome || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < ALIMENTI_KCAL.length; i++) if (ALIMENTI_KCAL[i].re.test(n)) return ALIMENTI_KCAL[i];
+  return null;
+}
+function leggiComponenteOpzione(comp) {
+  const t = String(comp || '').trim();
+  const r = { orig: t, nome: t, g: null, ml: null, pezzi: null, unita: null };
+  let m = /^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)\b\.?\s*(?:di\s+|d['’]\s*)?(.+)$/i.exec(t);
+  if (m) {
+    const n = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
+    r.nome = m[3]; r.unita = u;
+    if (u === 'g') r.g = n; else if (u === 'kg') r.g = n * 1000;
+    else r.ml = u === 'ml' ? n : (u === 'cl' ? n * 10 : n * 1000);
+  } else {
+    m = /^(\d+(?:[.,]\d+)?)\s+(?:di\s+)?(.+)$/.exec(t);
+    if (m) { r.pezzi = parseFloat(m[1].replace(',', '.')); r.nome = m[2]; }
+  }
+  r.a = trovaAlimento(r.nome);
+  r.cotto = /\bcott[oaie]\b|\blessat[oaie]\b|\bbollit[oaie]\b/i.test(r.nome);
+  return r;
+}
+// kcal di un componente riconosciuto; null se la quantita' non e' interpretabile
+function kcalComponente(c) {
+  if (!c.a) return null;
+  let g = null;
+  if (c.g != null) g = c.g;
+  else if (c.ml != null) g = c.ml * (c.a.d || 1);
+  else if (c.pezzi != null) g = c.a.u ? c.pezzi * c.a.u : null;
+  else g = c.a.qd || 0;
+  if (g == null) return null;
+  const k100 = (c.cotto && c.a.kcc) ? c.a.kcc : c.a.kc;
+  return g * k100 / 100;
+}
+function analizzaOpzione(riga) {
+  const corpo = String(riga || '').replace(/^\s*[-*]\s+/, '');
+  const comps = corpo.split(/\s+\+\s+/).map(leggiComponenteOpzione);
+  let kcal = 0, stima = 0;
+  comps.forEach(function (c) {
+    const k = kcalComponente(c);
+    if (k != null) { kcal += k; return; }
+    // fuori tabella o quantita' non interpretabile: stima prudenziale solo se c'e' una quantita'
+    if (c.g != null) stima += c.g * KCAL_PER_G_NON_RICONOSCIUTO;
+    else if (c.ml != null) stima += c.ml * KCAL_PER_G_NON_RICONOSCIUTO;
+    else if (c.pezzi != null) stima += c.pezzi * 100 * KCAL_PER_G_NON_RICONOSCIUTO;
+  });
+  return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
+}
+function arrotonda5(x) { return Math.max(5, Math.round(x / 5) * 5); }
+// Riporta ogni opzione al target del suo pasto scalando SOLO la fonte principale di carboidrati (grammi, arrotondati a 5 g).
+// Non rigenera nulla: le opzioni non leggibili (o con troppe kcal fuori tabella) restano come scritte.
+function equilibraOpzioniPasto(testo, tolleranza) {
+  const tol = tolleranza == null ? TOLLERANZA_OPZIONI : tolleranza;
+  const righe = String(testo || '').split('\n');
+  const modifiche = [];
+  let inGiorno = false, target = null, pasto = '';
+  for (let i = 0; i < righe.length; i++) {
+    const r = righe[i];
+    if (/^#{1,3}\s/.test(r)) { inGiorno = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(r); target = null; continue; }
+    if (!inGiorno) continue;
+    const mh = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(r.trim());
+    if (mh) { target = parseInt(mh[2], 10); pasto = mh[1].trim(); continue; }
+    if (!target || !/^\s*[-*]\s+/.test(r)) continue;
+    const an = analizzaOpzione(r);
+    if (an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
+    const scarto = (an.totale - target) / target;
+    if (Math.abs(scarto) <= tol) continue;
+    let idx = -1, kmax = 0;
+    an.componenti.forEach(function (c, j) {
+      if (c.a && c.a.am && c.g != null && c.unita === 'g') { const k = kcalComponente(c); if (k > kmax) { kmax = k; idx = j; } }
+    });
+    if (idx < 0) continue;
+    const c = an.componenti[idx];
+    const k100 = (c.cotto && c.a.kcc) ? c.a.kcc : c.a.kc;
+    let nuovo = arrotonda5(c.g + (target - an.totale) / k100 * 100);
+    // Porzioni plausibili: se per arrivare al target servirebbe meno della meta' (o meno di 20 g) l'opzione resta come scritta; in aumento si ferma al doppio.
+    if (nuovo < Math.max(20, c.g * 0.5)) continue;
+    nuovo = Math.min(nuovo, arrotonda5(c.g * 2));
+    if (nuovo === Math.round(c.g)) continue;
+    const comps = an.componenti.map(function (x, j) { return j === idx ? x.orig.replace(/^\d+(?:[.,]\d+)?/, String(nuovo)) : x.orig; });
+    const prefisso = /^(\s*[-*]\s+)/.exec(r)[1];
+    const nuovaRiga = prefisso + comps.join(' + ');
+    modifiche.push({ pasto: pasto, prima: r.trim(), dopo: nuovaRiga.trim(), kcalPrima: Math.round(an.totale), target: target, grammiPrima: c.g, grammiDopo: nuovo });
+    righe[i] = nuovaRiga;
+  }
+  return { testo: righe.join('\n'), modifiche: modifiche };
+}
+// ALIMENTI-KCAL-END
 // NUTRI-CALC-START
 // Funzione unica di calcolo dei target (Master Document 9.7.1). Nessun accesso al DOM: testabile in Node.
 const NUTRI_FATTORI = {
@@ -3078,7 +3302,7 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     const [t6, t7] = await Promise.all([
       chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
@@ -3097,6 +3321,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
+    testoScheda = allineaSeparatoriTabella(testoScheda);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
     let testoNutrizione = t7.trim();
@@ -3112,6 +3337,12 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       }
     } catch (e) { console.error('Sanity check piano nutrizionale:', e); }
     testoNutrizione = allineaCifreSurplus(testoNutrizione, _nut.delta);
+    try {
+      const eq = equilibraOpzioniPasto(testoNutrizione);
+      testoNutrizione = eq.testo;
+      if (eq.modifiche.length) console.info('Opzioni dei pasti riportate al target:', JSON.stringify(eq.modifiche.map(function (m) { return m.pasto + ': ' + m.grammiPrima + ' g -> ' + m.grammiDopo + ' g (' + m.kcalPrima + ' -> ' + m.target + ' kcal)'; })));
+    } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
+    testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
