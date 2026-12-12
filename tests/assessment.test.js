@@ -11,8 +11,8 @@ const m = html.match(/\/\/ ASSESSMENT-LIB-START([\s\S]*?)\/\/ ASSESSMENT-LIB-END
 assert.ok(m, 'marcatori ASSESSMENT-LIB non trovati in index.html');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(m[1] + '\nthis.callClaudeCompleto = callClaudeCompleto; this.unisciContinuazione = unisciContinuazione; this.compattaAssessment = compattaAssessment; this.aggiungiAStorico = aggiungiAStorico; this.promptDocumentoAssessment = promptDocumentoAssessment;', ctx);
-const { callClaudeCompleto, unisciContinuazione, compattaAssessment, aggiungiAStorico, promptDocumentoAssessment } = ctx;
+vm.runInContext(m[1] + '\nthis.callClaudeCompleto = callClaudeCompleto; this.unisciContinuazione = unisciContinuazione; this.tagliaParolaFinale = tagliaParolaFinale; this.richiestaContinuazione = richiestaContinuazione; this.compattaAssessment = compattaAssessment; this.aggiungiAStorico = aggiungiAStorico; this.promptDocumentoAssessment = promptDocumentoAssessment;', ctx);
+const { callClaudeCompleto, unisciContinuazione, tagliaParolaFinale, richiestaContinuazione, compattaAssessment, aggiungiAStorico, promptDocumentoAssessment } = ctx;
 
 // fetch finto: risponde con la sequenza data
 function fakeFetch(risposte) {
@@ -258,4 +258,33 @@ test('unisciContinuazione: ripetizione con punteggiatura diversa non duplica il 
 test('unisciContinuazione: la ripetizione identica funziona come prima e senza sovrapposizione si accoda', () => {
   assert.strictEqual(unisciContinuazione('Il coach controlla il', 'controlla il piano'), 'Il coach controlla il piano');
   assert.strictEqual(unisciContinuazione('Prima parte.', 'Seconda parte.'), 'Prima parte.Seconda parte.');
+});
+
+// ---- F16-C (12/12): "(ACSM 2(ACSM 2009)" e "4-54-5" ----
+test('F16-C continuazione: i due casi reali di ripetizione corta non duplicano più il frammento', () => {
+  assert.strictEqual(unisciContinuazione('aumenta il carico e riparti dal minimo (ACSM 2', '(ACSM 2009) e prosegui.'), 'aumenta il carico e riparti dal minimo (ACSM 2009) e prosegui.');
+  assert.strictEqual(unisciContinuazione('frequenza di 4-5', '4-5 sedute a settimana'), 'frequenza di 4-5 sedute a settimana');
+});
+test('F16-C continuazione: una ripetizione corta si scarta solo se è fatta di parole intere', () => {
+  assert.strictEqual(unisciContinuazione('abc', 'def'), 'abcdef');
+  assert.strictEqual(unisciContinuazione('per il recupero', 'eroe del giorno'), 'per il recuperoeroe del giorno', 'coda di parola: non è una ripetizione');
+  assert.strictEqual(unisciContinuazione('serie da 10', '100 ripetizioni'), 'serie da 10100 ripetizioni', '3-4 caratteri senza fine parola: non si tocca');
+  assert.strictEqual(unisciContinuazione('Prima parte.', 'Seconda parte.'), 'Prima parte.Seconda parte.');
+});
+test('F16-C continuazione: la risposta tagliata perde l\'ultima parola (forse spezzata) e la richiesta riporta le ultime parole', async () => {
+  assert.strictEqual(tagliaParolaFinale('riparti dal minimo (ACSM 2'), 'riparti dal minimo (ACSM ');
+  assert.strictEqual(tagliaParolaFinale('| 1 | Panca |\n| 2 | Cro'), '| 1 | Panca |\n| 2 | ');
+  assert.strictEqual(tagliaParolaFinale('parola'), 'parola');
+  assert.strictEqual(tagliaParolaFinale('fine riga \n'), 'fine riga \n');
+  assert.match(richiestaContinuazione('uno due tre quattro cinque sei sette otto nove dieci '), /riscrivi esattamente le ultime 8 parole.*«tre quattro cinque sei sette otto nove dieci»/);
+  assert.ok(!/«/.test(richiestaContinuazione('| 2 |')), 'con meno di 3 parole la richiesta resta quella generica');
+  // caso reale: taglio a metà di "(ACSM 2009)"; il modello riscrive le ultime parole intere
+  const f = fakeFetch([ok('quando raggiungi il massimo aumenta il carico e riparti dal minimo (ACSM 2', 'max_tokens'), ok('aumenta il carico e riparti dal minimo (ACSM 2009). Poi continua.')]);
+  const r = await callClaudeCompleto(f, [{ role: 'user', content: 'x' }], senzaAttesa);
+  assert.strictEqual(r.testo, 'quando raggiungi il massimo aumenta il carico e riparti dal minimo (ACSM 2009). Poi continua.');
+  assert.strictEqual(f.chiamate[1].messages[1].content, 'quando raggiungi il massimo aumenta il carico e riparti dal minimo (ACSM');
+  assert.match(f.chiamate[1].messages[2].content, /«aumenta il carico e riparti dal minimo \(ACSM»/);
+  // se il modello non riscrive e prosegue soltanto, lo spazio prima della parola scartata resta
+  const g = fakeFetch([ok('Il coach controlla il pia', 'max_tokens'), ok('piano del cliente.')]);
+  assert.strictEqual((await callClaudeCompleto(g, [{ role: 'user', content: 'x' }], senzaAttesa)).testo, 'Il coach controlla il piano del cliente.');
 });

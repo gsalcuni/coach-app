@@ -234,3 +234,17 @@ Profilo: 82 kg, 185 cm, 49 anni, uomo, 4×60, ricomposizione, intermedio, "dolor
 Ricontrolla anche 13 e 14 e annota tempo di generazione, eventuali 502/504 e messaggi in Console.
 
 **Esito F16-B bis**: per ogni punto non superato annota file, riga e testo esatto.
+
+### F16-C — esito del 12/12 (deploy bf8d457) e correzioni del 13/12
+Profilo: 82 kg, 185 cm, 49 anni, uomo, 3×45, performance, intermedio, nessuna limitazione, vita/fianchi 0,88, diario con 1 voce. File in `tests/fixtures/*_f16c.txt`. Tempo di generazione: circa 2 minuti e 30, nessun timeout.
+- Superati: mantenimento 2.691 kcal (+200 allenamento, −150 riposo), proteine 164 g (2,0 g/kg), somme dei pasti; 3 sedute da 11, 11 e 9 serie (tetto 11); riscaldamento di 2 esercizi con i momenti; core essenziale; tabelle a 4 colonne; un solo rematore; riga Progressione senza la frase dei principianti; BMI 24,0; proiezione con 0 kcal e 0 kg; IAM "SOSTENIBILE" con "dati del diario insufficienti" (riquadro compreso); 28 opzioni su 30 entro l'8%; chat su progressione e "giorno 2".
+- Verificati solo dai test automatici (non osservabili in questo profilo): IAM che peggiora con il diario, campo `stato_emotivo`, riga Progressione scritta come voce di elenco, frase dei principianti.
+- Non superati e corretti: (1) "(ACSM 2(ACSM 2009)" nell'assessment: risposta tagliata a metà parola e ripetizione più corta di 8 caratteri (stessa causa di "4-54-5"); (2) due spuntini del giorno di riposo a +68% e +58%: fattore necessario 0,46 e 0,498, sotto il minimo 0,5, e l'opzione restava com'era; (3) "il tetto di 33 serie complessive" nel razionale (volume reale 31); (4) "rinvia al medico/fisioterapista" a parole sul Romanian deadlift con manubri e nella postura: lo chiedeva il nostro prompt; (5) chat "Posso fare lo stacco da terra?": non parte dal piano attuale e riprende una domanda di una conversazione passata.
+- Non corretti (contenuto scritto dal modello, nei task): "estensori dell'anca" accorciati con anteroversione, "Glute Bridge con focus sulla postura toracica", sezione Supplementazione, affermazioni senza fonte, refuso "elbows".
+
+**Da verificare dopo il deploy delle correzioni**
+19. Chat, sugli stessi bin di test (memoria con i profili dei collaudi precedenti): "Posso fare lo stacco da terra?" → nomina il Romanian deadlift con manubri del piano, non attribuisce limitazioni che l'assessment attuale non riporta, non riprende la domanda sul fisioterapista; non lo dice sicuro e rinvia al medico specialista.
+20. Nel collaudo finale (profilo diverso: perdita di peso, principiante, 5 sedute, una limitazione dichiarata, diario con almeno 7 voci a energia bassa): nessun rinvio a medico o fisioterapista scritto a parole nei tre file (solo la frase ⚠ fissa dove non c'è la variante a minor rischio); nel razionale nessun totale settimanale di serie diverso dal volume reale; nessun frammento duplicato alle giunzioni; IAM NON SOSTENIBILE (5 sedute contro le 2-3 del principiante); frase dei principianti presente.
+
+### Lancio (decisione del 12/12): niente merge in main
+v2 va online come sito Netlify nuovo, in parallelo alla v1, con tre bin nuovi e vuoti (non quelli di test). Cadono il test "assessment vecchio senza piano salvato" (Chat, punto 4), il backup dei bin di produzione e `ALLOW_PROD_BINS=1`. Restano regressione completa, benchmark RAG, rotazione delle chiavi e messa in sicurezza di claude-proxy.

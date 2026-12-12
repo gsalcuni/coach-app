@@ -1101,7 +1101,7 @@ function istruzioniScheda(p) {
   }
   righe.push(regolaCore(p));
   righe.push(ripetizioniPerObiettivo(p.obiettivo));
-  righe.push('VOLUME: il tetto complessivo è ' + r.serieSettimana + ' serie a settimana: è un massimo, non il volume del piano. Nel razionale non citare né il tetto né questo massimo come volume del piano: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
+  righe.push('VOLUME: nel razionale non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
   if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe). Non usare il simbolo ⚠ per questo avviso.');
   if (r.principianteTroppiGiorni) righe.push('PRINCIPIANTE con ' + r.n + ' giorni: costruisci la scheda con meno serie per muscolo a ogni seduta. Non scrivere nel razionale l\'avviso sul numero di giorni e sulla motivazione né la domanda sull\'aderenza: li aggiunge l\'app. Il simbolo ⚠ è riservato all\'avviso sulle limitazioni fisiche.');
   righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, citando la knowledge.');
@@ -1281,7 +1281,7 @@ function istruzioniDocumentoDaPiano(testoPiano, p) {
     'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
     'PROGRESSIONE (stessa regola del piano): ' + regolaPerLivello(REGOLA_PROGRESSIONE, p && p.livello) + ' ' +
-    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato, e al medico o al fisioterapista.';
+    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere con parole tue inviti a consultare il medico o il fisioterapista: l\'unico avviso ammesso è la frase fissa con ⚠ del piano, e il documento si chiude già con l\'avvertenza generale.';
 }
 // Esercizi che il documento potrebbe nominare: ogni famiglia trovata nel documento deve trovarsi anche nel piano.
 const ESERCIZI_NOTI = [
@@ -1313,6 +1313,10 @@ function applicaVolumeReale(testo, p) {
   coda = coda.replace(/\d+\s*[-–]\s*\d+(\s*serie\s+(?:a|per)\s+seduta)/gi, function (m, resto) { return fascia + resto; });
   coda = coda.replace(/(per seduta[^.\n]{0,40}?)\d+\s*[-–]\s*\d+(\s*serie)/gi, function (m, pre, resto) { return pre + fascia + resto; });
   coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?/gi, 'di ' + vol.totale + ' serie');
+  // F16-C: "rispettando il tetto di 33 serie complessive" (33 = massimo settimanale, il piano ne aveva 31). Solo se la cifra è il massimo settimanale: il tetto per seduta resta.
+  if (r.ok) coda = coda.replace(/\b(?:il|un)\s+tetto(?:\s+(?:complessivo|settimanale|massimo))?\s+di\s+(\d+)\s+serie(?!\s+(?:per|a)\s+seduta)/gi, function (m, cifra) {
+    return parseInt(cifra, 10) === r.serieSettimana && r.serieSettimana !== vol.totale ? 'un volume di ' + vol.totale + ' serie' : m;
+  });
   if (r.ok && r.cardio) coda = coda.replace(/(?:\bil\s+)?volume(?:\s+di serie|\s+per seduta)?\s+(?:è\s+|viene\s+)?ridott[oa]\s+a\s+\d+(?:\s+serie)?/gi, 'il tetto scende a ' + r.capCardio + ' serie');
   return t.slice(0, i) + coda;
 }
@@ -1752,6 +1756,18 @@ function dimensioniRidotte(w, h, max) {
 // La continuazione riparte da un nuovo turno e il modello non scrive lo spazio iniziale ("il" + "piano" -> "ilpiano", "la" + "performance"),
 // e puo' perdere l'a capo tra le righe di una tabella. Gli si chiede di riscrivere le ultime parole e l'app scarta la sovrapposizione.
 const CONTINUA_TESTO = 'Continua il testo: riscrivi esattamente le ultime 8 parole già scritte e prosegui da lì, senza altre ripetizioni e senza introduzioni.';
+// F16-C: la risposta tagliata a metà parola ("(ACSM 2") veniva ripresa dal modello ripetendo solo quel frammento, più corto della sovrapposizione minima.
+// L'ultima parola di una risposta tagliata (forse spezzata) si scarta, e la richiesta di continuazione riporta le ultime parole da riscrivere.
+function tagliaParolaFinale(testo) {
+  const t = String(testo || '');
+  const m = /\s\S{1,40}$/.exec(t);
+  return m ? t.slice(0, m.index + 1) : t;
+}
+function richiestaContinuazione(testo) {
+  const parole = String(testo || '').replace(/\s+$/, '').split('\n').pop().split(/\s+/).filter(Boolean).slice(-8);
+  if (parole.filter(function (w) { return /[a-z0-9àèéìòù]/i.test(w); }).length < 3) return CONTINUA_TESTO;
+  return CONTINUA_TESTO + ' Le ultime parole già scritte sono: «' + parole.join(' ') + '».';
+}
 function unisciContinuazione(testo, parte) {
   const base = String(testo).replace(/\s+$/, '');
   const p = String(parte);
@@ -1772,6 +1788,16 @@ function unisciContinuazione(testo, parte) {
       if (/^\s*\n\s*\n\s*[-*•]/.test(resto) && /(^|\n)\s*[-*•][^\n]*$/.test(base)) resto = resto.replace(/^\s*\n\s*\n/, '\n');
       return base + resto;
     }
+  }
+  // Ripetizione corta (meno di 8 caratteri): si scarta solo se è fatta di parole intere. Da 5 caratteri basta che inizi a inizio parola ("(ACSM 2" + "(ACSM 2009)");
+  // con 3-4 caratteri deve anche finire a fine parola ("4-5" + "4-5 sedute").
+  for (let k = Math.min(base.length, p.length, 7); k >= 3; k--) {
+    const pezzo = p.slice(0, k);
+    if (!base.endsWith(pezzo) || !/[a-z0-9àèéìòù]/i.test(pezzo) || /^\s|\s$/.test(pezzo)) continue;
+    const prima = base.charAt(base.length - k - 1), dopo = p.charAt(k);
+    const inizioParola = prima === '' || /\s/.test(prima);
+    const fineParola = dopo === '' || /[\s.,;:)|]/.test(dopo);
+    if (inizioParola && (k >= 5 || fineParola)) return base + p.slice(k);
   }
   return String(testo) + p;   // nessuna sovrapposizione trovata: comportamento precedente
 }
@@ -1800,9 +1826,10 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
     const d = await unaChiamata(msgs, giro > 0);
     testo = giro === 0 ? d.content[0].text : unisciContinuazione(testo, d.content[0].text);
     if (d.stop_reason !== 'max_tokens') return { testo: testo, troncato: false };
+    testo = tagliaParolaFinale(testo);
     msgs = messages.concat([
       { role: 'assistant', content: testo.replace(/\s+$/, '') },
-      { role: 'user', content: CONTINUA_TESTO }
+      { role: 'user', content: richiestaContinuazione(testo) }
     ]);
   }
   return { testo: testo, troncato: true };
@@ -2169,8 +2196,11 @@ function scalaProporzionale(an, target) {
   let variabile = 0;
   an.componenti.forEach(function (c) { if (scalabile(c)) variabile += kcalComponente(c) || 0; });
   if (variabile <= 0) return null;
-  const fattore = (target - (an.totale - variabile)) / variabile;
-  if (!(fattore >= FATTORE_PROPORZIONALE_MIN && fattore <= FATTORE_PROPORZIONALE_MAX)) return null;
+  // In riduzione, sotto il minimo si applica il minimo (F16-C: con 0,46 e 0,498 le opzioni restavano a +68% e +58%); chi chiama lo accetta solo se l'opzione rientra nella tolleranza.
+  // In aumento, oltre il massimo l'opzione resta come scritta: +50% su tutto (per esempio 225 g di pollo) senza arrivare al target non è una porzione migliore.
+  const esatto = (target - (an.totale - variabile)) / variabile;
+  if (!isFinite(esatto) || esatto > FATTORE_PROPORZIONALE_MAX) return null;
+  const fattore = Math.max(FATTORE_PROPORZIONALE_MIN, esatto);
   let cambiato = false;
   const corpo = an.componenti.map(function (c) {
     if (!scalabile(c)) return c.orig;
@@ -2178,7 +2208,7 @@ function scalaProporzionale(an, target) {
     if (n !== Math.round(q)) cambiato = true;
     return c.riscrivi(n);
   }).join(' + ');
-  return cambiato ? { corpo: corpo, fattore: Math.round(fattore * 100) / 100 } : null;
+  return cambiato ? { corpo: corpo, fattore: Math.round(fattore * 100) / 100, alLimite: esatto < FATTORE_PROPORZIONALE_MIN } : null;
 }
 function equilibraOpzioniPasto(testo, tolleranza) {
   const tol = tolleranza == null ? TOLLERANZA_OPZIONI : tolleranza;
@@ -2206,7 +2236,8 @@ function equilibraOpzioniPasto(testo, tolleranza) {
       if (p2) {
         const dopo = analizzaOpzione(prefisso + p2.corpo);
         // si applica solo se avvicina davvero l'opzione al target
-        if (Math.abs(dopo.totale - target) < Math.abs(corrente.totale - target)) { corpo = p2.corpo; corrente = dopo; modo.push('proporzionale'); m.fattore = p2.fattore; }
+        // al limite minimo (porzioni dimezzate) solo se basta per rientrare: altrimenti porzioni piccole e kcal ancora lontane
+        if (Math.abs(dopo.totale - target) < Math.abs(corrente.totale - target) && (!p2.alLimite || !fuori(dopo))) { corpo = p2.corpo; corrente = dopo; modo.push('proporzionale'); m.fattore = p2.fattore; }
       }
     }
     if (corpo == null) continue;
@@ -2439,7 +2470,7 @@ function vincoloIAM(r) {
   return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
-- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
+- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. In chat, se l'utente chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
 - PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), a meno di citare nella stessa frase una fonte specifica della knowledge. Senza fonte usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
@@ -2447,6 +2478,8 @@ const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
 - PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
 - CELLULITE: prometti riduzione del grasso e miglioramento del tono, mai l'eliminazione della cellulite; sconsiglia i deficit calorici aggressivi.
 - SALUTE: se l'utente cita patologie, farmaci, gravidanza, allattamento o disturbi alimentari, rimandalo al medico e non adattare il piano da solo.`;
+// Chat (F16-C): con uno storico di conversazioni e una memoria che parlano di limitazioni o piani passati, vale l'assessment attuale. Lo storico non si toglie: si dà una priorità.
+const REGOLA_PRIORITA_CHAT = 'PRIORITÀ DELLE FONTI: i dati dell\'assessment attuale scritti qui sopra (profilo, limitazioni, postura, piano di allenamento) prevalgono sulla memoria sul cliente e sui messaggi precedenti della conversazione. La memoria e lo storico servono a conoscere la persona, ma limitazioni, dolori, obiettivi o esercizi di cui si è parlato in passato possono non essere più attuali: se sono diversi da quelli dell\'assessment attuale, vale l\'assessment attuale. Non attribuire all\'utente una limitazione che l\'assessment attuale non riporta: se ti serve saperlo, chiediglielo. Non riprendere una domanda rimasta aperta in una conversazione passata (per esempio se ha un medico o un fisioterapista di riferimento) se oggi non è pertinente. Quando l\'utente chiede di un esercizio, parti dagli esercizi e dalle varianti del piano attuale e nominali.';
 // COACH-REGOLE-END
 
 // DISCLAIMER-START
@@ -4507,7 +4540,7 @@ async function caricaContextoAssessment() {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
       livelloChat = p.livello || '';
-      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo);
+      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo);
     } else {
       livelloChat = '';
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
@@ -4569,6 +4602,8 @@ ${chatAssessmentContext}
 ${testoProfiloPerPrompt(memoria.profilo)}
 
 ${chatDiarioContext}
+
+${REGOLA_PRIORITA_CHAT}
 
 Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## per titoli, **grassetto**, - per liste).`;
 

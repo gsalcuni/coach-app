@@ -1,0 +1,84 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-12
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+**TUT:** 3-1-0 (3 sec eccentrica, 1 pausa, 0 concentrica).
+**Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+**RIR:** 2-3 ripetizioni in riserva.
+**Deload:** settimana 7-8, riduci volume e intensità del 40-50%.
+
+---
+
+## 2) CORE
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Lombare a contatto con il pavimento; estendi braccio e gamba opposti lentamente |
+| 2 | Bird Dog | 2x10 | Bacino neutro, evita rotazioni; estendi braccio e gamba opposti |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o Serie x Rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge | 2x12 | Attiva i glutei spingendo il bacino verso il tetto; mantieni 2 sec in alto — Prima dell'allenamento |
+| 2 | Stretching psoas/retto femorale (affondo statico) | 30 sec per lato | Ginocchio posteriore a terra, bacino in retroversione leggera — Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push (con quadricipiti)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Panca piana con manubri | 3x8-12 | Scapole retratte e depresse; non iperestendere la zona lombare |
+| 2 | Shoulder press con manubri (seduto, busto eretto) | 2x10-15 | Schiena con supporto; evita di spingere il mento in avanti |
+| 3 | Dip alla macchina (assistita o pesi) | 2x10-15 | Busto leggermente inclinato; controllo nella fase eccentrica |
+| 4 | Leg press (piedi alti, larghezza spalle) | 2x10-15 | Piedi alti per ridurre il momento di forza sulla lombare; non iperestendere le ginocchia in estensione |
+| 5 | Leg extension | 2x12-15 | Isolamento quadricipiti; range controllato, nessun rimbalzo |
+
+---
+
+## GIORNO 2 — Pull (con posteriori della coscia e glutei)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat machine presa larga | 3x8-12 | Retrai le scapole prima di tirare; evita di proiettare il busto troppo indietro |
+| 2 | Rematore con manubrio su panca (un braccio) | 2x10-12 | Sostieni il busto sulla panca; colonna neutra, non ruotare il bacino |
+| 3 | Face pull con corda (cavo) | 2x12-15 | Gomiti alti, elbows a 90°; lavora la retrazione scapolare — inserito per lavorare su protrazione delle spalle |
+| 4 | Romanian deadlift con manubri | 2x10-12 | Cerniera all'anca con colonna neutra; evita la flessione lombare eccessiva; rinvia al medico/fisioterapista se compare tensione lombare |
+| 5 | Leg curl sdraiato (macchina) | 2x12-15 | Bacino a contatto con il cuscino; movimento controllato in eccentrica |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet squat con kettlebell | 2x10-15 | Talloni a terra, busto eretto; il carico anteriore aiuta a contrastare l'anteroversione del bacino durante il movimento |
+| 2 | Panca inclinata con manubri | 2x10-12 | Angolo 30-45°; scapole retratte, non sollevare i piedi da terra |
+| 3 | Trazioni al lat machine presa neutra | 2x10-12 | Presa supina o neutra; retrazione scapolare iniziale prima di flettere i gomiti |
+| 4 | Hip thrust con bilanciere (o manubrio) | 2x12-15 | Spalle sul banco, bacino in retroversione al picco; attiva glutei prima di spingere — inserito per lavorare su anteroversione del bacino |
+| 5 | Curl con manubri alternati | 1x12-15 | Gomiti fissi ai fianchi; nessun dondolio del busto |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Limitazioni dichiarate:** nessuna.
+**Limitazioni emerse dall'analisi posturale:**
+
+- **Lieve anteroversione del bacino con iperlordosi lombare:** inseriti Glute Bridge (riscaldamento), Hip Thrust e Goblet Squat per lavorare su attivazione dei glutei e controllo del bacino. Leg press con piedi alti scelta al posto dello squat libero per ridurre il momento di forza sulla lombare. Romanian Deadlift con manubri: rinvia al medico o al fisioterapista prima di eseguire se compare qualsiasi tensione lombare.
+- **Leggera protrazione delle spalle:** inseriti Face Pull con corda e Glute Bridge con focus sulla postura toracica; la Shoulder Press è eseguita con supporto alla schiena per limitare la compensazione lombare.
+
+---
+
+## 5) RAZIONALE
+
+La struttura Push/Pull/Full Body distribuisce il volume su tre sedute settimanali rispettando il tetto di 33 serie complessive e il minimo di 4 serie per gruppo muscolare (Iversen 2021). Il Giorno 1 concentra i pattern di spinta e il lavoro sui quadricipiti; il Giorno 2 i pattern di trazione con posteriori della coscia e glutei; il Giorno 3 integra entrambi i pattern in chiave full body per garantire frequenza di stimolo su tutti i principali gruppi muscolari, coerente con le raccomandazioni ACSM (2009) per soggetti intermedi. La Leg Press con piedi alti è preferita allo squat libero per ridurre il carico sulla colonna lombare in presenza di iperlordosi. Il Face Pull è inserito per lavorare sulla muscolatura della cuffia dei rotatori e dei retrattori scapolari, zona coinvolta nella protrazione delle spalle rilevata dall'analisi posturale. Il TUT 3-1-0 e il RIR 2-3 sono coerenti con l'obiettivo performance per un soggetto intermedio, garantendo qualità del movimento e stimolo meccanico adeguato. Il deload alla settimana 7-8 è indicato per gestire l'accumulo di fatica (ACSM 2009).
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

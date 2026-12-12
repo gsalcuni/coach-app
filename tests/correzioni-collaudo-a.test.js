@@ -13,7 +13,7 @@ const blocco = function (nome) {
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + blocco('PRESC') + blocco('NUTRI-CALC') + blocco('INDICI') + blocco('ALIMENTI-KCAL') +
-  ';this.X={equilibraOpzioniPasto,analizzaOpzione,trovaAlimento,nomiAlimentiAmmessi,ALIMENTI_KCAL,applicaAvvisoKcalOpzioni,AVVISO_KCAL_GIORNO,AVVISO_KCAL_NOTE,allineaSeparatoriTabella,riparaTabellaProiezione,valutaIAM,statoDiarioIAM,titoloIAM,applicaTitoloIAM,vincoloIAM,ESITI_IAM,regolaPerLivello,REGOLA_PROGRESSIONE,AVVISO_LIMITAZIONE,REGOLE_COACH,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
+  ';this.X={equilibraOpzioniPasto,analizzaOpzione,trovaAlimento,nomiAlimentiAmmessi,ALIMENTI_KCAL,applicaAvvisoKcalOpzioni,AVVISO_KCAL_GIORNO,AVVISO_KCAL_NOTE,allineaSeparatoriTabella,riparaTabellaProiezione,valutaIAM,statoDiarioIAM,titoloIAM,applicaTitoloIAM,vincoloIAM,ESITI_IAM,regolaPerLivello,REGOLA_PROGRESSIONE,AVVISO_LIMITAZIONE,REGOLE_COACH,REGOLA_PRIORITA_CHAT,riepilogoScheda,normalizzaAvvisiLimitazione,fineFraseAvviso,volumeRealePiano,applicaVolumeReale,totaleSurplus12Settimane,formatoMigliaia,allineaTotaleSurplus,togliRimandiInterni,testoProgressione,applicaProgressione,haLimitazioniNelPiano,verificaVarianteUnica,avvisoPrincipiante,applicaAvvisoPrincipiante,verificaAvvisiPiano,verificaParoleDiCura,verificaCoerenzaDocumentoPiano,pianoPerChat,contestoPianoChat,pianoPerDocumento,istruzioniDocumentoDaPiano,istruzioniMobilita,validaBloccoMobilita,parseBloccoMobilita,momentoMobilita,righePiano,calcolaBMI,classeBMI,formatoDecimale,calcolaVitaFianchi,vincoloIndiciCorporei,allineaCifreSurplus,calcolaNutrizione,estraiPrescrizioni,cercaPrescrizione,parsePianoSessioni};', ctx);
 const X = ctx.X;
 const A = X.AVVISO_LIMITAZIONE;
 
@@ -464,7 +464,8 @@ test('razionale: "10-16 serie per seduta", "entro le 120 serie" e "ridotto a 16"
 test('razionale: senza sezione razionale o senza sedute il testo resta uguale; il prompt non fa citare il tetto come volume', () => {
   const senza = sedutaV(1, ['Panca | 4x8'], false);
   assert.strictEqual(X.applicaVolumeReale(senza, { giorni: 2, durata: 60 }), senza);
-  assert.ok(html.includes('è un massimo, non il volume del piano'));
+  assert.ok(html.includes('non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie'));
+  assert.ok(!/tetto complessivo è ' \+ r\.serieSettimana/.test(html), 'F16-C: il massimo settimanale non si passa più al modello');
   assert.ok(html.indexOf('testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);') > html.indexOf('testoScheda = applicaProgressione('));
 });
 
@@ -576,7 +577,7 @@ test('Equilibrio opzioni: opzioni non leggibili o non scalabili restano intatte,
   const senzaAmido = base + '- 150 g petto di pollo + 200 g broccoli + 10 ml olio EVO\n';
   assert.strictEqual(X.equilibraOpzioniPasto(senzaAmido).testo, senzaAmido, 'nessun carboidrato e fattore proporzionale oltre 1,5');
   const troppoPoco = "## 3 · GIORNO RIPOSO — 2624 kcal\n\n**Metà Mattina — 110 kcal**\n- 30 g fiocchi d'avena + 150 ml latte p.s. + 1 mela\n";
-  assert.strictEqual(X.equilibraOpzioniPasto(troppoPoco).testo, troppoPoco, 'servirebbe una porzione irrealistica (fattore sotto 0,5)');
+  assert.strictEqual(X.equilibraOpzioniPasto(troppoPoco).testo, troppoPoco, 'anche dimezzando resta lontana dal target (+73%): non si tocca');
   const soloPezzi = base + '- 2 uova + 1 banana + 1 mela\n';
   assert.strictEqual(X.equilibraOpzioniPasto(soloPezzi).testo, soloPezzi, 'solo pezzi interi: niente da scalare');
   const fuoriSezione = '## 4 · SUPPLEMENTAZIONE\n\n**Pranzo — 892 kcal**\n- 500 g riso basmati\n';
@@ -611,15 +612,15 @@ test('F16-B parser kcal: "banana 1 (120g)" usa il peso scritto, "Yogurt greco 0%
   assert.strictEqual(X.analizzaOpzione('- 1 banana (120g)').componenti[0].g, 120);
 });
 
-test('F16-B parser kcal: piano reale con alimento prima della quantità, 15 opzioni riportate al target, il resto invariato', () => {
+test('F16-B parser kcal: piano reale con alimento prima della quantità, 16 opzioni riportate al target, il resto invariato', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_B);
-  assert.strictEqual(r.modifiche.length, 15);
+  assert.strictEqual(r.modifiche.length, 16);   // 15 fino a F16-B bis; con il fattore minimo 0,5 rientra anche lo spuntino a +71%
   assert.strictEqual(r.modifiche.filter(function (m) { return /carboidrato/.test(m.modo); }).length, 7);
   const righe = r.testo.split('\n'), orig = NUTRI_B.split('\n');
   assert.strictEqual(righe.length, orig.length);
   let diverse = 0;
   righe.forEach(function (l, i) { if (l !== orig[i]) diverse++; });
-  assert.strictEqual(diverse, 15, 'cambiano solo le 15 righe modificate');
+  assert.strictEqual(diverse, 16, 'cambiano solo le 16 righe modificate');
   // il formato resta quello del modello: nome prima, quantità dopo
   const riso = r.modifiche.find(function (m) { return /Riso bianco 110g/.test(m.prima); });
   assert.ok(riso && /Riso bianco 90g \+ salmone 160g/.test(riso.dopo), riso && riso.dopo);
@@ -629,9 +630,9 @@ test('F16-B parser kcal: piano reale con alimento prima della quantità, 15 opzi
   });
 });
 
-test('F16-B: gli spuntini senza carboidrato da scalare rientrano con il passaggio proporzionale; fuori da 0,5-1,5 restano come scritti', () => {
+test('F16-B: gli spuntini senza carboidrato da scalare rientrano con il passaggio proporzionale; sotto 0,5 si applica 0,5 se basta per rientrare', () => {
   const r = X.equilibraOpzioniPasto(NUTRI_B);
-  assert.ok(r.testo.includes('Gallette di riso 25g + ricotta magra 100g + miele 10g + kiwi 1 (100g)'), 'spuntino +71%: fattore sotto 0,5, resta invariato');
+  assert.ok(r.testo.includes('Gallette di riso 15g + ricotta magra 50g + miele 5g + kiwi 1 (100g)'), 'spuntino +71%: con il fattore minimo 0,5 rientra (+6%)');
   const m = r.modifiche.find(function (x) { return /Fiocchi di latte 120g/.test(x.prima); });
   assert.strictEqual(m.modo, 'proporzionale');
   assert.strictEqual(m.kcalPrima > m.target * 1.3 && Math.abs(m.kcalDopo - m.target) / m.target <= 0.08, true, 'spuntino +37% riportato al target');
@@ -828,7 +829,7 @@ test('F16-B bis spuntini: le opzioni sopra il titolo rientrano entro la tolleran
   const prima = scartiOpzioni(NUTRI_BBIS).filter(function (o) { return Math.abs(o.scarto) > 0.08; });
   assert.strictEqual(prima.length, 11, 'nel file reale 11 opzioni fuori tolleranza, tutte spuntini');
   const r = X.equilibraOpzioniPasto(NUTRI_BBIS);
-  assert.strictEqual(r.modifiche.length, 10);
+  assert.strictEqual(r.modifiche.length, 11);
   r.modifiche.forEach(function (m) {
     assert.strictEqual(m.modo, 'proporzionale');
     assert.ok(/Metà/.test(m.pasto), 'solo spuntini: ' + m.pasto);
@@ -838,7 +839,8 @@ test('F16-B bis spuntini: le opzioni sopra il titolo rientrano entro la tolleran
   assert.ok(r.testo.includes("- Yogurt greco 0% 150 g + fiocchi d'avena 25 g + miele 10 g + noci 10 g"));
   assert.ok(r.testo.includes("- Gallette di riso 25 g + burro d'arachidi 15 g + mela 1 (150 g)"), 'la mela intera non cambia');
   const dopo = scartiOpzioni(r.testo).filter(function (o) { return Math.abs(o.scarto) > 0.08; });
-  assert.deepStrictEqual([...dopo.map(function (o) { return o.riga.trim(); })], ['- Gallette di riso 30 g + ricotta magra 100 g + mela 1 (150 g)'], 'resta solo quella con fattore sotto 0,5');
+  assert.deepStrictEqual([...dopo.map(function (o) { return o.riga.trim(); })], [], 'F16-C: anche quella con fattore sotto 0,5 rientra con il minimo');
+  assert.ok(r.testo.includes('- Gallette di riso 15 g + ricotta magra 50 g + mela 1 (150 g)'));
   const noOpz = function (t) { return t.split('\n').filter(function (l) { return !/^- [A-ZÀ-Ù]/.test(l) || /\*\*/.test(l); }).join('\n'); };
   assert.strictEqual(noOpz(r.testo), noOpz(NUTRI_BBIS), 'titoli, macro, supplementi e note identici');
   assert.strictEqual(X.equilibraOpzioniPasto(r.testo).modifiche.length, 0, 'idempotente');
@@ -873,4 +875,57 @@ test('F16-B bis progressione: la riga scritta come voce di elenco ("- **Progress
   assert.strictEqual(x.split('\n').length, PIANO_BBIS.split('\n').length);
   assert.strictEqual(X.applicaProgressione('**Progressione:** x', { livello: 'principiante' }), '**Progressione:** ' + X.testoProgressione({ livello: 'principiante' }), 'la forma senza trattino resta valida');
   assert.strictEqual(X.applicaProgressione(x, { livello: 'intermedio' }), x, 'idempotente');
+});
+
+// ---- F16-C (12/12): 3×45, performance, nessuna limitazione ----
+const NUTRI_C = fs.readFileSync(__dirname + '/fixtures/piano_nutrizionale_f16c.txt', 'utf8');
+const PIANO_C = fs.readFileSync(__dirname + '/fixtures/piano_allenamento_f16c.txt', 'utf8');
+const PROFILO_C = { giorni: 3, durata: 45, livello: 'intermedio', obiettivo: 'performance' };
+
+test('F16-C spuntini: le due opzioni a +68% e +58% rientrano con il fattore minimo 0,5; tutte le 30 opzioni entro la tolleranza', () => {
+  const prima = scartiOpzioni(NUTRI_C).filter(function (o) { return Math.abs(o.scarto) > 0.085; });
+  assert.strictEqual(prima.length, 2, 'nel file reale 2 spuntini del giorno di riposo fuori tolleranza');
+  const r = X.equilibraOpzioniPasto(NUTRI_C);
+  assert.strictEqual(r.modifiche.length, 2);
+  r.modifiche.forEach(function (m) { assert.strictEqual(m.fattore, 0.5); assert.ok(Math.abs(m.kcalDopo - m.target) / m.target <= 0.08, m.dopo); });
+  assert.ok(r.testo.includes('- Gallette di riso 15 g + ricotta magra 40 g + miele 5 g + arancia 1 (180 g)'), 'la frutta intera non cambia');
+  assert.ok(r.testo.includes("- Gallette di riso 15 g + burro d'arachidi 10 g + pera 1 (150 g)"));
+  assert.strictEqual(scartiOpzioni(r.testo).filter(function (o) { return Math.abs(o.scarto) > 0.085; }).length, 0);
+  assert.strictEqual(X.equilibraOpzioniPasto(r.testo).modifiche.length, 0, 'idempotente');
+});
+
+test('F16-C scalatura: in aumento oltre 1,5 l\'opzione resta come scritta', () => {
+  const t = '## 2 · GIORNO ALLENAMENTO — 2974 kcal\n\n**Pranzo — 892 kcal**\n- 150 g petto di pollo + 200 g broccoli + 10 ml olio EVO\n';
+  assert.strictEqual(X.equilibraOpzioniPasto(t).testo, t);
+});
+
+test('F16-C razionale: "il tetto di 33 serie complessive" diventa il volume reale del piano; il tetto per seduta resta', () => {
+  const r = X.riepilogoScheda(PROFILO_C);
+  assert.strictEqual(r.capPieno, 11);
+  assert.strictEqual(r.serieSettimana, 33);
+  assert.strictEqual(X.volumeRealePiano(PIANO_C).totale, 31);
+  const dopo = X.applicaVolumeReale(PIANO_C, PROFILO_C);
+  assert.ok(!/33 serie/.test(dopo), 'il massimo settimanale non compare più');
+  assert.ok(dopo.includes('rispettando un volume di 31 serie complessive e il minimo di 4 serie'));
+  assert.strictEqual(dopo.split('## 5) RAZIONALE')[0], PIANO_C.split('## 5) RAZIONALE')[0], 'fuori dal razionale non cambia niente');
+  const perSeduta = PIANO_C.replace('il tetto di 33 serie complessive', 'il tetto di 11 serie per seduta');
+  assert.ok(X.applicaVolumeReale(perSeduta, PROFILO_C).includes('il tetto di 11 serie per seduta'));
+  assert.strictEqual(X.applicaVolumeReale(dopo, PROFILO_C), dopo, 'idempotente');
+});
+
+test('F16-C avvertenze: nei piani e nei documenti l\'unico rinvio al medico è la frase fissa con ⚠', () => {
+  assert.ok(!X.REGOLE_COACH.includes('non scrivere che lo è e rinvia al medico o al fisioterapista'), 'la vecchia regola faceva scrivere rinvii a parole');
+  assert.match(X.REGOLE_COACH, /l'unico rinvio al medico è l'avviso qui sotto/);
+  assert.match(X.REGOLE_COACH, /In chat, se l'utente chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista/);
+  const istr = X.istruzioniDocumentoDaPiano(PIANO_C, PROFILO_C);
+  assert.ok(!/e al medico o al fisioterapista\./.test(istr));
+  assert.match(istr, /Non scrivere con parole tue inviti a consultare il medico o il fisioterapista/);
+});
+
+test('F16-C chat: l\'assessment attuale prevale su memoria e storico, che restano nel contesto', () => {
+  assert.match(X.REGOLA_PRIORITA_CHAT, /prevalgono sulla memoria sul cliente e sui messaggi precedenti/);
+  assert.match(X.REGOLA_PRIORITA_CHAT, /parti dagli esercizi e dalle varianti del piano attuale/);
+  assert.ok(html.includes('${testoProfiloPerPrompt(memoria.profilo)}\n\n${chatDiarioContext}\n\n${REGOLA_PRIORITA_CHAT}'), 'la regola è nel prompt della chat, dopo memoria e diario');
+  assert.ok(html.includes("? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]"), 'lo storico della conversazione resta tutto');
+  assert.ok(html.includes("ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}"));
 });
