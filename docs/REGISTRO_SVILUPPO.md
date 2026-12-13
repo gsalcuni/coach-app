@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 12-13 dicembre 2026
 
-**Versione:** commit `ba79f28` su branch `v2` (push fatto, deploy Netlify da verificare). Master Document Rev. 8.1 e 8.2.
+**Versione:** commit `ba79f28` e `553992d` su branch `v2` (deploy di `ba79f28` verificato in chat il 13/12). Master Document Rev. 8.1 e 8.2.
 
 ### Chiuso
 
@@ -23,13 +23,19 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 12/12 | Decisione sul lancio | Il merge in main richiedeva compatibilità con i dati vecchi | Niente merge: la v2 va online come sito nuovo, in parallelo alla v1, con bin nuovi e vuoti |
 | 13/12 | Riallineamento del backlog | Task fatti ma aperti, task superati, Master non allineato a Todoist | 35 task chiusi, 9 riscritti o aggiornati; Master Rev. 8.2 con la sezione 7 come specchio di Todoist |
 | 13/12 | Regole di processo | — | Master aggiornato a ogni commit e a fine sessione importante; questo registro aggiornato a ogni nuova versione, con attività programmata alle 23:30 nei giorni di lavoro |
+| 13/12 | Collaudo chat "Posso fare lo stacco da terra?" (controllo 19) sul deploy di `ba79f28` | La chat partiva dalle conversazioni passate | Superato: cita il Romanian deadlift con manubri del piano, non lo dice sicuro, rinvio con la frase ⚠, nessuna limitazione inventata. Note minori: apre con "In chat non posso dirti..." e il grassetto della riga ⚠ non è chiuso |
+| 13/12 | Kcal per opzione, livello 2 (tabella USDA + scalatura) | 2 opzioni su 30 fuori dall'8% in F16-C | Confermato su F16-C: 28/30 entro l'8%, le 2 rimaste rientrano con il fattore minimo 0,5 (`ba79f28`); macro per opzione nel livello 3 |
+| 13/12 | Documento assessment dopo il piano, progressione unica e coerenza esercizi | Da collaudare con F16 | Verificati in F16-B, F16-B bis e F16-C: ogni criterio del documento ha un esercizio nel piano, frase dei principianti solo per i principianti |
+| 13/12 | Collaudi della scheda flessibile 3, 4 e 5 | Test 5 (assessment vecchio) richiedeva compatibilità con i dati v1 | Test 3 = F16-B, test 4 = F16-C; test 5 chiuso senza esecuzione (lancio senza merge, bin nuovi) |
+| 13/12 | Misure vita/fianchi (lettura TOFI e WHR insieme) e soglie di plausibilità | Letture contraddittorie con vita 62 cm | BMI e vita/fianchi calcolati dall'app, valori giusti in F16-B e F16-C; soglie rimandate a MVP3 (rischio annotato nel Master) |
+| 13/12 | Restyling 4 tab, rifiniture del piano, approvazione Master Rev. 8.1 | Task rimasti aperti su Todoist | Chiusi: restyling in uso nei collaudi (nuovo restyling a fine MVP2), difetti del piano non più ricomparsi in F16, task di approvazione della Rev. 8.1 chiuso |
 | 13/12 | Collaudo finale portato a 4 sedute | Con 5 sedute il carico di un principiante è già NON SOSTENIBILE e l'effetto del diario sull'IAM non si vedrebbe | TEST_PLAN controllo 20 e task F16-D: 4 sedute, IAM atteso da IMPEGNATIVO a NON SOSTENIBILE |
 
 **Test:** 273 automatici (erano 265), tutti verdi; i tre file di F16-C sono fixture.
 
 ### Next steps
-1. Verificare il deploy di `ba79f28` e rifare in chat "Posso fare lo stacco da terra?" (deve citare il Romanian deadlift con manubri del piano).
-2. Collaudo finale F16-D: perdita di peso, principiante, 4 sedute, una limitazione, diario con almeno 7 voci a energia ≤ 2 (IAM atteso: da IMPEGNATIVO a NON SOSTENIBILE).
-3. Lavori piccoli prima del lancio: registro dei token, timestamp della memoria, testi obsoleti dell'interfaccia e pulsante della chat.
+1. Collaudo finale F16-D: perdita di peso, principiante, 4 sedute, una limitazione, diario con almeno 7 voci a energia ≤ 2 (IAM atteso: da IMPEGNATIVO a NON SOSTENIBILE).
+2. Lavori piccoli prima del lancio: registro dei token, timestamp della memoria, testi obsoleti dell'interfaccia e pulsante della chat.
+3. Chat: chiudere il grassetto della riga ⚠ e valutare l'apertura "In chat non posso dirti..." (note minori del controllo 19).
 4. Decidere se vietare temporaneamente la sezione integratori nel prompt.
 5. Lancio: sito Netlify nuovo, bin nuovi, rotazione chiavi, benchmark RAG, branch `dev` per lo sviluppo successivo.
