@@ -25,8 +25,7 @@ test('regola chat: tre casi, dosi della sezione, niente prescrizioni fuori tabel
 
 test('collaudo 20/12: niente citazioni a memoria, niente dosi da studi, creatina con perché e avvisi', () => {
   const R = ctx.R;
-  assert.match(R, /cita solo fonti presenti nella KNOWLEDGE BASE o nei RISULTATI WEB di questo messaggio/);
-  assert.match(R, /non aggiungere autori, anni o riviste che non sono scritti lì e non citare studi a memoria/);
+  assert.match(R, /Non citare mai studi a memoria/);
   assert.match(R, /Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla/);
   assert.match(R, /spiega sempre a cosa serve e perché/);
   assert.match(R, /il peso che sale di 1-2 kg nel primo mese e la creatinina/);
@@ -69,4 +68,70 @@ test('proxy: il prompt dei risultati web chiede di citare titolo e sito', () => 
   const src = fs.readFileSync(__dirname + '/../netlify/functions/claude-proxy.js', 'utf8');
   assert.match(src, /RISULTATI WEB \(solo da siti attendibili\)/);
   assert.match(src, /cita titolo e sito e di' che vengono dal web/);
+});
+
+const ctx2 = {}; vm.createContext(ctx2);
+vm.runInContext(m[1] + ';this.riga=rigaFontiChat;', ctx2);
+
+vm.runInContext('this.cl=classificaFonte;', ctx2);
+test('riga fonti: gruppi, nomi leggibili, regole interne nascoste, titoli web neutralizzati', () => {
+  const r = ctx2.riga({ knowledge: ['CoachApp regole interne v1.txt', 'Khatri2021_Article_TheEffectsOfCollagenPeptideSup.pdf', 'doc_1300961180824 (1).pdf', 'You Can Heal Your Life - Louise Hay.pdf', 'Nuovo file sconosciuto_2027.pdf', 'Khatri2021_Article_TheEffectsOfCollagenPeptideSup.pdf'],
+    web: [{ titolo: 'Ashwagandha <script>x</script> **review**', sito: 'pubmed.ncbi.nlm.nih.gov', url: 'https://pubmed.ncbi.nlm.nih.gov/1/' }] });
+  assert.strictEqual(r, "\n---\n**Fonti consultate dall'app**\n- Studi e linee guida: Revisione sistematica sul collagene (Khatri 2021)\n- Manuali tecnici: Manuale operativo di body building (Bruscia)\n- Libri di coaching: You Can Heal Your Life (Louise Hay)\n- Altre fonti: Nuovo file sconosciuto 2027\n- Web: Ashwagandha &lt;script&gt;x&lt;/script&gt; review (pubmed.ncbi.nlm.nih.gov)");
+  assert.strictEqual(ctx2.riga({ knowledge: ['CoachApp regole interne v1.txt'] }), '');
+  assert.strictEqual(ctx2.riga(null), '');
+  assert.strictEqual(ctx2.riga({ knowledge: [], web: [] }), '');
+});
+
+test('classificazione: nomi reali dell\'indice (spazi doppi, "(1)") e decisioni del 20/12', () => {
+  const casi = [
+    ['International society of sports nutrition position stand  nutritional concerns of the female athlete.pdf', 'S', /Sims 2023/],
+    ['International society of sports nutrition position stand_nutritional concerns of the female athlete.pdf', 'S', /Sims 2023/],
+    ['Part II. Common questions and misconceptions about creatine supplementation  what does the scientific evidence really show .pdf', 'S', /parte II/],
+    ['Common questions and misconceptions about creatine supplementation_what does  the scientific evidence really show..pdf', 'S', /Antonio 2021/],
+    ['EFSA Journal - 2015 -  - Scientific Opinion on the safety of caffeine.pdf', 'S', /EFSA 2015/],
+    ['EFSA Journal - Scientific Opinion on the safety of caffeine.pdf', 'S', /sintesi/],
+    ['sport-psychology--linking-theory-to-practice-gangyan-s-cruz-j-jaenes-jc (1).pdf', 'C', /Sport Psychology/],
+    ['fnut0700082 (1).pdf', 'S', /Fruttosio/],
+    ['women-06-00047.pdf', 'S', /perimenopausa/],
+    ['The Stress Proof Brain.txt', 'C', /Stress-Proof/],
+    ['Flow by Mihaly Csikszentmihali PDF (1).pdf', 'C', /Csikszentmihalyi/],
+    ['science-and-development-of-muscle-hypertrophy-brad-schoenfeld-2933 (1).pdf', 'M', /Schoenfeld/],
+    ['highintensitytrainingthemikementzerwaymikementzer2932 (1).pdf', 'M', /Mentzer/]
+  ];
+  casi.forEach(function (c) { const r = ctx2.cl(c[0]); assert.strictEqual(r.gruppo, c[1], c[0]); assert.match(r.nome, c[2], c[0]); });
+});
+
+test('regola: caso 3 senza autori/anni, l\'elenco lo aggiunge l\'app; collegamento in chat', () => {
+  assert.match(ctx.R, /Per il caso 3 non scrivere nomi di autori, anni, riviste o titoli di studi: l'elenco delle fonti consultate lo aggiunge l'app/);
+  assert.match(ctx.R, /Non citare mai studi a memoria/);
+  assert.match(html, /if \(!extra\) fontiChat = data\.fonti_coach \|\| null;/);
+  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ rigaFontiChat\(fontiChat\)\);/);
+  assert.match(html, /chatHistory\.push\(\{ role: 'assistant', content: risposta \}\);/);
+});
+
+test('proxy: restituisce le fonti knowledge e web realmente usate', () => {
+  const c = proxy.costruisciContesto([
+    { score: 0.6, metadata: { fonte: 'A.pdf', testo: 'a1' } }, { score: 0.55, metadata: { fonte: 'A.pdf', testo: 'a2' } },
+    { score: 0.5, metadata: { fonte: 'A.pdf', testo: 'a3' } }, { score: 0.45, metadata: { fonte: 'B.pdf', testo: 'b' } },
+    { score: 0.3, metadata: { fonte: 'C.pdf', testo: 'c' } }]);
+  assert.deepStrictEqual(c.fonti, ['A.pdf', 'B.pdf']);
+  assert.match(c.testo, /\[Fonte: A\.pdf\]\na1/);
+  assert.strictEqual(proxy.costruisciContesto([{ score: 0.3, metadata: {} }]), null);
+  const f = proxy.fontiTavily([{ title: 'T', url: 'https://www.ausport.gov.au/x', content: 'c' }, { title: 'N', url: 'https://negozio.it/x', content: 'c' }]);
+  assert.deepStrictEqual(f, [{ titolo: 'T', sito: 'ausport.gov.au', url: 'https://www.ausport.gov.au/x' }]);
+  const src = fs.readFileSync(__dirname + '/../netlify/functions/claude-proxy.js', 'utf8');
+  assert.match(src, /fonti_coach: fontiCoach/);
+});
+
+test('regole interne: mai mostrate all\'utente né nominate dal modello', () => {
+  const c = proxy.costruisciContesto([
+    { score: 0.6, metadata: { fonte: 'CoachApp regole interne v1.txt', testo: 'Creatina - dose: 3 g (Kreider 2017, p. 12)' } },
+    { score: 0.5, metadata: { fonte: 'Kreider.pdf', testo: 'k' } }]);
+  assert.deepStrictEqual(c.fonti, ['Kreider.pdf']);
+  assert.doesNotMatch(c.testo, /regole interne/i);
+  assert.match(c.testo, /\[Fonte: sintesi delle fonti scientifiche \(non nominarla: cita le fonti indicate tra parentesi nel testo\)\]\nCreatina - dose/);
+  assert.strictEqual(proxy.costruisciContesto([{ score: 0.6, metadata: { fonte: 'CoachApp regole interne v1.txt', testo: 'x' } }]).fonti.length, 0);
+  assert.match(ctx.R, /Non parlare mai di regole interne, decisioni o documenti interni dell'app/);
+  assert.doesNotMatch(ctx.c({ obiettivo: 'massa', peso: 75 }, 150), /regole interne/);
 });

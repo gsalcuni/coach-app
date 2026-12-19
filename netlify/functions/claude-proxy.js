@@ -100,10 +100,20 @@ function formattaRisultatiTavily(results) {
     .map(r => `[Fonte web: ${r.title || 'senza titolo'} — ${r.url}]\n${r.content}`)
     .join('\n\n---\n\n');
 }
+function fontiTavily(results) {
+  return (results || [])
+    .filter(r => r && r.url && dominioAmmesso(r.url) && r.content)
+    .map(r => ({ titolo: String(r.title || 'senza titolo').slice(0, 200), sito: new URL(r.url).hostname.replace(/^www\./, ''), url: r.url }));
+}
 async function cercaTavily(domanda) {
   const res = await httpsPost('https://api.tavily.com/search', corpoTavily(domanda, process.env.TAVILY_API_KEY), {});
-  return formattaRisultatiTavily(res.body && res.body.results);
+  const results = res.body && res.body.results;
+  return { testo: formattaRisultatiTavily(results), fonti: fontiTavily(results) };
 }
+
+// Documenti interni della Coach App (regole e scelte dell'app): l'utente non deve vederli né sentirli nominare
+function eFonteInterna(fonte) { return /regole interne/i.test(String(fonte || '')); }
+const FONTE_INTERNA_ETICHETTA = 'sintesi delle fonti scientifiche (non nominarla: cita le fonti indicate tra parentesi nel testo)';
 
 // Costruisce il contesto dalla knowledge base con diversità forzata
 function costruisciContesto(matches, sogliaMinima = 0.4) {
@@ -123,11 +133,14 @@ function costruisciContesto(matches, sogliaMinima = 0.4) {
     if (diversi.length >= 5) break; // max 5 chunk totali
   }
 
-  return diversi.map(m => {
-    const fonte = m.metadata?.fonte || 'knowledge base';
+  const testo = diversi.map(m => {
+    const fonte = eFonteInterna(m.metadata?.fonte) ? FONTE_INTERNA_ETICHETTA : (m.metadata?.fonte || 'knowledge base');
     const testo = m.metadata?.testo || '';
     return `[Fonte: ${fonte}]\n${testo}`;
   }).join('\n\n---\n\n');
+  // Il documento interno dell'app non va mostrato all'utente: resta nel contesto del modello ma non nell'elenco delle fonti
+  const fonti = [...new Set(diversi.map(m => m.metadata?.fonte || 'knowledge base').filter(f => !eFonteInterna(f)))];
+  return { testo, fonti };
 }
 
 exports.handler = async (event) => {
@@ -159,6 +172,8 @@ exports.handler = async (event) => {
     const useRAG = body.useRAG !== false; // default true
 
     let contextoPrepend = '';
+    // Fonti realmente passate al modello: l'app le mostra in fondo alla risposta della chat
+    const fontiCoach = { knowledge: [], web: [] };
 
     // RAG — solo se richiesto e se Pinecone è configurato
     if (useRAG && process.env.PINECONE_API_KEY && process.env.PINECONE_INDEX_HOST && process.env.OPENAI_API_KEY) {
@@ -179,10 +194,13 @@ exports.handler = async (event) => {
 
           if (contesto) {
             // Knowledge base trovata — usa come contesto
-            contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
+            contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
+            fontiCoach.knowledge = contesto.fonti;
           } else if (process.env.TAVILY_API_KEY) {
             // Fallback web search
-            const webRisultati = await cercaTavily(domanda);
+            const web = await cercaTavily(domanda);
+            const webRisultati = web.testo;
+            fontiCoach.web = web.fonti;
             if (webRisultati) {
               contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se le usi, cita titolo e sito e di' che vengono dal web, non dalla knowledge dell'app.\n\n`;
             }
@@ -226,7 +244,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 200,
       headers: corsHeaders,
-      body: JSON.stringify(claudeRes.body)
+      body: JSON.stringify(claudeRes.body && typeof claudeRes.body === 'object' ? { ...claudeRes.body, fonti_coach: fontiCoach } : claudeRes.body)
     };
 
   } catch (error) {
@@ -243,3 +261,6 @@ exports.handler = async (event) => {
 exports.DOMINI_ATTENDIBILI = DOMINI_ATTENDIBILI;
 exports.corpoTavily = corpoTavily;
 exports.formattaRisultatiTavily = formattaRisultatiTavily;
+exports.fontiTavily = fontiTavily;
+exports.costruisciContesto = costruisciContesto;
+exports.eFonteInterna = eFonteInterna;

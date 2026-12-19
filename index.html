@@ -2445,12 +2445,131 @@ const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
   + '1) Creatina, caffeina e proteine in polvere: se sono nella sezione INTEGRATORI DEL PIANO qui sopra, rispondi con le stesse dosi e condizioni, senza cambiarle, spiega sempre a cosa serve e perché (le prove e le fonti citate lì) e riporta gli avvisi della sezione (per la creatina: il peso che sale di 1-2 kg nel primo mese e la creatinina negli esami del sangue). Se uno di questi non è nella sezione per il profilo dell\'utente (per esempio la caffeina con obiettivo diverso da performance, o la creatina in perdita di peso), spiega che per il suo obiettivo non è proposto e perché; la regola d\'uso della caffeina (3 mg per kg, massimo 200 mg, 60 minuti prima, solo nei giorni di allenamento) indicala solo se l\'utente la chiede. '
   + '2) Integratori esclusi dal piano: di\' che non sono nel piano e perché. Beta-alanina: utile solo negli sforzi continui di 1-4 minuti, su forza e massa prove limitate (Trexler 2015). BCAA: le proteine complete li contengono già, prove limitate (AIS gruppo C; Kerksick 2018). HMB: effetti piccoli, ottenibili con le proteine (AIS gruppo C; IOC 2018). Glutammina e arginina: nessun beneficio su forza, massa o prestazione (Kerksick 2018; Helms 2014). Carnitina: nessun effetto sulla prestazione, sul peso al massimo una riduzione modesta (NIH). Tribulus, prormoni e booster del testosterone: vietati o ad alto rischio di contaminazione, nessun effetto su forza e ormoni (AIS gruppo D; NIH). "Brucia grassi", yohimbe, efedra, pre-allenamento e miscele: effetti nulli o piccoli, rischi per fegato, cuore e pressione, prodotti spesso contaminati (NIH). Omega-3 in capsule: la fonte migliore è il pesce grasso, per massa e forza benefici deboli (Jäger 2025). Vitamina D, ferro, calcio, zinco, multivitaminici: solo su indicazione del medico dopo un esame. '
   + '3) Qualunque altro integratore: di\' che non è nel piano. Riporta cosa dice la KNOWLEDGE BASE, se è pertinente, citando la fonte; se non lo è, usa i RISULTATI WEB se presenti, citando titolo e sito e dicendo che vengono dal web. Preferisci revisioni sistematiche, meta-analisi, position stand e linee guida; quello che viene da un singolo studio chiamalo prova preliminare. Riporta quello che trovi (prove a favore, contrastanti, assenti o rischi), senza una formula fissa. Se non trovi fonti, dillo. '
-  + 'FONTI: cita solo fonti presenti nella KNOWLEDGE BASE o nei RISULTATI WEB di questo messaggio, oppure quelle già scritte nella sezione INTEGRATORI DEL PIANO; per la knowledge usa il nome del documento come appare lì, per il web il titolo e il sito; non aggiungere autori, anni o riviste che non sono scritti lì e non citare studi a memoria. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
+  + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 non scrivere nomi di autori, anni, riviste o titoli di studi: l\'elenco delle fonti consultate lo aggiunge l\'app in fondo alla risposta; scrivi solo "secondo le fonti della knowledge" o "secondo i risultati web", in base a quello che hai ricevuto in questo messaggio. Non citare mai studi a memoria. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
   + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
 // Sezione integratori del piano dell'utente, passata alla chat: stessa funzione e stessi dati del piano nutrizionale
 function contestoIntegratoriChat(p, proteineGiorno) {
   if (!p || !p.obiettivo) return '';
-  return '\n\nINTEGRATORI DEL PIANO (scritti dall\'app con le regole interne; in chat usa queste dosi):\n' + sezioneIntegratori(p, proteineGiorno);
+  return '\n\nINTEGRATORI DEL PIANO (in chat usa queste dosi):\n' + sezioneIntegratori(p, proteineGiorno);
+}
+// Riga "Fonti consultate" scritta dall'app con le fonti che il proxy ha davvero passato al modello (collaudo 20/12/2026).
+// Classificazione approvata dall'utente il 20/12/2026: parola chiave nel nome del file → nome mostrato e gruppo.
+// S = Studi e linee guida, M = Manuali tecnici, C = Libri di coaching. File non in tabella → "Altre fonti".
+// Quando si indicizza un file nuovo con Colab, aggiungere qui la sua riga.
+const CLASSIFICAZIONE_FONTI = [
+  // Integratori
+  ['safety and efficacy of creatine', 'ISSN, creatina (Kreider 2017)', 'S'],
+  ['Part II. Common questions', 'ISSN, domande comuni sulla creatina parte II (Antonio 2025)', 'S'],
+  ['Common questions and misconceptions about creatine', 'ISSN, domande comuni sulla creatina (Antonio 2021)', 'S'],
+  ['Creatine in women', 'Creatina e salute della donna (Smith-Ryan 2025)', 'S'],
+  ['Creatine monohydrate for lean mass', 'Meta-analisi, creatina in postmenopausa (2026)', 'S'],
+  ['High-Performance Athlete', 'IOC, consensus sugli integratori (Maughan 2018)', 'S'],
+  ['Exercise and Athletic Performance - Health Professional', 'NIH, integratori per esercizio e prestazione', 'S'],
+  ['Weight Loss - Health Professional', 'NIH, integratori per il dimagrimento', 'S'],
+  ['Dietary Reference Values for protein', 'EFSA 2012, valori di riferimento per le proteine', 'S'],
+  ['2015 -  - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sicurezza della caffeina', 'S'],
+  ['EFSA Journal - Scientific Opinion on the safety of caffeine', 'EFSA, sintesi sulla caffeina', 'S'],
+  ['upper intake level for vitamin D', 'EFSA 2023, limite massimo di vitamina D', 'S'],
+  ['Vitamin-d-for-the-prevention', 'Endocrine Society 2024, linea guida sulla vitamina D', 'S'],
+  ['2017_672', 'Regolamento UE 2017/672 (creatina oltre i 55 anni)', 'S'],
+  ['Beta-Alanine', 'ISSN, beta-alanina (Trexler 2015)', 'S'],
+  ['caffeine and exercise performance', 'ISSN, caffeina (Guest 2021)', 'S'],
+  ['Omega3', 'ISSN, omega-3 (2025)', 'S'],
+  ['review update', 'ISSN, review di nutrizione sportiva (Kerksick 2018)', 'S'],
+  ['Khatri2021', 'Revisione sistematica sul collagene (Khatri 2021)', 'S'],
+  ['Impact of Collagen Peptide', 'Meta-analisi sul collagene (Bischof 2024)', 'S'],
+  ['Ministero della Salute', 'Ministero della Salute, linee guida "altri nutrienti" (2022)', 'S'],
+  ['Nutrition and Athletic Performance', 'ACSM, AND, Dietitians of Canada, nutrizione e prestazione (2016)', 'S'],
+  ['UEFA', 'UEFA, nutrizione nel calcio d\'élite (2020)', 'S'],
+  // Nutrizione, calorie, proteine
+  ['protein and exercise', 'ISSN, proteine ed esercizio (Jäger 2017)', 'S'],
+  ['Diets a', 'ISSN, diete e composizione corporea (Aragon 2017)', 'S'],
+  ['nutritional concerns of the female athlete', 'ISSN, nutrizione della donna che si allena (Sims 2023)', 'S'],
+  ['natural bodybuilding', 'Preparazione natural al bodybuilding (Helms 2014)', 'S'],
+  ['Human energy requirements', 'FAO/OMS/UNU, fabbisogno energetico umano', 'S'],
+  ['Energy needs', 'Energy needs', 'S'],
+  ['Nutrition_Periodization', 'Periodizzazione nutrizionale negli sport di resistenza amatoriali', 'S'],
+  ['fnut0700082', 'Fruttosio e maltodestrine dopo l\'esercizio e prestazione di resistenza (Frontiers in Nutrition 2020)', 'S'],
+  ['fnut-10-1146553', 'Tecniche di valutazione della composizione corporea (editoriale, Frontiers in Nutrition)', 'S'],
+  // Salute femminile
+  ['menstrual cycle', 'Meta-analisi, ciclo mestruale e forza', 'S'],
+  ['body composition in postmenopausal', 'Allenamento e composizione corporea in postmenopausa', 'S'],
+  ['cardiorespiratory fitness and markers', 'Attività fisica, capacità cardiorespiratoria e marcatori cardiovascolari', 'S'],
+  ['after menopause', 'Tessuto adiposo dopo la menopausa: dieta ed esercizio', 'S'],
+  ['Sex differences', 'Differenze tra uomini e donne nella crescita muscolare', 'S'],
+  ['women-06-00047', 'Interventi non farmacologici per salute mentale e qualità di vita in perimenopausa (Women 2026)', 'S'],
+  // Allenamento, attività fisica, obesità
+  ['Minimalist', 'Minimalist Training, allenamento a basso volume', 'S'],
+  ['World Health Organization', 'OMS 2020, linee guida su attività fisica e sedentarietà', 'S'],
+  ['Resistance training effectiveness', 'Allenamento di forza, composizione corporea e obesità nelle diverse età', 'S'],
+  ['ijerph-19-11873', 'Somatotipo e prestazione in salto e sprint nei giovani adulti (IJERPH 2022)', 'S'],
+  // Postura, screening, altro
+  ['EOR230025', 'Valutazione posturale della colonna e mal di schiena', 'S'],
+  ['PHOTO_BASED', 'Valutazione posturale da fotografie', 'S'],
+  ['parq', 'PAR-Q+, questionario prima dell\'attività fisica', 'S'],
+  ['scoff-questionnaire', 'Questionario SCOFF', 'S'],
+  ['assessment of a new screening tool', 'SCOFF, studio di validazione', 'S'],
+  ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti', 'S'],
+  ['cellulite', 'Cellulite: presentazione e trattamento', 'S'],
+  ['197380376', 'Somatotipo negli atleti di alto livello', 'S'],
+  ['Konovalchuk', 'Somatotipo negli atleti di savate', 'S'],
+  // Manuali tecnici
+  ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (OpenStax)', 'M'],
+  ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione (LibreTexts)', 'M'],
+  ['Nutrition-Science-and-Everyday', 'Nutrition Science and Everyday Application', 'M'],
+  ['essentials-of-human-nutrition', 'Essentials of Human Nutrition (Mann, Truswell)', 'M'],
+  ['science-and-development-of-muscle-hypertrophy', 'Schoenfeld, Science and Development of Muscle Hypertrophy', 'M'],
+  ['Skip-La-Cour', 'Bodybuilding Nutrition (Skip La Cour)', 'M'],
+  ['joeweider', 'Il sistema di bodybuilding di Joe Weider', 'M'],
+  ['mentzer', 'High Intensity Training (Mike Mentzer)', 'M'],
+  ['doc_1300961180824', 'Manuale operativo di body building (Bruscia)', 'M'],
+  // Libri di coaching
+  ['sport-psychology', 'Sport Psychology: Linking Theory to Practice', 'C'],
+  ['Coaching_Methodology', 'Metodologia di coaching, manuale operativo', 'C'],
+  ['Atomic Habits', 'Atomic Habits (James Clear)', 'C'],
+  ['Relentless', 'Relentless (Tim Grover), note', 'C'],
+  ['Flow', 'Flow (Mihaly Csikszentmihalyi)', 'C'],
+  ['Motivational_Interviewing', 'Colloquio motivazionale, guida breve', 'C'],
+  ['Peak', 'Peak (Anders Ericsson)', 'C'],
+  ['Stress Proof Brain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C'],
+  ['StressProofBrain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C'],
+  ['Inner Game', 'The Inner Game of Tennis (Timothy Gallwey)', 'C'],
+  ['Think-And-Grow-Rich', 'Think and Grow Rich (Napoleon Hill)', 'C'],
+  ['You Can Heal Your Life', 'You Can Heal Your Life (Louise Hay)', 'C']
+];
+const GRUPPI_FONTI = [['S', 'Studi e linee guida'], ['M', 'Manuali tecnici'], ['C', 'Libri di coaching'], ['A', 'Altre fonti']];
+function nomeFonteLeggibile(f) {
+  return String(f || '').replace(/\.(pdf|txt|md)$/i, '').replace(/\s*\(\d+\)/g, '').replace(/[_]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+// Confronto senza maiuscole e con gli spazi normalizzati (Colab può raddoppiare spazi o sostituirli con "_")
+function normFonte(t) { return String(t || '').toLowerCase().replace(/[\s_]+/g, ' ').trim(); }
+function classificaFonte(file) {
+  const n = normFonte(file);
+  for (let i = 0; i < CLASSIFICAZIONE_FONTI.length; i++) {
+    if (n.indexOf(normFonte(CLASSIFICAZIONE_FONTI[i][0])) >= 0) return { nome: CLASSIFICAZIONE_FONTI[i][1], gruppo: CLASSIFICAZIONE_FONTI[i][2] };
+  }
+  return { nome: nomeFonteLeggibile(file), gruppo: 'A' };
+}
+function escapeHtmlFonte(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\*/g, '');
+}
+function rigaFontiChat(fonti) {
+  if (!fonti) return '';
+  const perGruppo = {};
+  (fonti.knowledge || []).forEach(function (f) {
+    if (!f || /regole interne/i.test(f)) return; // il documento interno dell'app non si mostra mai
+    const c = classificaFonte(f);
+    perGruppo[c.gruppo] = perGruppo[c.gruppo] || [];
+    if (perGruppo[c.gruppo].indexOf(c.nome) < 0) perGruppo[c.gruppo].push(c.nome);
+  });
+  const w = (fonti.web || []).filter(function (x) { return x && x.sito; });
+  const L = [];
+  GRUPPI_FONTI.forEach(function (g) {
+    if (perGruppo[g[0]] && perGruppo[g[0]].length) L.push('- ' + g[1] + ': ' + perGruppo[g[0]].map(escapeHtmlFonte).join('; '));
+  });
+  if (w.length) L.push('- Web: ' + w.map(function (x) { return escapeHtmlFonte(x.titolo || 'senza titolo') + ' (' + escapeHtmlFonte(x.sito) + ')'; }).join('; '));
+  if (!L.length) return '';
+  return ['', '---', '**Fonti consultate dall\'app**'].concat(L).join('\n');
 }
 // INTEGRATORI-END
 
@@ -4740,8 +4859,10 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     });
     const data = await res.json();
     if (!data.content || !data.content[0]) throw new Error('Risposta non valida');
+    if (!extra) fontiChat = data.fonti_coach || null;
     return data.content[0].text;
   }
+  let fontiChat = null;
 
   try {
     let risposta;
@@ -4765,7 +4886,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     risposta = normalizzaAvvisiLimitazione(risposta);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
-    aggiungiMessaggio('assistant', risposta);
+    aggiungiMessaggio('assistant', risposta + rigaFontiChat(fontiChat));
     registraInMemoria(testo, risposta);
 
   } catch(e) {
