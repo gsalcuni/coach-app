@@ -13,7 +13,7 @@ const proxy = require('../netlify/functions/claude-proxy.js');
 test('regola chat: tre casi, dosi della sezione, niente prescrizioni fuori tabella, web citato', () => {
   const R = ctx.R;
   assert.match(R, /1\) Creatina, caffeina e proteine in polvere/);
-  assert.match(R, /stesse dosi e condizioni, senza cambiarle, e spiega il perché/);
+  assert.match(R, /stesse dosi e condizioni, senza cambiarle, spiega sempre a cosa serve e perché/);
   assert.match(R, /2\) Integratori esclusi dal piano/);
   ['Beta-alanina', 'BCAA', 'HMB', 'Glutammina', 'Carnitina', 'Tribulus', 'Brucia grassi', 'Omega-3', 'Vitamina D'].forEach(function (x) { assert.ok(R.includes(x), x); });
   assert.match(R, /3\) Qualunque altro integratore: di' che non è nel piano/);
@@ -21,6 +21,15 @@ test('regola chat: tre casi, dosi della sezione, niente prescrizioni fuori tabel
   assert.match(R, /singolo studio chiamalo prova preliminare/);
   assert.match(R, /non prescrivere e non aggiungere al piano integratori che non ci sono/);
   assert.match(R, /dolore o da un infortunio, rinvia al medico specialista/);
+});
+
+test('collaudo 20/12: niente citazioni a memoria, niente dosi da studi, creatina con perché e avvisi', () => {
+  const R = ctx.R;
+  assert.match(R, /cita solo fonti presenti nella KNOWLEDGE BASE o nei RISULTATI WEB di questo messaggio/);
+  assert.match(R, /non aggiungere autori, anni o riviste che non sono scritti lì e non citare studi a memoria/);
+  assert.match(R, /Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla/);
+  assert.match(R, /spiega sempre a cosa serve e perché/);
+  assert.match(R, /il peso che sale di 1-2 kg nel primo mese e la creatinina/);
 });
 
 test('contesto chat: stessa sezione del piano, con le dosi del profilo', () => {
