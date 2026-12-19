@@ -1,0 +1,207 @@
+COACH APP - REGOLE INTERNE SULLA SUPPLEMENTAZIONE - VERSIONE 1 (15 dicembre 2026)
+
+Tipo di documento: regole interne della Coach App, approvate. Non è una fonte scientifica: è una sintesi che riporta per ogni regola la fonte primaria (documento e pagina del file PDF). In caso di dubbio prevale la fonte primaria.
+
+Destinatari delle regole: adulti che si allenano per scelta, non atleti agonisti, 2-5 sedute a settimana.
+
+Principi delle regole sugli integratori:
+- Prima il cibo: un integratore entra nel piano solo se le prove lo giustificano per quel profilo e quell'obiettivo (ACSM 2016, p. 31; UEFA 2020, p. 5).
+- Prevale il limite italiano: se il Ministero della Salute fissa un limite più basso delle fonti internazionali, vale quello.
+- Nessun prodotto commerciale, nessun marchio, nessuna miscela.
+- Diversi documenti ISSN sulla creatina sono finanziati dall'industria o hanno autori legati all'industria (Kreider 2017, p. 13; Antonio 2025, p. 24; Smith-Ryan 2025, p. 12); le regole usano solo indicazioni confermate anche da fonti indipendenti (UE, EFSA, IOC, AIS, ACSM, NIH).
+
+RIEPILOGO DELLE REGOLE SUGLI INTEGRATORI
+- Creatina monoidrato: proposta. 3 g al giorno, ogni giorno, senza carico e senza pause, per gli obiettivi massa, ricomposizione e performance, e per chi ha più di 55 anni o è in postmenopausa e si allena con i pesi.
+- Caffeina: proposta solo per l'obiettivo performance. 3 mg per kg di peso, massimo 200 mg, 60 minuti prima della seduta, solo nei giorni di allenamento. Per gli altri obiettivi solo su richiesta dell'utente.
+- Proteine in polvere: proposte a tutti gli obiettivi solo se con i pasti non si raggiunge il fabbisogno proteico del piano nutrizionale, in dosi da 20-40 g.
+- Beta-alanina: esclusa dalle regole automatiche.
+- Omega-3 (EPA e DHA): non proposti come integratore; il piano suggerisce il pesce grasso.
+- Vitamina D, ferro, calcio, zinco, folati, multivitaminico: solo su indicazione del medico.
+- BCAA, HMB, glutammina, arginina, citrullina, carnitina, "brucia grassi", booster del testosterone, pre-allenamento e miscele: esclusi.
+
+Classificazioni della forza della prova usate nel documento:
+- AIS A, B, C, D: A prove forti; B prove emergenti; C nessun beneficio o nessuno studio; D vietato o ad alto rischio di contaminazione (AIS, classificazione ABCD v5).
+- ISSN I, II, III: I prove forti e apparentemente sicuro; II prove limitate o contrastanti; III prove scarse o assenti (Kerksick 2018, tabella 3, p. 21).
+- IOC: integratori con buone prove di beneficio (Maughan 2018, p. 2 e 8).
+- Indicazione UE autorizzata: effetto riconosciuto per legge dall'Unione Europea, con le sue condizioni d'uso (Regolamento UE 2017/672).
+
+
+=== CREATINA MONOIDRATO ===
+
+Creatina - regola: 3 g al giorno, tutti i giorni, senza carico e senza pause, abbinati all'allenamento con i pesi.
+Creatina - a cosa serve: più forza e massa magra durante l'allenamento, più capacità negli sforzi intensi e ripetuti; poco utile negli sport di resistenza (Kreider 2017, p. 12; NIH esercizio, sezione Creatine).
+Creatina - obiettivi: massa, ricomposizione, performance. Non per definizione o perdita_peso: nessuna fonte dichiara un effetto sul dimagrimento (Kreider 2017, p. 12).
+Creatina - dose: 3 g al giorno. Le fonti internazionali indicano 3-5 g; il limite italiano è 3 g (Ministero della Salute, Altri nutrienti, p. 2; Sims 2023, p. 2). L'app non usa i 6 g al giorno per un mese che il Ministero consente agli sportivi.
+Creatina - carico: no. Il carico (circa 20 g al giorno per 5-7 giorni) supera il limite italiano e non serve: con 3 g al giorno per 28 giorni la creatina nel muscolo sale di circa il 20%, quanto con il carico (Helms 2014, p. 10; Kreider 2017, p. 12).
+Creatina - frequenza: una volta al giorno, ogni giorno; conta la regolarità (Antonio 2025, p. 24).
+Creatina - orario: indifferente, l'orario non cambia l'effetto (Antonio 2025, p. 24).
+Creatina - pause e stop: nessuna pausa necessaria; sicurezza documentata fino a 5 anni. Se si smette, i livelli nel muscolo tornano normali in 4-6 settimane (Kreider 2017, p. 4 e 12; UEFA 2020, p. 42).
+Creatina - donne: stessa dose degli uomini (Smith-Ryan 2025, p. 11; Sims 2023, p. 23).
+Creatina - over 55 e postmenopausa: effetto riconosciuto dall'UE con 3 g al giorno più allenamento con i pesi almeno 3 volte a settimana, al 65-75% del massimale, per diverse settimane. Nessun effetto sulla densità ossea (Regolamento UE 2017/672, p. 4; meta-analisi creatina in postmenopausa 2026, p. 2 e 16). La meta-analisi (5 g o più) e Sims (0,3 g/kg) suggeriscono dosi più alte, ma vale il limite italiano di 3 g.
+Creatina - perimenopausa: nessuno studio specifico; vale la regola generale, senza promettere effetti specifici (Smith-Ryan 2025, p. 5).
+Creatina - forza della prova: AIS A; ISSN I; IOC buone prove; indicazione UE autorizzata (AIS v5; Kerksick 2018, p. 21; Maughan 2018, p. 8).
+Creatina - non usare sotto i 18 anni e in gravidanza: il Ministero impone in etichetta "solo adulti" e "non utilizzare in gravidanza" (Ministero, p. 2); in gravidanza mancano studi controllati sull'uomo (Antonio 2025, p. 24).
+Creatina - allattamento: dati non trovati nei documenti; rimandare al medico.
+Creatina - malattia renale nota: prima sentire il medico (Kreider 2017, p. 11). Nelle persone sane non risultano danni ai reni (Antonio 2021, p. 4).
+Creatina - peso sulla bilancia: 1-2 kg in più nel primo mese; è l'unico effetto collaterale costante e va spiegato a chi vuole dimagrire (Kreider 2017, p. 11; Helms 2014, p. 10).
+Creatina - esami del sangue: può alzare la creatinina senza che i reni siano danneggiati; va detto al medico (UEFA 2020, p. 42; Antonio 2021, p. 3).
+Creatina - intestino: possibili disturbi, citati come rari (ACSM 2016, p. 31).
+
+
+=== CAFFEINA ===
+
+Caffeina - regola: 3 mg per kg di peso, massimo 200 mg, circa 60 minuti prima della seduta, solo nei giorni di allenamento. Nella giornata, sommando tutte le fonti, non più di 400 mg.
+Caffeina - a cosa serve: benefici piccoli o moderati su resistenza muscolare, forza, velocità, sprint e salto; più costanti negli sforzi aerobici lunghi; vale per allenati e non allenati (Guest 2021, p. 1).
+Caffeina - obiettivi: proposta solo per l'obiettivo performance. Per massa, ricomposizione, definizione e perdita_peso non viene proposta; se l'utente la chiede, l'app spiega la regola d'uso prima della seduta. Nessuna fonte le attribuisce effetti su massa o dimagrimento (Guest 2021, p. 1; NIH dimagrimento, p. 18-19).
+Caffeina - dose: 3 mg/kg con un massimo di 200 mg per dose e al giorno da integratore; sopra i 67 kg di peso la dose resta 200 mg. Le fonti internazionali arrivano a 3-6 mg/kg; il limite italiano è 200 mg al giorno da integratore (Ministero, p. 2; Guest 2021, p. 1).
+Caffeina - sicurezza della singola dose: fino a 200 mg in una volta nessun problema, anche meno di 2 ore prima di un esercizio intenso (EFSA 2015, p. 3).
+Caffeina - tetto giornaliero: 400 mg al giorno sommando caffè, tè, cola, energy drink, cioccolato e integratore (EFSA 2015, p. 1).
+Caffeina - carico: no, si usa prima della singola seduta (Guest 2021, p. 1).
+Caffeina - quando: una dose 60 minuti prima della seduta, solo nei giorni di allenamento (Guest 2021, p. 1).
+Caffeina - pause: nessun ciclo di sospensione. I giorni senza allenamento fanno già da pausa. Le fonti non sono d'accordo: per Helms l'uso regolare può ridurre l'effetto (Helms 2014, p. 13); per l'ISSN non c'è una differenza costante tra chi la usa abitualmente e chi no (Guest 2021, p. 12).
+Caffeina - allenamento serale e sonno: nessun orario limite, perché nessun documento lo indica; l'app dà solo un avviso. Già 100 mg vicino all'ora di dormire possono allungare il tempo per addormentarsi e accorciare il sonno (EFSA 2015, p. 3). In media la caffeina si dimezza in circa 4 ore, con variazioni da 2 a 8 (EFSA sintesi, p. 1).
+Caffeina - donne: smaltimento più lento nella fase luteale del ciclo; con la stessa dose gli effetti durante l'allenamento con i pesi possono essere minori che negli uomini (Sims 2023, p. 22).
+Caffeina - contraccettivi ormonali: riducono lo smaltimento a circa il 72%, l'effetto dura di più (EFSA 2015, p. 32).
+Caffeina - forza della prova: AIS A; ISSN I; IOC buone prove (AIS v5; Kerksick 2018, p. 21; Maughan 2018, p. 8).
+Caffeina - non usare in gravidanza e allattamento: il Ministero impone in etichetta "non raccomandato" (Ministero, p. 2). L'EFSA considera accettabili fino a 200 mg al giorno da tutte le fonti (EFSA 2015, p. 3 e 5); vale il limite italiano: niente integratore.
+Caffeina - malattie del cuore o pressione alta: rimandare al medico. Nei metabolizzatori lenti, con l'aumento del caffè crescono il rischio di infarto e quello di ipertensione (Guest 2021, p. 9).
+Caffeina - cimetidina o altri farmaci che ne rallentano lo smaltimento: rimandare al medico (NIH esercizio, sezione Interactions with medications).
+Caffeina - dosi alte: ansia, tachicardia, nervosismo; oltre 9 mg/kg sono frequenti e non servono (Guest 2021, p. 1).
+Caffeina - prodotti con altri stimolanti: l'ANSES raccomanda di non combinare sinefrina e caffeina (EFSA 2015, p. 18).
+
+
+=== PROTEINE IN POLVERE ===
+
+Proteine in polvere - regola: sono un alimento, non un integratore con un effetto proprio. L'app le propone solo per colmare la differenza tra le proteine dei pasti e il fabbisogno proteico fissato dal piano nutrizionale dell'app, in dosi da 20-40 g.
+Proteine in polvere - fabbisogno: lo fissa il piano nutrizionale dell'app; questo documento non lo modifica.
+Proteine in polvere - a cosa servono: aiutano a raggiungere il fabbisogno, che con l'allenamento sostiene massa e forza e in deficit calorico protegge la massa magra (Kerksick 2018, p. 12-14; Maughan 2018, p. 9).
+Proteine in polvere - obiettivi: tutti, solo se la dieta non basta (ACSM 2016, p. 31).
+Proteine - cosa dicono le fonti sul fabbisogno: chi si allena 1,4-2,0 g/kg al giorno (Kerksick 2018, p. 12 e 14); donne 1,8-2,2 g/kg secondo le raccomandazioni chiave, parte alta in perimenopausa e postmenopausa, circa +12% in fase luteale (Sims 2023, p. 2 e 19); in deficit, per chi si allena con i pesi ed è molto magro, 2,3-3,1 g/kg di massa magra, provato su culturisti in preparazione alla gara (Kerksick 2018, p. 13; Helms 2014, p. 4 e 6).
+Proteine - sicurezza: fabbisogno della popolazione 0,83 g/kg; nessun limite massimo fissato dall'EFSA; fino al doppio (circa 1,7 g/kg) è considerato sicuro (EFSA proteine 2012, p. 1 e 31).
+Proteine in polvere - dose per assunzione: 20-40 g (0,25-0,40 g/kg); donne vicino all'allenamento 0,32-0,38 g/kg (Kerksick 2018, p. 13-14; Sims 2023, p. 2).
+Proteine in polvere - perimenopausa e postmenopausa: vicino all'allenamento circa 10 g di aminoacidi essenziali da una fonte proteica, per compensare la minore risposta del muscolo (Sims 2023, p. 2 e 19).
+Proteine in polvere - carico e pause: nessuno; seguono il piano alimentare.
+Proteine in polvere - quando: pasti proteici ogni 3-4 ore; conta il totale della giornata più dell'orario rispetto alla seduta (Kerksick 2018, p. 14; Helms 2014, p. 8).
+Proteine in polvere - qualità: servono proteine complete (latte, siero di latte, caseina, uovo); riso e pisello promettono risultati simili ma le prove sono preliminari (Kerksick 2018, p. 12).
+Proteine in polvere - forza della prova: AIS A (alimento sportivo); ISSN I (AIS v5; Kerksick 2018, p. 21).
+Proteine in polvere - malattia renale: nelle persone con insufficienza renale un apporto alto di proteine contribuisce al peggioramento; rimandare al medico (EFSA proteine 2012, p. 29).
+Proteine in polvere - contaminazione: i prodotti per il bodybuilding sono tra i più adulterati con sostanze non dichiarate (Maughan 2018, p. 11; NIH esercizio, sezione Fraudulent and adulterated products).
+Aminoacidi essenziali isolati: il Ministero impone l'avvertenza su gravidanza e uso prolungato senza parere del medico (Ministero, p. 1).
+
+
+=== BETA-ALANINA (ESCLUSA DALLE REGOLE AUTOMATICHE) ===
+
+Beta-alanina - regola: l'app non la propone. In chat la spiega solo se l'utente la chiede. Motivo: funziona negli sforzi continui da 1 a 4 minuti, rari in palestra, e su forza e composizione corporea le prove sono limitate.
+Beta-alanina - a cosa serve: prestazione negli sforzi intensi oltre i 60 secondi, soprattutto 1-4 minuti; nessun beneficio sotto i 60 secondi; miglioramento mediano del 2,85% (Trexler 2015, p. 1, 3 e 6).
+Beta-alanina - massa magra e forza: prove limitate; un solo studio riporta circa 1 kg di massa magra in più, altri non trovano benefici (Helms 2014, p. 11; Trexler 2015, p. 7).
+Beta-alanina - dosi studiate: 4-6 g al giorno in dosi da 1,6 g (al massimo 2 g), per almeno 2 settimane, effetti maggiori dopo 4; mancano dati di sicurezza oltre 1 anno; dopo lo stop i livelli tornano normali in 6-15 settimane (Trexler 2015, p. 1 e 3; Helms 2014, p. 11).
+Beta-alanina - effetti: formicolio innocuo a viso, collo e dorso delle mani sopra 800 mg per dose, passa in 60-90 minuti; può abbassare la taurina nel sangue (Trexler 2015, p. 3).
+Beta-alanina - gravidanza e allattamento: dati non trovati nei documenti; rimandare al medico.
+Beta-alanina - forza della prova: AIS A; ISSN I; IOC "forse" (AIS v5; Kerksick 2018, p. 21; Maughan 2018, p. 8).
+
+
+=== OMEGA-3 (EPA E DHA): NON PROPOSTI COME INTEGRATORE ===
+
+Omega-3 - regola: l'app non propone integratori di omega-3. Nel piano nutrizionale può suggerire il pesce grasso, che è la fonte migliore. Per gli obiettivi dell'app i benefici sono deboli.
+Omega-3 - fonte migliore: pesce grasso (salmone, sgombro, trota, sardine); per chi non mangia pesce, l'olio di alghe (Jäger 2025, p. 4-5).
+Omega-3 - a cosa servono: resistenza aerobica e funzione cardiovascolare durante l'esercizio (Jäger 2025, p. 2 e 29).
+Omega-3 - massa muscolare: probabilmente nessun beneficio sull'ipertrofia nei giovani adulti (Jäger 2025, p. 15 e 29).
+Omega-3 - forza: con i pesi può migliorare secondo dose e durata; entrano nel muscolo in almeno 4 settimane e l'effetto si stabilizza in 3-6 mesi; molti benefici sulla forza sono stati visti negli anziani (Jäger 2025, p. 11 e 15).
+Omega-3 - indolenzimento muscolare: risultati contrastanti (Jäger 2025, p. 17).
+Omega-3 - dosi studiate: da circa 0,7 a oltre 5 g al giorno di EPA+DHA (Jäger 2025, p. 3 e 7-14).
+Omega-3 - forza della prova: AIS B (olio di pesce); per l'ACSM integratore medico; per l'IOC benefici non noti nei giovani atleti sani (AIS v5; ACSM 2016, p. 31; Maughan 2018, p. 39).
+Omega-3 - effetti collaterali: eruttazioni dal sapore di pesce (Jäger 2025, p. 13). Gruppi esclusi e interazioni con farmaci: non trovati nei documenti; rimandare al medico.
+Omega-3 - conflitto di interessi: gli autori della position stand ISSN dichiarano legami con l'industria degli integratori (Jäger 2025, p. 30).
+
+
+=== INTERAZIONI ===
+
+Interazioni - regola generale: le interazioni accertate sono poche; gli altri incroci con i farmaci non sono stati studiati, quindi l'app rimanda al medico chiunque prenda farmaci in modo regolare (NIH esercizio, sezione Interactions with medications). Interazioni tra farmaci e creatina, proteine, beta-alanina o omega-3: non trovate nei documenti.
+Interazione creatina + caffeina: nell'uso a breve termine, sotto 5 mg/kg, non si annullano; insieme ogni giorno non danno benefici in più e possono dare disturbi intestinali. Possono stare insieme, con avviso del possibile fastidio (Antonio 2025, p. 24).
+Interazione creatina + carboidrati o proteine: possono aumentare l'assorbimento nel muscolo, senza vantaggio sicuro sulla prestazione; prenderla con un pasto è facoltativo (Kreider 2017, p. 12).
+Interazione caffeina + caffè, tè, cola, energy drink, cioccolato: si sommano; massimo 400 mg al giorno da tutte le fonti (EFSA 2015, p. 1).
+Interazione caffeina + contraccettivi ormonali: smaltimento ridotto a circa il 72%, l'effetto dura di più; l'app avvisa (EFSA 2015, p. 32).
+Interazione caffeina + cimetidina: smaltimento più lento, più effetti collaterali; niente caffeina, rimandare al medico (NIH esercizio, sezione Interactions with medications).
+Interazione caffeina + sinefrina (arancio amaro) o altri stimolanti: l'ANSES raccomanda di non combinarle; segnalati dolore al petto e aumento di pressione e battito. L'app non propone mai prodotti che le combinano (EFSA 2015, p. 18; NIH dimagrimento, p. 5).
+Interazione caffeina + alcol: fino a 200 mg di caffeina con alcol fino a circa 0,65 g/kg è improbabile che la caffeina nasconda l'ubriachezza (EFSA 2015, p. 3).
+Interazione beta-alanina + taurina: usano lo stesso trasportatore, la taurina nel sangue può scendere (Trexler 2015, p. 3).
+Interazione ferro + levodopa o levotiroxina: il ferro ne riduce l'assorbimento, servono orari diversi; tema solo per il medico (NIH esercizio, sezione Interactions with medications).
+Interazione ferro + contraccettivi orali: i contraccettivi proteggono dalla carenza di ferro; non integrare senza parere medico (Sims 2023, p. 23).
+Interazione vitamine C ed E ad alte dosi + chemioterapia o radioterapia: possono ridurre l'efficacia delle terapie; esclusi (NIH esercizio, sezione Interactions with medications).
+Interazione ginseng + warfarin: riduce l'effetto dell'anticoagulante; escluso (NIH esercizio, sezione Interactions with medications).
+
+
+=== INTEGRATORI DA NON PROPORRE ===
+
+Integratori esclusi - regola: l'app non propone questi integratori, nemmeno su richiesta; se l'utente li chiede, spiega il motivo. I motivi sono tre: prove scarse, rischi, oppure prove valide solo per sport diversi da quelli degli utenti dell'app.
+BCAA - escluso: AIS C; prove limitate, l'unico studio a lungo termine positivo è solo un abstract; le proteine complete li contengono già (AIS v5; Kerksick 2018, p. 21; Helms 2014, p. 12).
+HMB - escluso: AIS C; per l'IOC effetti piccoli, ottenibili con le proteine; mai studiato su chi è a dieta. L'ISSN lo mette in categoria I, ma prevalgono le fonti indipendenti (AIS v5; Maughan 2018, p. 39; Helms 2014, p. 11; Kerksick 2018, p. 21).
+Glutammina - esclusa: nessun beneficio su prestazione, forza o massa (Kerksick 2018, p. 21; Helms 2014, p. 13).
+Arginina - esclusa: non aumenta il flusso di sangue né la sintesi proteica; effetti sulla prestazione scarsi (Helms 2014, p. 12; Kerksick 2018, p. 21).
+Citrullina malato - esclusa: risultati contrastanti, sicurezza a lungo termine non nota (Helms 2014, p. 12-13; NIH esercizio, p. 7).
+Carnitina - esclusa: AIS B; nessun effetto sulla prestazione; sul peso al massimo una riduzione modesta; può aumentare il TMAO, legato al rischio cardiovascolare (AIS v5; Kerksick 2018, p. 21; NIH dimagrimento, p. 6-7).
+Tribulus, prormoni, booster del testosterone - esclusi: AIS D, vietati o ad alto rischio di contaminazione; il tribulus non ha effetto su forza, massa magra e ormoni (AIS v5; NIH esercizio, p. 12).
+Acido D-aspartico, ecdisteroni, boro, ZMA, fieno greco, ribosio - esclusi: prove scarse o assenti (Kerksick 2018, p. 21).
+Bicarbonato di sodio - escluso: AIS A, ma utile solo in eventi intensi di 1-7 minuti; disturbi intestinali che possono peggiorare la prestazione (AIS v5; ACSM 2016, p. 32).
+Nitrati (succo di barbabietola) - esclusi: AIS A, ma per la resistenza aerobica; fastidio intestinale (AIS v5; ACSM 2016, p. 32).
+Glicerolo - escluso: AIS A, ma serve per l'idratazione in gara; non pertinente (AIS v5).
+Ginseng - escluso: nessun beneficio sulla prestazione; interazione con il warfarin (NIH esercizio, p. 9).
+Vitamine C ed E ad alte dosi - escluse: interazione con chemioterapia e radioterapia (NIH esercizio, sezione Interactions with medications).
+Pre-allenamento e miscele - esclusi: dosi spesso non dichiarate, altri stimolanti, rischio di contaminazione (ACSM 2016, p. 31; Maughan 2018, p. 11).
+Yohimbe ed efedra - esclusi: effetti gravi, fino a infarto e morte; per lo yohimbe non esiste una dose sicura (NIH dimagrimento, p. 46).
+
+
+=== INTEGRATORI PER DIMAGRIRE E "BRUCIA GRASSI" ===
+
+Integratori dimagranti - regola: l'app non propone nessun integratore per dimagrire, né "brucia grassi". Quando l'utente ne chiede uno, spiega perché e indica cosa funziona: deficit moderato, proteine sufficienti, allenamento con i pesi. La base per perdere peso a lungo termine sono i cambiamenti di dieta e attività fisica (NIH dimagrimento, p. 2).
+Integratori dimagranti - diffusione: negli Stati Uniti il 21% delle donne ha usato almeno una volta un integratore dimagrante, contro il 10% degli uomini (NIH dimagrimento, p. 2).
+Caffeina come dimagrante (anche da guaranà, cola, maté): possibile effetto modesto, solo in studi brevi con prodotti combinati; con l'uso abituale l'effetto si riduce; nervosismo e tachicardia, rischi sopra 400-500 mg al giorno (NIH dimagrimento, p. 5 e 18-19).
+Estratto di tè verde come dimagrante: possibile effetto modesto; danni al fegato, aumento della pressione (NIH dimagrimento, p. 10).
+Arancio amaro (sinefrina) come dimagrante: effetti sul peso non dimostrati, studi di scarsa qualità; dolore al petto, ansia, aumento di pressione e battito, soprattutto con altri stimolanti (NIH dimagrimento, p. 5; EFSA 2015, p. 18).
+Garcinia come dimagrante: effetto scarso o nullo; danni al fegato, mania (NIH dimagrimento, p. 9).
+Glucomannano come dimagrante: effetto scarso o nullo; ostruzione dell'esofago con le compresse (NIH dimagrimento, p. 9).
+Carnitina come dimagrante: possibile riduzione modesta; aumento del TMAO, legato al rischio cardiovascolare (NIH dimagrimento, p. 6-7).
+CLA, cromo, chitosano come dimagranti: effetto minimo; disturbi intestinali; casi di epatite con il CLA (NIH dimagrimento, p. 7-8 e 28).
+Chetoni di lampone come dimagranti: ricerche insufficienti, poco studiati (NIH dimagrimento, p. 12).
+Yohimbe ed efedra come dimagranti: efedra con effetto modesto a breve termine; effetti gravi, fino a infarto e morte; per lo yohimbe non esiste una dose sicura; efedra vietata negli Stati Uniti (NIH dimagrimento, p. 46).
+Integratori dimagranti - contaminazione: sono spesso adulterati con farmaci non dichiarati, per esempio la sibutramina, ritirata dal mercato; tra il 2004 e il 2012 erano dimagranti il 27% degli integratori ritirati dall'FDA per rischio grave (NIH dimagrimento, p. 48).
+Integratori dimagranti - venduti legalmente non significa efficaci: in Italia molti ingredienti sono ammessi con limiti: carnitina 1000 mg, chitosano 3 g, glucomannano 4 g, EGCG del tè verde 300 mg con avvertenza per la gravidanza (Ministero, p. 2-3). L'app lo spiega se l'utente obietta "ma si vende in farmacia".
+Alternativa ai dimagranti - deficit moderato: perdere circa lo 0,5-1% del peso a settimana per proteggere la massa magra; deficit più aggressivi fanno perdere più muscolo (Helms 2014, p. 2).
+Alternativa ai dimagranti - proteine sufficienti: in deficit, più di 2,0 g/kg con i pesi aiutano a mantenere massa magra e metabolismo a riposo; le proteine in polvere solo se la dieta non basta (Sims 2023, p. 17 e 19; Kerksick 2018, p. 13).
+Alternativa ai dimagranti - allenamento con i pesi: non solo cardio; nelle donne il deficit creato con il solo esercizio fa perdere grasso meno che negli uomini (Sims 2023, p. 9).
+Alternativa ai dimagranti - caffeina: solo come aiuto alla seduta, con le regole della sua sezione; mai come dimagrante (Guest 2021, p. 1).
+Alternativa ai dimagranti - creatina: non fa dimagrire; a chi la prende già, l'app avvisa che nel primo mese il peso sale di 1-2 kg, così non pensa che la dieta abbia smesso di funzionare (Kreider 2017, p. 11).
+Integratori dimagranti - gravidanza e allattamento: nessun deficit e nessun integratore; rimandare al medico.
+Integratori dimagranti - farmaci, cuore, pressione alta: rimandare al medico prima di qualunque prodotto con stimolanti (NIH dimagrimento, p. 46; Guest 2021, p. 9).
+Integratori dimagranti - testo di risposta dell'app: "Non ti consiglio integratori per dimagrire: per quasi tutti gli ingredienti gli studi mostrano effetti nulli o molto piccoli, e alcuni possono danneggiare fegato, cuore o pressione. Inoltre i prodotti dimagranti sono tra quelli contaminati più spesso da farmaci non dichiarati. Funziona meglio un deficit moderato, proteine sufficienti a ogni pasto e l'allenamento con i pesi: così perdi grasso senza perdere muscolo. Il tuo piano è già costruito così. Se prendi farmaci, hai problemi di cuore o pressione, sei in gravidanza o allatti, parlane con il medico prima di provare qualunque prodotto."
+
+
+=== SOLO SU INDICAZIONE DEL MEDICO ===
+
+Integratori medici - regola: l'app può nominare questi integratori ma non indica dosi e rimanda al medico. Servono in caso di carenza, che si accerta con un esame o una visita. L'AIS li classifica come integratori medici del gruppo A (AIS v5).
+Vitamina D - regola: l'app non la propone a nessuna età e non indica dosi. Dai 75 anni e in gravidanza mostra solo "chiedi al medico se ti serve la vitamina D".
+Vitamina D - cosa dicono le fonti: tra 19 e 74 anni sconsigliato superare l'apporto raccomandato (600 UI al giorno fino a 70 anni, 800 oltre) e sconsigliato il dosaggio di routine; dai 75 anni e in gravidanza la linea guida la suggerisce anche senza esame; limite massimo UE 100 microgrammi (4000 UI) al giorno (Endocrine Society 2024, p. 3, 5 e 6; EFSA vitamina D 2023, p. 1).
+Ferro - regola: per donne, vegetariani e chi dona spesso il sangue l'app mostra solo "chiedi al medico di controllare il ferro".
+Ferro - cosa dicono le fonti: nelle donne che si allenano la carenza è 5-7 volte più frequente che negli uomini; senza carenza il ferro in eccesso può portare a emocromatosi e danno al fegato; chi usa contraccettivi orali non deve integrarlo senza parere medico; riduce l'assorbimento di levodopa e levotiroxina; non va preso subito dopo un allenamento intenso (Sims 2023, p. 23; Maughan 2018, p. 9; ACSM 2016, p. 21; NIH esercizio, sezione Interactions with medications).
+Calcio, zinco, folati - regola: mai proposti in automatico; integratori medici per prevenire o curare una carenza sotto controllo (AIS v5; ACSM 2016, p. 31).
+Multivitaminico - regola: mai proposto in automatico; integratore medico. Nei culturisti a dieta un multivitaminico a basso dosaggio potrebbe servire, ma servono conferme (ACSM 2016, p. 31; Helms 2014, p. 13).
+Dieta vegetariana: chi la segue può assumere meno calcio, iodio, ferro, zinco, vitamina B12, omega-3 e creatina; l'app rimanda al medico (UEFA 2020, p. 35).
+
+
+=== CONTROLLI DI SICUREZZA COLLEGATI ===
+
+Energia sufficiente (donne): sotto circa 30 kcal per kg di massa magra al giorno gli ormoni si alterano già dopo 5 giorni; 45 kcal è la soglia ottimale (Sims 2023, p. 10).
+Contraccettivi orali ed energia: possono nascondere i primi segnali di energia insufficiente, come le irregolarità del ciclo; il ciclo regolare non è una prova che il deficit va bene (Sims 2023, p. 9 e 11).
+Segnali di disturbo alimentare: negli sport estetici il rischio è più alto e serve accesso a professionisti della salute mentale (Helms 2014, p. 1 e 14). Se emergono restrizione estrema, pasti saltati spesso o pensieri ossessivi sul cibo, l'app non insiste su dieta e integratori e suggerisce con garbo di parlarne con un professionista.
+
+
+=== AVVERTENZA GENERALE SUGLI INTEGRATORI ===
+
+Avvertenza generale - testo mostrato sempre in fondo alla sezione sugli integratori: "Gli integratori non sostituiscono un'alimentazione equilibrata. Se hai una malattia (in particolare dei reni, del cuore o pressione alta), prendi farmaci, sei in gravidanza o allatti, chiedi al medico prima di usare qualunque integratore o di aumentare molto le proteine. Se prendi creatina e devi fare gli esami del sangue, dillo al medico: può alzare la creatinina. Scegli prodotti con una sola sostanza e con certificazione di terze parti: alcuni integratori contengono sostanze non dichiarate."
+Avvertenza generale - fonti: prima il cibo (ACSM 2016, p. 31; UEFA 2020, p. 5); allattamento (Ministero, p. 2); cuore e pressione alta (Guest 2021, p. 9; NIH dimagrimento, p. 5); reni e proteine (EFSA proteine 2012, p. 29; Kreider 2017, p. 11); farmaci (NIH esercizio, sezione Interactions with medications); creatina ed esami del sangue (UEFA 2020, p. 42; Antonio 2021, p. 3); contaminazione e certificazione (Maughan 2018, p. 11-12; NIH esercizio, sezione Fraudulent and adulterated products).
+
+
+=== FONTI PRIMARIE ===
+
+Kreider et al. 2017, ISSN position stand: creatina. Antonio et al. 2021, ISSN domande comuni sulla creatina. Antonio et al. 2025, ISSN domande comuni sulla creatina parte II. Smith-Ryan et al. 2025, creatina e salute della donna. Meta-analisi 2026, creatina in postmenopausa (JISSN). Guest et al. 2021, ISSN position stand: caffeina. EFSA 2015, parere sulla sicurezza della caffeina, e relativa sintesi divulgativa. Trexler et al. 2015, ISSN position stand: beta-alanina. Jäger et al. 2025, ISSN position stand: omega-3. Maughan et al. 2018, consensus IOC sugli integratori. AIS, classificazione ABCD v5. Endocrine Society 2024, linea guida sulla vitamina D. EFSA 2023, limite massimo di assunzione della vitamina D. EFSA 2012, valori di riferimento per le proteine. Ministero della Salute, Altri nutrienti e altre sostanze ad effetto nutritivo o fisiologico, revisione ottobre 2022. Regolamento di esecuzione UE 2017/672 (creatina oltre i 55 anni). Kerksick et al. 2018, ISSN review di nutrizione sportiva. Thomas, Erdman, Burke 2016, posizione ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada. UEFA 2020, nutrizione nel calcio d'élite. Helms et al. 2014, preparazione natural al bodybuilding. Sims et al. 2023, ISSN position stand sulla donna che si allena. NIH ODS, integratori per esercizio e prestazione (2024). NIH ODS, integratori per il dimagrimento (2022).
+Le pagine citate sono quelle del file PDF, non quelle stampate sulla rivista.

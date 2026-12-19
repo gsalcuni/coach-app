@@ -2340,6 +2340,108 @@ function calcolaNutrizione(p) {
   return out;
 }
 // NUTRI-CALC-END
+// INTEGRATORI-START
+// Sezione Supplementazione del piano nutrizionale: la scrive l'app, non il modello (regole interne v1 del 15/12/2026,
+// docs/CoachApp_regole_integratori_v1.txt). Decisioni: creatina 3 g senza carico; caffeina solo performance, 3 mg/kg max 200 mg,
+// nessun ciclo, solo avviso sul sonno; beta-alanina esclusa; vitamina D solo dal medico; "non usare se" mostrato a tutti (opzione B).
+const AVVERTENZA_INTEGRATORI = 'Gli integratori non sostituiscono un\'alimentazione equilibrata. Se hai una malattia (in particolare dei reni, del cuore o pressione alta), prendi farmaci, sei in gravidanza o allatti, chiedi al medico prima di usare qualunque integratore o di aumentare molto le proteine. Se prendi creatina e devi fare gli esami del sangue, dillo al medico: può alzare la creatinina. Scegli prodotti con una sola sostanza e con certificazione di terze parti: alcuni integratori contengono sostanze non dichiarate.';
+function regoleIntegratori(p, proteineGiorno) {
+  p = p || {};
+  const ob = p.obiettivo || '';
+  const eta = parseFloat(p.eta) || 0;
+  const peso = parseFloat(p.peso) || 0;
+  const giorni = parseInt(p.giorni, 10) || 0;
+  const conPesi = p.attrezzatura !== 'corpo_libero';
+  const postmenopausa = p.sesso === 'F' && p.faseVita === 'menopausa';
+  const perObiettivo = ob === 'massa' || ob === 'ricomposizione' || ob === 'performance';
+  // Indicazione UE (Reg. 2017/672): over 55 con pesi almeno 3 volte a settimana; la meta-analisi 2026 estende alla postmenopausa
+  const perEta = (eta >= 55 || postmenopausa) && conPesi && giorni >= 3;
+  const caffeinaMg = (ob === 'performance' && peso > 0) ? Math.min(200, Math.floor(peso * 3 / 10) * 10) : 0;
+  return {
+    creatina: perObiettivo || perEta,
+    creatinaMotivo: perObiettivo ? 'obiettivo' : (perEta ? 'eta' : null),
+    caffeinaMg: caffeinaMg,
+    proteineGiorno: Math.round(parseFloat(proteineGiorno) || 0),
+    dimagrimento: ob === 'perdita_peso' || ob === 'definizione',
+    ferro: p.sesso === 'F',
+    vitaminaD: eta >= 75
+  };
+}
+function sezioneIntegratori(p, proteineGiorno) {
+  const r = regoleIntegratori(p, proteineGiorno);
+  const L = ['## SUPPLEMENTAZIONE', '', 'Prima viene il cibo: un integratore entra nel piano solo se le prove lo giustificano per il tuo obiettivo e il tuo profilo.', ''];
+  if (r.creatina) {
+    L.push('**Creatina monoidrato**');
+    L.push('- Dose: 3 g al giorno, tutti i giorni, a qualsiasi ora. Niente fase di carico e niente pause (Ministero della Salute 2022; Kreider 2017).');
+    L.push(r.creatinaMotivo === 'eta'
+      ? '- Perché: insieme all\'allenamento con i pesi, almeno 3 volte a settimana, rafforza l\'effetto sulla forza muscolare dopo i 55 anni (Regolamento UE 2017/672). Non ha effetti sulla densità delle ossa.'
+      : '- Perché: insieme all\'allenamento con i pesi aumenta forza e massa magra e la capacità negli sforzi intensi ripetuti (Kreider 2017; NIH).');
+    L.push('- Sulla bilancia: nel primo mese il peso può salire di 1-2 kg; non vuol dire che la dieta abbia smesso di funzionare (Kreider 2017).');
+    L.push('- Esami del sangue: può alzare la creatinina senza danni ai reni; dillo al medico (UEFA 2020).');
+    L.push('- Non usarla se: sei in gravidanza o allatti, hai una malattia renale (prima chiedi al medico).');
+    L.push('');
+  }
+  if (r.caffeinaMg) {
+    L.push('**Caffeina**');
+    L.push('- Dose: ' + r.caffeinaMg + ' mg circa 60 minuti prima della seduta, solo nei giorni di allenamento (3 mg per kg di peso, massimo 200 mg: Ministero della Salute 2022; Guest 2021).');
+    L.push('- Nella giornata non superare 400 mg sommando caffè, tè, cola, energy drink e integratore (EFSA 2015).');
+    L.push('- Sonno: già 100 mg vicino all\'ora di dormire possono rendere più difficile addormentarsi; in media la caffeina si dimezza in circa 4 ore (EFSA 2015). Se ti alleni la sera, tienine conto.');
+    L.push('- Non usarla se: sei in gravidanza o allatti, hai malattie del cuore o pressione alta, prendi farmaci che ne rallentano lo smaltimento (prima chiedi al medico). Con i contraccettivi ormonali l\'effetto dura di più.');
+    L.push('');
+  }
+  L.push('**Proteine in polvere (solo se servono)**');
+  L.push('- Sono un alimento, non un integratore con un effetto proprio. Usale solo se con i pasti non raggiungi ' + (r.proteineGiorno ? r.proteineGiorno + ' g di proteine al giorno, il fabbisogno' : 'il fabbisogno di proteine') + ' del tuo piano: 20-40 g per dose (Kerksick 2018).');
+  L.push('- Scegli proteine complete: latte, siero di latte, caseina o uovo (Kerksick 2018).');
+  L.push('- Non usarle se: hai una malattia renale, senza il parere del medico (EFSA 2012).');
+  L.push('');
+  if (r.dimagrimento) {
+    L.push('**Integratori per dimagrire**');
+    L.push('- Nessuno: per quasi tutti gli ingredienti "brucia grassi" gli effetti sono nulli o molto piccoli, alcuni possono danneggiare fegato, cuore o pressione e sono tra i prodotti più spesso contaminati da farmaci non dichiarati (NIH). Funzionano il deficit moderato, le proteine sufficienti e l\'allenamento con i pesi, su cui è costruito il tuo piano.');
+    L.push('');
+  }
+  L.push('**Non inclusi nel piano**');
+  L.push('- Beta-alanina, BCAA, HMB, glutammina, arginina, carnitina, booster del testosterone, pre-allenamento e miscele: per i tuoi obiettivi le prove sono scarse o assenti, oppure i rischi superano i benefici (AIS; Kerksick 2018).');
+  L.push('- Omega-3: la fonte migliore è il pesce grasso (salmone, sgombro, sardine); le capsule non sono nel piano (Jäger 2025).');
+  L.push('');
+  L.push('**Solo su indicazione del medico**');
+  L.push('- Vitamina D, ferro, calcio, zinco e multivitaminici servono in caso di carenza, che si accerta con un esame o una visita.');
+  if (r.vitaminaD) L.push('- Chiedi al medico se ti serve la vitamina D (Endocrine Society 2024).');
+  if (r.ferro) L.push('- Chiedi al medico di controllare il ferro: nelle donne che si allenano la carenza è più frequente (Sims 2023).');
+  L.push('');
+  L.push('⚠ ' + AVVERTENZA_INTEGRATORI);
+  return L.join('\n');
+}
+// Toglie una eventuale sezione sugli integratori scritta dal modello (dal suo titolo al titolo successivo di livello uguale o superiore)
+function rimuoviSupplementazioneModello(testo) {
+  const righe = String(testo || '').split('\n');
+  const out = [];
+  let salta = 0;
+  righe.forEach(function (r) {
+    const mh = /^(#{1,3})\s+(.*)$/.exec(r.trim());
+    if (mh) {
+      const liv = mh[1].length;
+      const n = mh[2].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      if (salta && liv <= salta) salta = 0;
+      if (!salta && /supplement|integrator|integrazion/.test(n)) { salta = liv; return; }
+    }
+    if (!salta) out.push(r);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+// Inserisce la sezione prima delle note; se le note mancano, in fondo
+function applicaSezioneIntegratori(testo, p, proteineGiorno) {
+  const base = rimuoviSupplementazioneModello(testo).replace(/\s+$/, '');
+  const sez = sezioneIntegratori(p, proteineGiorno);
+  const righe = base.split('\n');
+  const i = righe.findIndex(function (r) {
+    const mh = /^#{1,3}\s+(.*)$/.exec(r.trim());
+    return mh && /\bnot[ae]\b/.test(mh[1].toLowerCase());
+  });
+  if (i < 0) return base + '\n\n' + sez + '\n';
+  return righe.slice(0, i).join('\n').replace(/\s+$/, '') + '\n\n' + sez + '\n\n---\n\n' + righe.slice(i).join('\n');
+}
+// INTEGRATORI-END
+
 
 // INDICI-START
 // Indici corporei calcolati dall'app (mai dal modello): BMI e rapporto vita/fianchi, con controllo di plausibilità delle misure inserite.
@@ -3488,7 +3590,7 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     const [t6, t7] = await Promise.all([
       chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)SUPPLEMENTAZIONE: cosa e quando 5)NOTE pratiche. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
@@ -3529,6 +3631,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       if (eq.modifiche.length) console.info('Opzioni dei pasti riportate al target:', JSON.stringify(eq.modifiche.map(function (m) { return m.pasto + ' [' + m.modo + '] ' + m.prima + ' => ' + m.dopo + ' (' + m.kcalPrima + ' -> ' + m.kcalDopo + ' kcal, target ' + m.target + ')'; })));
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
+    testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
