@@ -6,6 +6,27 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 15-19 dicembre 2026
+
+**Versione:** commit `3b4c2cc` su branch `v2` (non ancora collaudato da app).
+
+### Chiuso
+
+| Data | Cosa | Problema | Soluzione |
+|---|---|---|---|
+| 15/12 | Regole sulla supplementazione | Nessuna regola verificabile: la sezione la scriveva il modello a parole sue | Regole estratte da 24 fonti (ISSN, EFSA, IOC, AIS, NIH, Ministero, Reg. UE 2017/672); 8 decisioni prese dall'utente; file `docs/CoachApp_regole_integratori_v1.txt` per l'indicizzazione su Colab |
+| 15/12 | Dati clinici non raccolti dall'assessment (gravidanza, reni, cuore, farmaci) | Le controindicazioni dipendono da dati che l'app non chiede | Opzione B: le righe "non usare se" e l'avvertenza ⚠ si mostrano a tutti |
+| 19/12 | Sezione Supplementazione scritta dall'app | Il modello proponeva integratori e dosi senza fonte | Il prompt vieta gli integratori; il codice toglie un'eventuale sezione del modello e inserisce prima delle note la sezione calcolata dal profilo: creatina 3 g (massa, ricomposizione, performance; 55+ o menopausa con pesi e 3+ sedute), caffeina solo performance (3 mg/kg, max 200 mg), proteine in polvere con i grammi del piano, nessun dimagrante, esclusi, solo dal medico, avvertenza. 11 test nuovi (284 in tutto) |
+
+### Next steps
+- Collaudo da app della sezione Supplementazione (un profilo performance e uno perdita peso).
+- Indicizzazione su Colab del file delle regole e delle fonti primarie; poi test di recupero su creatina, caffeina, vitamina D.
+- Regola per la chat sugli integratori, compresi quelli non in tabella (es. collagene).
+- Master Document Rev. 8.3.
+- Collaudo finale F16-D; correzioni minori della chat (eco "In chat…", grassetto ⚠).
+
+---
+
 ## Sessione del 12-13 dicembre 2026
 
 **Versione:** commit `ba79f28` e `553992d` su branch `v2` (deploy di `ba79f28` verificato in chat il 13/12). Master Document Rev. 8.1 e 8.2.
