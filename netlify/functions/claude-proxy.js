@@ -75,22 +75,34 @@ async function cercaPinecone(embedding, topK = 5) {
   return res.body.matches || [];
 }
 
-// Cerca su Tavily (fallback web)
+// Cerca su Tavily (fallback web): solo siti attendibili, con titolo e indirizzo di ogni risultato
+// Lista approvata dall'utente il 19/12/2026: studi e revisioni, enti pubblici, enti dello sport, riviste di riferimento, nutrizione italiana.
+const DOMINI_ATTENDIBILI = [
+  'pubmed.ncbi.nlm.nih.gov', 'pmc.ncbi.nlm.nih.gov', 'cochranelibrary.com',
+  'ods.od.nih.gov', 'nccih.nih.gov', 'efsa.europa.eu', 'salute.gov.it', 'iss.it', 'eur-lex.europa.eu', 'who.int',
+  'ausport.gov.au', 'ais.gov.au', 'acsm.org',
+  'jissn.biomedcentral.com', 'tandfonline.com', 'bjsm.bmj.com', 'link.springer.com',
+  'sinu.it'
+];
+function corpoTavily(domanda, chiave) {
+  return { api_key: chiave, query: domanda, search_depth: 'basic', max_results: 3, include_domains: DOMINI_ATTENDIBILI };
+}
+// Tiene solo i risultati dei domini ammessi (doppia protezione) e mette titolo e indirizzo davanti al testo
+function dominioAmmesso(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    return DOMINI_ATTENDIBILI.some(d => host === d || host.endsWith('.' + d));
+  } catch (e) { return false; }
+}
+function formattaRisultatiTavily(results) {
+  return (results || [])
+    .filter(r => r && r.url && dominioAmmesso(r.url) && r.content)
+    .map(r => `[Fonte web: ${r.title || 'senza titolo'} — ${r.url}]\n${r.content}`)
+    .join('\n\n---\n\n');
+}
 async function cercaTavily(domanda) {
-  const res = await httpsPost(
-    'https://api.tavily.com/search',
-    {
-      api_key: process.env.TAVILY_API_KEY,
-      query: domanda,
-      search_depth: 'basic',
-      max_results: 3
-    },
-    {}
-  );
-  if (res.body.results) {
-    return res.body.results.map(r => r.content).join('\n\n');
-  }
-  return '';
+  const res = await httpsPost('https://api.tavily.com/search', corpoTavily(domanda, process.env.TAVILY_API_KEY), {});
+  return formattaRisultatiTavily(res.body && res.body.results);
 }
 
 // Costruisce il contesto dalla knowledge base con diversità forzata
@@ -172,7 +184,7 @@ exports.handler = async (event) => {
             // Fallback web search
             const webRisultati = await cercaTavily(domanda);
             if (webRisultati) {
-              contextoPrepend = `RISULTATI WEB:\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo.\n\n`;
+              contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se le usi, cita titolo e sito e di' che vengono dal web, non dalla knowledge dell'app.\n\n`;
             }
           }
         }
@@ -226,3 +238,8 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// Esportati per i test
+exports.DOMINI_ATTENDIBILI = DOMINI_ATTENDIBILI;
+exports.corpoTavily = corpoTavily;
+exports.formattaRisultatiTavily = formattaRisultatiTavily;

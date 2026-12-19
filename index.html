@@ -2440,6 +2440,17 @@ function applicaSezioneIntegratori(testo, p, proteineGiorno) {
   if (i < 0) return base + '\n\n' + sez + '\n';
   return righe.slice(0, i).join('\n').replace(/\s+$/, '') + '\n\n' + sez + '\n\n---\n\n' + righe.slice(i).join('\n');
 }
+// Regola chat sugli integratori (decisa dall'utente il 19/12/2026): tre casi, stesse dosi della sezione del piano.
+const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
+  + '1) Creatina, caffeina e proteine in polvere: se sono nella sezione INTEGRATORI DEL PIANO qui sopra, rispondi con le stesse dosi e condizioni, senza cambiarle, e spiega il perché con le prove e le fonti citate lì. Se uno di questi non è nella sezione per il profilo dell\'utente (per esempio la caffeina con obiettivo diverso da performance, o la creatina in perdita di peso), spiega che per il suo obiettivo non è proposto e perché; la regola d\'uso della caffeina (3 mg per kg, massimo 200 mg, 60 minuti prima, solo nei giorni di allenamento) indicala solo se l\'utente la chiede. '
+  + '2) Integratori esclusi dal piano: di\' che non sono nel piano e perché. Beta-alanina: utile solo negli sforzi continui di 1-4 minuti, su forza e massa prove limitate (Trexler 2015). BCAA: le proteine complete li contengono già, prove limitate (AIS gruppo C; Kerksick 2018). HMB: effetti piccoli, ottenibili con le proteine (AIS gruppo C; IOC 2018). Glutammina e arginina: nessun beneficio su forza, massa o prestazione (Kerksick 2018; Helms 2014). Carnitina: nessun effetto sulla prestazione, sul peso al massimo una riduzione modesta (NIH). Tribulus, prormoni e booster del testosterone: vietati o ad alto rischio di contaminazione, nessun effetto su forza e ormoni (AIS gruppo D; NIH). "Brucia grassi", yohimbe, efedra, pre-allenamento e miscele: effetti nulli o piccoli, rischi per fegato, cuore e pressione, prodotti spesso contaminati (NIH). Omega-3 in capsule: la fonte migliore è il pesce grasso, per massa e forza benefici deboli (Jäger 2025). Vitamina D, ferro, calcio, zinco, multivitaminici: solo su indicazione del medico dopo un esame. '
+  + '3) Qualunque altro integratore: di\' che non è nel piano. Riporta cosa dice la KNOWLEDGE BASE, se è pertinente, citando la fonte; se non lo è, usa i RISULTATI WEB se presenti, citando titolo e sito e dicendo che vengono dal web. Preferisci revisioni sistematiche, meta-analisi, position stand e linee guida; quello che viene da un singolo studio chiamalo prova preliminare. Riporta quello che trovi (prove a favore, contrastanti, assenti o rischi), senza una formula fissa. Se non trovi fonti, dillo. '
+  + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
+// Sezione integratori del piano dell'utente, passata alla chat: stessa funzione e stessi dati del piano nutrizionale
+function contestoIntegratoriChat(p, proteineGiorno) {
+  if (!p || !p.obiettivo) return '';
+  return '\n\nINTEGRATORI DEL PIANO (scritti dall\'app con le regole interne; in chat usa queste dosi):\n' + sezioneIntegratori(p, proteineGiorno);
+}
 // INTEGRATORI-END
 
 
@@ -4643,7 +4654,7 @@ async function caricaContextoAssessment() {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
       livelloChat = p.livello || '';
-      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo);
+      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo) + contestoIntegratoriChat(p, (function () { try { const n = calcolaNutrizione(p); return n.ok ? n.allenamento.proteine : 0; } catch (e) { return 0; } })());
     } else {
       livelloChat = '';
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
@@ -4707,6 +4718,8 @@ ${testoProfiloPerPrompt(memoria.profilo)}
 ${chatDiarioContext}
 
 ${REGOLA_PRIORITA_CHAT}
+
+${REGOLA_INTEGRATORI_CHAT}
 
 Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## per titoli, **grassetto**, - per liste).`;
 
