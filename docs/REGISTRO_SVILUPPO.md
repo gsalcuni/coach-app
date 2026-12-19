@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 15-19 dicembre 2026
 
-**Versione:** commit `3b4c2cc` e successivi su branch `v2` (non ancora collaudati da app).
+**Versione:** commit `3b4c2cc`, `590d0ac` e `2e8198a` (deploy) su branch `v2` (non ancora collaudati da app).
 
 ### Chiuso
 
