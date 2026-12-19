@@ -6,6 +6,28 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 20 dicembre 2026
+
+**Versione:** commit `178c0b8` e successivo su branch `v2`.
+
+### Chiuso
+
+| Data | Cosa | Problema | Soluzione |
+|---|---|---|---|
+| 20/12 | Indicizzazione knowledge integratori | Le fonti sugli integratori non erano in Pinecone | Notebook Colab v2 con STEP 8 corretto (testo intero nel metadato): 23 PDF + file delle regole, +1.349 vettori (6.998 → 8.347), fonti 48 → 72. Test di recupero 7/7 |
+| 20/12 | Collaudo chat integratori (prima tornata) | Caffeina, BCAA, vitamina D e fucus corretti; collagene con dose e citazione sbagliata (Shaw 2017 attribuito al BJSM), ashwagandha con citazione sbagliata, creatina senza perché né avvisi | Regola chat: niente citazioni a memoria, niente dosi lette negli studi, creatina con perché e avvisi (`178c0b8`) |
+| 20/12 | Citazioni non verificabili in chat | Il modello poteva inventare autori e riviste; "dal web" non verificabile | Il proxy restituisce le fonti realmente passate al modello; l'app le scrive in fondo alla risposta, divise in Studi e linee guida, Manuali tecnici, Libri di coaching, Altre fonti, Web. Classificazione delle 72 fonti approvata dall'utente |
+| 20/12 | Regole interne visibili all'utente | Il file delle regole poteva comparire come fonte o essere nominato | Tolto dall'elenco delle fonti; nel contesto del modello è "sintesi delle fonti scientifiche" da non nominare; divieto nel prompt. 296 test |
+
+### Next steps
+- Collaudo chat (seconda tornata): creatina, collagene, ashwagandha, più una domanda non sugli integratori per vedere la riga delle fonti.
+- Collaudo da app della sezione Supplementazione (assessment nuovo F16-C).
+- Decidere se togliere dall'indice i due articoli sul somatotipo di atleti agonisti.
+- Reindicizzare le fonti vecchie con testo intero (task); soglia di Tavily (task).
+- Master Document Rev. 8.3.
+
+---
+
 ## Sessione del 15-19 dicembre 2026
 
 **Versione:** commit `3b4c2cc`, `590d0ac` e `2e8198a` (deploy) su branch `v2` (non ancora collaudati da app).
