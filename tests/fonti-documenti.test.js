@@ -182,3 +182,16 @@ test('prompt allineati alla regola della chat', () => {
   assert.ok(html.indexOf("controllaCitazioni(testoScheda, fontiScheda") < html.indexOf('testoScheda = applicaAvvisoPrincipiante(testoScheda'), 'prima degli inserimenti dell\'app');
   assert.ok(html.indexOf("controllaCitazioni(testoNutrizione, fontiNutrizione") < html.indexOf('testoNutrizione = applicaSezioneIntegratori('));
 });
+
+test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della knowledge)', () => {
+  const ric = f => ({ knowledge: [f] });
+  assert.strictEqual(X.controllaCitazioni('Ipertrofia simile (Refalo 2025).', ric('Sex differences in absolute and relative changes in muscle size.pdf')), 'Ipertrofia simile (Refalo 2025).');
+  assert.strictEqual(X.controllaCitazioni('VO2max (Woodward et al., 2025).', ric('Effect of physical activity on cardiorespiratory fitness and markers of cardiovascular.pdf')), 'VO2max (Woodward et al., 2025).');
+  assert.strictEqual(X.controllaCitazioni('Somatotipo (Cinarli 2022).', ric('ijerph-19-11873.pdf')), 'Somatotipo (Cinarli 2022).');
+  assert.strictEqual(X.controllaCitazioni('Somatotipo (Serna-Menor 2022).', ric('ijerph-19-11873.pdf')), 'Somatotipo.', 'autore sbagliato');
+  assert.strictEqual(X.controllaCitazioni('Metabolismo (Frankenfield 2005).', ric('Energy needs.pdf')), 'Metabolismo (Frankenfield 2005).');
+  assert.strictEqual(X.controllaCitazioni('Periodizzazione (Kumstát 2023).', ric('Nutrition_Periodization_in_Recreational_Endurance_.pdf')), 'Periodizzazione (Kumstát 2023).');
+  assert.strictEqual(X.controllaCitazioni('Periodizzazione (Kumstat 2023).', ric('Nutrition_Periodization_in_Recreational_Endurance_.pdf')), 'Periodizzazione (Kumstat 2023).', 'senza accento');
+  const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
+  assert.strictEqual(JSON.stringify(senza), '["Coaching_Methodology"]', 'solo il manuale interno resta senza chiavi');
+});
