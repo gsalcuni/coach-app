@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 20 dicembre 2026
 
-**Versione:** commit `178c0b8` e successivo su branch `v2`.
+**Versione:** commit `178c0b8`, `fd8d175`, `9cc79e3` su branch `v2`.
 
 ### Chiuso
 
@@ -17,10 +17,13 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 20/12 | Indicizzazione knowledge integratori | Le fonti sugli integratori non erano in Pinecone | Notebook Colab v2 con STEP 8 corretto (testo intero nel metadato): 23 PDF + file delle regole, +1.349 vettori (6.998 → 8.347), fonti 48 → 72. Test di recupero 7/7 |
 | 20/12 | Collaudo chat integratori (prima tornata) | Caffeina, BCAA, vitamina D e fucus corretti; collagene con dose e citazione sbagliata (Shaw 2017 attribuito al BJSM), ashwagandha con citazione sbagliata, creatina senza perché né avvisi | Regola chat: niente citazioni a memoria, niente dosi lette negli studi, creatina con perché e avvisi (`178c0b8`) |
 | 20/12 | Citazioni non verificabili in chat | Il modello poteva inventare autori e riviste; "dal web" non verificabile | Il proxy restituisce le fonti realmente passate al modello; l'app le scrive in fondo alla risposta, divise in Studi e linee guida, Manuali tecnici, Libri di coaching, Altre fonti, Web. Classificazione delle 72 fonti approvata dall'utente |
+| 20/12 | Knowledge mai usata dall'app (incidente) | In chat `fonti_coach` vuoto: su Netlify mancavano `OPENAI_API_KEY` (esisteva solo `MY_OPENAI_API_KEY`) e `PINECONE_API_KEY` (la chiave era stata scritta nel nome di una variabile). Il proxy saltava la ricerca senza errori, probabilmente da circa 3 mesi, anche per la v1 | Create le due variabili con chiavi nuove (rotazione); il proxy ora scrive nel log e in `fonti_coach.errore` le variabili mancanti e gli errori di ricerca (`9cc79e3`). Prova riuscita: ribosio e collagene con fonti reali, nessuna citazione inventata, nessuna dose sul collagene |
 | 20/12 | Regole interne visibili all'utente | Il file delle regole poteva comparire come fonte o essere nominato | Tolto dall'elenco delle fonti; nel contesto del modello è "sintesi delle fonti scientifiche" da non nominare; divieto nel prompt. 296 test |
 
 ### Next steps
-- Collaudo chat (seconda tornata): creatina, collagene, ashwagandha, più una domanda non sugli integratori per vedere la riga delle fonti.
+- Pulizia chiavi vecchie: Pinecone `coach-app`, OpenAI `colab-indexing` e vecchia, variabile Netlify `MY_OPENAI_API_KEY` (verificato: nessuna versione dell'app le legge).
+- Collaudo chat con knowledge attiva: ZMA, melatonina (ricerca web), una domanda non sugli integratori; valutare il controllo automatico delle dosi (il ribosio ha riportato le dosi studiate).
+- I collaudi precedenti al 20/12 sono stati fatti senza knowledge: F16-D e il nuovo assessment F16-C saranno i primi con la knowledge attiva.
 - Collaudo da app della sezione Supplementazione (assessment nuovo F16-C).
 - Decidere se togliere dall'indice i due articoli sul somatotipo di atleti agonisti.
 - Reindicizzare le fonti vecchie con testo intero (task); soglia di Tavily (task).
