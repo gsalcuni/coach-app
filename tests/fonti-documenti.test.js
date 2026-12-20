@@ -11,7 +11,7 @@ const log = [];
 const ctx = { console: { info: function (m) { log.push(m); }, warn() {}, log() {}, error() {} } };
 vm.createContext(ctx);
 vm.runInContext(b('SCHEDA-FLEX-START', 'SCHEDA-FLEX-END') + b('COERENZA-START', 'COERENZA-END') + b('INTEGRATORI-START', 'INTEGRATORI-END') +
-  ';this.X={applicaFontiDocumento,senzaFontiDocumento,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
+  ';this.X={applicaFontiDocumento,senzaFontiDocumento,citazioniSicure,verificaParoleDiCura,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
 const X = ctx.X;
 const ctxP = {}; vm.createContext(ctxP);
 vm.runInContext(b('PIANO-PARSE-START', 'PIANO-PARSE-END') + ';this.parse=parsePianoNutrizionale;', ctxP);
@@ -178,8 +178,10 @@ test('prompt allineati alla regola della chat', () => {
   assert.ok(!/citando la knowledge'/.test(html));
   assert.ok(!/scrivi l\\'effetto e cita la fonte\./.test(html));
   assert.match(html, /CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach/);
-  assert.ok(html.includes("try { testoScheda = controllaCitazioni(testoScheda, fontiScheda, 'piano allenamento'); }"));
-  assert.ok(html.indexOf("controllaCitazioni(testoScheda, fontiScheda") < html.indexOf('testoScheda = applicaAvvisoPrincipiante(testoScheda'), 'prima degli inserimenti dell\'app');
+  // scheda: il controllo avviene appena arriva il testo, prima della validazione (parole di cura) e degli inserimenti dell'app
+  assert.ok(html.includes("fontiScheda = r.fonti; return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); })"));
+  assert.ok(html.includes("return citazioniSicure(r.testo, unisciFonti(fontiScheda, r.fonti), 'piano allenamento (riscrittura)'); })"));
+  assert.ok(html.indexOf("citazioniSicure(r.testo, r.fonti, 'piano allenamento')") < html.indexOf('const probS = problemiScheda(testoScheda);'));
   assert.ok(html.indexOf("controllaCitazioni(testoNutrizione, fontiNutrizione") < html.indexOf('testoNutrizione = applicaSezioneIntegratori('));
 });
 
@@ -196,4 +198,37 @@ test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della kn
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2016).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura.', 'anno sbagliato');
   const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
   assert.strictEqual(JSON.stringify(senza), '["Coaching_Methodology"]', 'solo il manuale interno resta senza chiavi');
+});
+
+// ---------------- Peer review del 20/12/2026 ----------------
+test('numeri e date non sono citazioni: kcal, UI, passi, mesi, numeri di regolamento', () => {
+  ['Target (TDEE 2050 kcal).', 'Target (TDEE 2000 kcal).', 'Vitamina D (Colecalciferolo 2000 UI).', 'Camminata (Obiettivo 2000 passi).',
+    'Pasto (Riso 80 g, 2000 kcal totali).', 'Aggiornato (Dicembre 2026).', 'Data (Assessment del 20 dicembre 2026).', 'Giorno di riposo (Totale 1950 kcal).',
+    'Norma (Regolamento UE 2017/672).', 'Fabbisogno (Mantenimento: 2000 kcal; Allenamento: 2050 kcal).'].forEach(s => {
+    assert.strictEqual(X.controllaCitazioni(s, null), s, s);
+  });
+});
+
+test('elenco con virgole: ogni citazione valutata da sola', () => {
+  const ric = { knowledge: ['ISSN exercise & sports nutrition review update_research and  recommendations.pdf'] };
+  assert.strictEqual(X.controllaCitazioni('Proteine (Kerksick 2018, Barakat 2020).', ric), 'Proteine (Kerksick 2018).');
+  assert.strictEqual(X.controllaCitazioni('Proteine (Barakat 2020, Kerksick et al., 2018).', ric), 'Proteine (Kerksick et al., 2018).');
+  assert.strictEqual(X.controllaCitazioni('Proteine (Morton et al., 2018, *British Journal of Sports Medicine*).', ric), 'Proteine.');
+  assert.strictEqual(X.controllaCitazioni('Carboidrati (ACSM, AND, Dietitians of Canada 2016).', { knowledge: ['Nutrition and Athletic Performance.pdf'] }), 'Carboidrati (ACSM, AND, Dietitians of Canada 2016).');
+});
+
+test('una parola di cura rimasta senza citazione viene vista dalla validazione della scheda', () => {
+  const frase = 'Il face pull corregge la protrazione delle spalle (Barakat 2020).';
+  assert.strictEqual(X.verificaParoleDiCura(frase).length, 0, 'con la citazione a memoria passava');
+  assert.strictEqual(X.verificaParoleDiCura(X.citazioniSicure(frase, null, 'prova')).length, 1, 'tolta la citazione, la validazione la segnala');
+  assert.strictEqual(X.citazioniSicure(null, null, 'prova'), '', 'testo assente: stringa vuota, nessun errore');
+});
+
+test('nessun testo perso sui documenti reali: cambiano solo le righe con citazioni tolte o pagine', () => {
+  fs.readdirSync(__dirname + '/fixtures').forEach(f => {
+    const a = fx(f), o = X.controllaCitazioni(a, { knowledge: [] }, f);
+    const A = a.split('\n'), B = o.split('\n');
+    assert.strictEqual(A.length, B.length, f);
+    A.forEach((l, i) => { if (l !== B[i]) assert.ok(/\((?:[^()]*)(?:19|20)\d{2}[^()]*\)/.test(l) && B[i].length >= l.length * 0.5, f + ': ' + l.slice(0, 80)); });
+  });
 });

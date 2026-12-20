@@ -2771,18 +2771,49 @@ function fontiAmmesse(fonti) {
   });
   return out;
 }
+// Anni in "posizione di citazione": 1900..anno prossimo, non dentro date o numeri (20/12/2026, 2017/672, 1.950) e seguiti da fine voce, virgola o pagina.
+// Così "2000 kcal", "2050 kcal", "2000 UI", "2000 passi" non sono anni di una citazione (peer review 20/12/2026).
+function anniCitazione(voce) {
+  const out = [];
+  const max = new Date().getFullYear() + 1;
+  const re = /(^|[^\d\/.,-])((?:19|20)\d{2})[a-z]?(?=\s*(?:$|[,:*_]|pp?\.))/g;
+  let m;
+  const v = String(voce || '');
+  while ((m = re.exec(v))) { const a = Number(m[2]); if (a >= 1900 && a <= max) out.push(a); }
+  return out;
+}
+const MESI_RE = /\b(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/i;
 function citazioneAmmessa(voce, ammesse) {
   const v = ' ' + senzaAccenti(voce).replace(/[^a-z0-9&-]+/g, ' ') + ' ';
-  const anni = (voce.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number);
+  const anni = anniCitazione(voce.replace(/[()]/g, ' , '));
   return ammesse.some(function (f) {
     const chiave = f.chiavi.some(function (k) { return v.indexOf(' ' + senzaAccenti(k).replace(/[^a-z0-9&-]+/g, ' ') + ' ') >= 0; });
     return chiave && (!f.anni.length || anni.some(function (a) { return f.anni.indexOf(a) >= 0; }));
   });
 }
-// Una voce è una citazione se ha una parola con iniziale maiuscola e un anno 19xx-20xx (non lo sono "(Giorno 1)", "(2,0 g/kg)", "(20/12/2026)", "(OMS)")
+// Una voce è una citazione se ha una parola con iniziale maiuscola e un anno in posizione di citazione, e non è una data.
+// Non lo sono "(Giorno 1)", "(2,0 g/kg)", "(20/12/2026)", "(OMS)", "(TDEE 2050 kcal)", "(Dicembre 2026)".
 function eCitazione(voce) {
-  const pulita = voce.replace(/[*_]/g, '');
-  return /\b(?:19|20)\d{2}\b/.test(pulita) && /(?:^|[\s(,;])[A-ZÀ-Ý][A-Za-zÀ-ÿ'’&.-]+/.test(pulita) && !/^\s*\d{1,2}\/\d{1,2}\/\d{4}\s*$/.test(pulita);
+  const pulita = String(voce || '').replace(/[*_]/g, '');
+  if (MESI_RE.test(pulita)) return false;
+  return anniCitazione(pulita).length > 0 && /(?:^|[\s(,;\/])[A-ZÀ-Ý][A-Za-zÀ-ÿ'’&.-]+/.test(pulita);
+}
+// Voci di una parentesi: separate da ";" e anche da "," quando dopo la virgola inizia un'altra citazione ("Kerksick 2018, Barakat 2020").
+function vociCitazione(dentro) {
+  const out = [];
+  String(dentro).split(/\s*;\s*/).forEach(function (v) {
+    let cur = '';
+    v.split(/,\s+(?=[A-ZÀ-Ý][^,]*?(?:,\s*)?(?:19|20)\d{2})/).forEach(function (pezzo) {
+      if (cur && anniCitazione(cur).length) { out.push(cur); cur = pezzo; }
+      else cur = cur ? cur + ', ' + pezzo : pezzo;
+    });
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+// Controllo con protezione: se qualcosa va storto resta il testo del modello
+function citazioniSicure(testo, fonti, doc) {
+  try { return controllaCitazioni(testo, fonti, doc); } catch (e) { if (typeof console !== 'undefined') console.warn('Citazioni ' + doc + ':', e); return testo; }
 }
 function togliPagine(voce) { return voce.replace(/,?\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?/gi, ''); }
 function controllaCitazioni(testo, fonti, doc) {
@@ -2792,7 +2823,7 @@ function controllaCitazioni(testo, fonti, doc) {
   const out = String(testo || '').split('\n').map(function (line) {
     if (/^\s*#/.test(line) || line.indexOf(TITOLO_FONTI_DOCUMENTO) >= 0) return line;
     let r = line.replace(/\s*\(([^()\n]{3,200})\)/g, function (intero, dentro) {
-      const voci = dentro.split(/\s*;\s*/);
+      const voci = vociCitazione(dentro);
       if (!voci.some(eCitazione)) return intero;
       const tenute = [];
       voci.forEach(function (v) {
@@ -3967,7 +3998,7 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     // Il documento assessment si genera dopo il piano di allenamento (riceve gli esercizi scelti): qui solo scheda e piano nutrizionale.
     let fontiScheda = null, fontiNutrizione = null;
     const [t6, t7] = await Promise.all([
-      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; return r.testo; }),
+      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
 Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; return r.testo; })
     ]);
@@ -3980,13 +4011,12 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         console.warn('Scheda fuori struttura:', probS.join(' | '));
         document.getElementById('spinner-msg').textContent = 'Ricalibro la scheda sulla struttura richiesta...';
         let fontiNuovoS = null;
-        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { fontiNuovoS = r.fonti; return r.testo; });
+        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { fontiNuovoS = r.fonti; return citazioniSicure(r.testo, unisciFonti(fontiScheda, r.fonti), 'piano allenamento (riscrittura)'); });
         const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());
         const probS2 = problemiScheda(nuovoSN);
         if (!probS2.length || probS2.length < probS.length) { testoScheda = nuovoSN; fontiScheda = unisciFonti(fontiScheda, fontiNuovoS); }
       }
     } catch (e) { console.error('Controllo scheda:', e); }
-    try { testoScheda = controllaCitazioni(testoScheda, fontiScheda, 'piano allenamento'); } catch (e) { console.warn('Citazioni scheda:', e); }
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
