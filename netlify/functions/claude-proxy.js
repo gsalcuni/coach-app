@@ -111,6 +111,10 @@ async function cercaTavily(domanda) {
   return { testo: formattaRisultatiTavily(results), fonti: fontiTavily(results) };
 }
 
+function filtraFontiInterne(matches, escludi) {
+  return escludi ? (matches || []).filter(m => !eFonteInterna(m && m.metadata && m.metadata.fonte)) : (matches || []);
+}
+
 function variabiliRagMancanti(env) {
   return ['PINECONE_API_KEY', 'PINECONE_INDEX_HOST', 'OPENAI_API_KEY'].filter(k => !env[k]);
 }
@@ -199,7 +203,9 @@ exports.handler = async (event) => {
           const embedding = await creaEmbedding(domanda);
 
           // Cerca in Pinecone con topK alto per poi filtrare per diversità
-          const matches = await cercaPinecone(embedding, 10);
+          const trovati = await cercaPinecone(embedding, 10);
+          // Le chiamate di assessment e piani escludono il file delle regole interne (escludiFontiInterne); la chat lo usa
+          const matches = filtraFontiInterne(trovati, body.escludiFontiInterne === true);
           const contesto = costruisciContesto(matches, 0.4);
 
           if (contesto) {
@@ -276,3 +282,4 @@ exports.fontiTavily = fontiTavily;
 exports.costruisciContesto = costruisciContesto;
 exports.eFonteInterna = eFonteInterna;
 exports.variabiliRagMancanti = variabiliRagMancanti;
+exports.filtraFontiInterne = filtraFontiInterne;

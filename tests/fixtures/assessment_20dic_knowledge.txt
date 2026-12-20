@@ -1,0 +1,70 @@
+IL TUO COACH — ASSESSMENT COMPLETO
+Data: 2026-12-20
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+# ASSESSMENT CORPOREO — 82 kg | 185 cm | 49 a | M | Obiettivo: Performance
+
+---
+
+## 1 · SOMATOTIPO — Classificazione Heath-Carter e implicazioni
+
+Il profilo si colloca nel range **ecto-mesomorfo**: endomorfia bassa, mesomorfia moderata, ectomorfia presente (arti lunghi, struttura sottile). La massa muscolare è sviluppata ma non dominante; il lieve accumulo adiposo addominale suggerisce una componente endomorfa parziale a livello viscerale. Per l'obiettivo performance, questo somatotipo risponde bene al lavoro di forza e potenza: la leva degli arti lunghi richiede attenzione alla tecnica nei movimenti multi-articolari (vedi le sedute Pull e Full Body).
+
+---
+
+## 2 · POSTURA — Analisi tre piani e raccomandazioni
+
+**Piano sagittale:** iperlordosi lombare con anteroversione del bacino e testa in avanti — pattern tipico da accorciamento degli estensori lombari e flessori dell'anca. Il blocco di attivazione pre-seduta (Glute Bridge) lavora sui glutei, distretto chiave in questo schema. Lo stretching dello psoas (affondo basso statico, post-seduta) agisce sui flessori dell'anca.
+
+**Piano frontale:** nessuna asimmetria marcata segnalata.
+
+**Piano trasversale:** spalle protratte — i retrattori scapolari sono da privilegiare; le sedute Pull includono esercizi specifici su questo distretto (vedi Lat machine, Pulley, Face Pull).
+
+Il core (Dead Bug, Bird Dog, Pallof Press, Plank TRX nel riscaldamento) supporta la stabilità lombo-pelvica. Per qualsiasi sintomo lombare o cervicale, consultare il medico o il fisioterapista prima di proseguire.
+
+---
+
+## 3 · COMPOSIZIONE CORPOREA — BMI e obiettivi realistici
+
+**BMI: 24,0 kg/m²** — normopeso (OMS). Il rapporto vita/fianchi è **0,88**. Il piano è impostato a mantenimento calorico (vedi la proiezione al punto 6 per i numeri). L'apporto proteico di **164 g/giorno (2 g/kg)** supporta il mantenimento e lo sviluppo della massa magra durante l'allenamento con i pesi (Kerksick 2018, p. 14).
+
+---
+
+## 4 · IAM — INDICE DI ADERENZA MENTALE: SOSTENIBILE
+
+**Priorità:** Il carico è sostenibile — 3 sedute da 45 minuti rientrano nelle 3-4 raccomandate per il livello intermedio (ACSM 2009). I dati del diario giornaliero sono insufficienti (meno di 7 voci negli ultimi 30 giorni): compilarlo regolarmente permetterà una valutazione più precisa dell'aderenza nel tempo.
+
+---
+
+## 5 · PRIORITÀ — Top 5 azioni concrete
+
+1. Applicare la progressione sistematica (metodo di Weider): partire dal minimo delle ripetizioni, aggiungere una ripetizione per serie a ogni seduta se la forma è corretta, aumentare il carico del 2-10% solo al raggiungimento del massimo in tutte le serie (ACSM 2009).
+2. Garantire 164 g di proteine al giorno distribuiti ogni 3-4 ore, privilegiando fonti alimentari; integrare con proteine in polvere (20-40 g) solo se il fabbisogno non è coperto dai pasti (Kerksick 2018, p. 14).
+3. Eseguire ogni seduta il blocco core (riscaldamento) e il Glute Bridge pre-allenamento; non saltare lo stretching psoas post-seduta: sono i momenti in cui si lavora sui distretti più coinvolti nello schema posturale rilevato.
+
+4. Rispettare la struttura Push / Pull / Full Body con almeno 48 ore di recupero tra le sedute, per ottimizzare la sintesi proteica muscolare (ACSM 2009).
+5. Compilare il diario giornaliero dell'app con costanza (almeno 7 voci ogni 30 giorni) per abilitare una lettura completa dell'indice di aderenza mentale nel ciclo successivo.
+
+---
+
+## 6 · PROIEZIONE — 12 settimane con numeri
+
+Il surplus/deficit totale in 12 settimane è **0 kcal**; la variazione di peso teorica è **0 kg**. Il piano è calibrato sulla **ricomposizione corporea**: a parità di peso, l'obiettivo è ridurre la massa grassa e aumentare la massa magra simultaneamente, processo documentato in soggetti con allenamento con i pesi e apporto proteico adeguato (Barakat 2020, *Strength & Conditioning Journal*).
+
+| Parametro | Settimana 0 | Settimana 12 |
+|---|---|---|
+| Peso corporeo | 82,0 kg | ~82,0 kg |
+| Variazione massa grassa | — | tendenza alla riduzione |
+| Variazione massa magra | — | tendenza all'aumento |
+| Calorie medie | 2.691 kcal/g | 2.691 kcal/g |
+| Proteine | 164 g/g | 164 g/g |
+
+I valori di massa grassa e massa magra non sono quantificabili con precisione senza una misurazione diretta (plicometria o BIA): i dati della colonna settimana 12 indicano la direzione attesa, non una cifra garantita.
+
+---
+
+*⚠ Da valutare con un medico specialista prima di eseguire. Prima di iniziare qualsiasi programma di allenamento o modificare la dieta, consultare un professionista della salute abilitato.*
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

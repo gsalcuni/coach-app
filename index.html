@@ -1324,6 +1324,55 @@ function applicaVolumeReale(testo, p) {
 function togliRimandiInterni(testo) {
   return String(testo || '').replace(/[ \t]*\((?:vedi|cfr\.?|si veda)[^)\n]*\bvincol[io]\b[^)\n]*\)/gi, '');
 }
+// Documento assessment: niente inviti liberi a consultare medico, fisioterapista o professionisti (decisione del 20/12/2026).
+// Si tolgono le frasi con un invito e le righe con il solo avviso ⚠ non legato a un esercizio; il disclaimer fisso dell'app resta.
+// Verbo di invito seguito, nella stessa frase, da una figura sanitaria ("palla medica" e "il medico non è richiesto" non contano).
+const INVITO_CONSULTO = /\b(consult\w*|rivolg\w*|chied(?:i|ere|ete)\b|parla(?:re|ne|te)?\b|prenot\w*|richied(?:i|ere|ete)\b|sent(?:i|ire|ite)\s+(?:il|lo|la|un|uno|una)\b|fatti\s+(?:vedere|visitare)|farsi\s+(?:vedere|visitare)|valut\w+\s+(?:con|da|insieme)\b|confront\w+\s+con\b)[^.!?\n]{0,80}?\b(medic[oi]\b|dottor\w*|fisioterapist\w*|professionist\w*|specialist[aie]\b|ortopedic[oi]\b|fisiatr[aie]\b|cardiolog[oi]\b|osteopat[aie]\b|chinesiolog[oi]\b|visita\s+(?:medica|specialistica))/i;
+const AVVISO_FISSO_RE = /⚠\s*Da valutare con un medico specialista prima di eseguire\.?/gi;
+// Divide una riga in frasi senza spezzare dopo abbreviazioni (es., ecc., p., cfr.) né dentro le parentesi
+function frasiDocumento(t) {
+  const out = []; let cur = '', par = 0;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i]; cur += ch;
+    if (ch === '(') par++; else if (ch === ')') par = Math.max(0, par - 1);
+    if (!/[.!?]/.test(ch) || par > 0) continue;
+    if (/[.!?]/.test(t[i + 1] || '')) continue;
+    if (ch === '.' && /(?:^|[\s(])(?:es|ecc|p|pp|cfr|vs|al|n|art|dott|dr|prof)\.$/i.test(cur)) continue;
+    // segni di chiusura attaccati al punto (grassetto, corsivo, virgolette) restano con la frase
+    let k = i + 1;
+    while (k < t.length && /[*_"»”]/.test(t[k])) k++;
+    if (k < t.length && !/\s/.test(t[k])) continue;
+    cur += t.slice(i + 1, k); i = k - 1;
+    out.push(cur); cur = '';
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function togliRinviiMedicoDocumento(testo) {
+  const senzaAvviso = function (t) { return t.replace(AVVISO_FISSO_RE, ''); };
+  // riga rimasta con il solo avviso ⚠ (più eventuali segni di formato): nel documento non c'è un esercizio a cui legarlo
+  const soloAvviso = function (t) { return /⚠/.test(t) && !senzaAvviso(t).replace(/[*_>\s.:;,-]/g, ''); };
+  let tolte = 0;   // voci numerate tolte nell'elenco corrente: le successive si rinumerano
+  const righe = String(testo || '').split('\n').map(function (line) {
+    if (/^\s*\|/.test(line) || /^\s*#/.test(line)) { tolte = 0; return line; }
+    const num = /^(\s*)(\d+)([.)]\s+)/.exec(line);
+    if (!num && line.trim() && !/^\s*[-*•]\s/.test(line)) tolte = 0;
+    let out = line;
+    if (INVITO_CONSULTO.test(senzaAvviso(line))) {
+      const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)/.exec(line);
+      const pref = m ? m[1] : '';
+      const tenute = frasiDocumento(line.slice(pref.length)).filter(function (f) { return !INVITO_CONSULTO.test(senzaAvviso(f)); }).join('').trim();
+      out = tenute.replace(/[*_\s]/g, '') ? pref + tenute : null;
+    }
+    if (out !== null && soloAvviso(out)) out = null;
+    if (out === null) { if (num) tolte++; return null; }
+    if (num && tolte > 0) out = out.replace(/^(\s*)(\d+)/, function (_, sp, n) { return sp + (parseInt(n, 10) - tolte); });
+    // grassetto o corsivo rimasto aperto dopo aver tolto una frase
+    if (out !== line && (out.match(/\*\*/g) || []).length % 2 === 1) out = out.replace(/\*\*/g, '');
+    return out;
+  });
+  return righe.filter(function (l) { return l !== null; }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/(?:\n\s*---\s*)+\s*$/, '\n');
+}
 function verificaCoerenzaDocumentoPiano(doc, piano) {
   const d = String(doc || '').toLowerCase(), pi = String(piano || '').toLowerCase();
   const problemi = [];
@@ -1808,6 +1857,8 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
     for (let t = 0; t < o.tentativi; t++) {
       const body = { model: 'claude-sonnet-4-6', max_tokens: o.maxTokens, messages: msgs };
       if (senzaRAG) body.useRAG = false; else if (o.useRAG !== undefined) body.useRAG = o.useRAG;
+      // Assessment e piani non usano il file delle regole interne: le sue citazioni sono sugli integratori e finivano fuori contesto (20/12/2026)
+      body.escludiFontiInterne = true;
       const res = await fetchFn('/.netlify/functions/claude-proxy', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
@@ -1913,7 +1964,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
   const rifinisci = function (t) {
-    let x = normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim())));
+    let x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim()))));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
     try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
