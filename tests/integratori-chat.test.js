@@ -25,7 +25,7 @@ test('regola chat: tre casi, dosi della sezione, niente prescrizioni fuori tabel
 
 test('collaudo 20/12: niente citazioni a memoria, niente dosi da studi, creatina con perché e avvisi', () => {
   const R = ctx.R;
-  assert.match(R, /Non citare mai studi a memoria/);
+  assert.match(R, /Non citare mai studi, autori o riviste a memoria/);
   assert.match(R, /Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla/);
   assert.match(R, /spiega sempre a cosa serve e perché/);
   assert.match(R, /il peso che sale di 1-2 kg nel primo mese e la creatinina/);
@@ -102,9 +102,14 @@ test('classificazione: nomi reali dell\'indice (spazi doppi, "(1)") e decisioni 
   casi.forEach(function (c) { const r = ctx2.cl(c[0]); assert.strictEqual(r.gruppo, c[1], c[0]); assert.match(r.nome, c[2], c[0]); });
 });
 
-test('regola: caso 3 senza autori/anni, l\'elenco lo aggiunge l\'app; collegamento in chat', () => {
-  assert.match(ctx.R, /Per il caso 3 non scrivere nomi di autori, anni, riviste o titoli di studi: l'elenco delle fonti consultate lo aggiunge l'app/);
-  assert.match(ctx.R, /Non citare mai studi a memoria/);
+test('regola: caso 3 con citazioni solo delle fonti ricevute; collegamento in chat', () => {
+  // 20/12 mattina: citazioni ammesse solo per le fonti ricevute, mai nomi di file, mai a memoria
+  assert.match(ctx.R, /Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio: autore e anno solo se compaiono nel testo ricevuto/);
+  assert.match(ctx.R, /Non scrivere mai nomi di file \(per esempio "\.pdf"\)/);
+  assert.match(ctx.R, /Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi/);
+  assert.doesNotMatch(ctx.R, /non scrivere nomi di autori, anni, riviste/);
+  assert.doesNotMatch(ctx.R, /è un errore/);
+  assert.doesNotMatch(ctx.R, /se è pertinente, citando la fonte/);
   assert.match(html, /if \(!extra\) fontiChat = data\.fonti_coach \|\| null;/);
   assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ rigaFontiChat\(fontiChat\)\);/);
   assert.match(html, /chatHistory\.push\(\{ role: 'assistant', content: risposta \}\);/);
