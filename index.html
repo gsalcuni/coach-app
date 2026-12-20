@@ -1101,7 +1101,7 @@ function istruzioniScheda(p) {
   }
   righe.push(regolaCore(p));
   righe.push(ripetizioniPerObiettivo(p.obiettivo));
-  righe.push('VOLUME: nel razionale non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12.');
+  righe.push('VOLUME: nel razionale non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12. Non scrivere che il minimo per gruppo è rispettato: il conteggio per gruppo e l\'eventuale avviso li aggiunge l\'app.');
   if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe). Non usare il simbolo ⚠ per questo avviso.');
   if (r.principianteTroppiGiorni) righe.push('PRINCIPIANTE con ' + r.n + ' giorni: costruisci la scheda con meno serie per muscolo a ogni seduta. Non scrivere nel razionale l\'avviso sul numero di giorni e sulla motivazione né la domanda sull\'aderenza: li aggiunge l\'app. Il simbolo ⚠ è riservato all\'avviso sulle limitazioni fisiche.');
   righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, citando la knowledge.');
@@ -1319,6 +1319,90 @@ function applicaVolumeReale(testo, p) {
   });
   if (r.ok && r.cardio) coda = coda.replace(/(?:\bil\s+)?volume(?:\s+di serie|\s+per seduta)?\s+(?:è\s+|viene\s+)?ridott[oa]\s+a\s+\d+(?:\s+serie)?/gi, 'il tetto scende a ' + r.capCardio + ' serie');
   return t.slice(0, i) + coda;
+}
+// Volume per gruppo muscolare (task "Volume minimo", 20/12/2026): il codice conta le serie settimanali dei 6 gruppi dell'app.
+// Ogni esercizio conta solo per il gruppo principale; gli esercizi non riconosciuti non si contano. Il tetto per seduta non cambia:
+// se un gruppo è sotto il minimo, l'app lo dice e suggerisce cosa aggiungere con più tempo. L'ordine conta (leg curl prima di curl, alzate posteriori prima di petto).
+const GRUPPI_VOLUME = [
+  { nome: 'posteriori e glutei', re: /leg curl|curl femoral|femorali|stacc[oh]i?|deadlift|romanian|\brdl\b|hip thrust|glute bridge|ponte (?:per i )?glute|good morning|kickback[^|]*glute|abduzion|iperestension|hyperextension|nordic|pull-?through/i, esempio: 'leg curl o hip thrust' },
+  { nome: 'braccia', re: /\bcurl|push[- ]?down|french press|estension[ei][^|]*tricip|tricip|bicip|hammer|\bdip\b|skull ?crusher|kickback/i, esempio: 'curl o push down' },
+  { nome: 'quadricipiti', re: /squat|leg press|pressa|leg extension|affond|lunge|bulgar|step-?up|hack/i, esempio: 'leg press o affondi' },
+  { nome: 'spalle', re: /lento|military|shoulder press|overhead press|arnold|alzate|lateral raise|face pull|croci inverse|reverse fly|deltoid|upright row|tirate al mento/i, esempio: 'alzate laterali o lento con manubri' },
+  // la schiena viene prima del petto: "Rematore su panca" è un esercizio per la schiena
+  { nome: 'schiena', re: /lat machine|pulldown|lat pull|trazion|pull-?up|chin-?up|rematore|rematori|\brow\b|rowing|pulley|pullover|t-?bar|scrollate|shrug/i, esempio: 'lat machine o rematore' },
+  { nome: 'petto', re: /panca|bench|chest press|croci|\bfly\b|flyes|pectoral|peck deck|push-?up|piegament/i, esempio: 'panca o croci' }
+];
+// Esercizi che non appartengono ai 6 gruppi (polpacci, core, cardio): non si contano e non si segnalano
+const FUORI_GRUPPI = /calf|polpacc|plank|dead bug|bird dog|pallof|crunch|addominal|tapis|cyclette|ellittica|cardio|camminata|corsa/i;
+const ORDINE_GRUPPI = ['petto', 'schiena', 'spalle', 'quadricipiti', 'posteriori e glutei', 'braccia'];
+function gruppoEsercizio(nome) {
+  for (let i = 0; i < GRUPPI_VOLUME.length; i++) if (GRUPPI_VOLUME[i].re.test(String(nome || ''))) return GRUPPI_VOLUME[i].nome;
+  return null;
+}
+function volumePerGruppo(testoPiano) {
+  const serie = {}, nonRiconosciuti = [];
+  ORDINE_GRUPPI.forEach(function (g) { serie[g] = 0; });
+  righePiano(testoPiano).forEach(function (r) {
+    if (!/^GIORNO/.test(r.sezione)) return;
+    const m = String(r.sr).match(/(\d+)\s*[x×]/i);
+    if (!m) return;   // righe di cardio o senza serie x ripetizioni
+    const g = gruppoEsercizio(r.nome);
+    if (g) serie[g] += parseInt(m[1], 10); else if (!FUORI_GRUPPI.test(r.nome)) nonRiconosciuti.push(r.nome);
+  });
+  const sotto = ORDINE_GRUPPI.filter(function (g) { return serie[g] < SCHEDA_SOGLIA_SERIE; });
+  return { serie: serie, sotto: sotto, nonRiconosciuti: nonRiconosciuti };
+}
+function elencoItaliano(v) { return v.length <= 1 ? (v[0] || '') : v.slice(0, -1).join(', ') + ' e ' + v[v.length - 1]; }
+function articoloGruppo(g) { return g === 'braccia' || g === 'spalle' ? 'le ' : g === 'petto' ? 'il ' : g === 'schiena' ? 'la ' : 'i '; }
+function paragrafoVolumeGruppi(v, p) {
+  const r = riepilogoScheda(p);
+  const righe = ['**Volume per gruppo muscolare:**', 'Serie settimanali per gruppo: ' + ORDINE_GRUPPI.map(function (g) { return g + ' ' + v.serie[g]; }).join(', ') + '.'];
+  if (v.sotto.length) {
+    const tempo = r.ok ? 'Con ' + r.n + ' sedute da ' + r.durata + ' minuti ' : 'Con il tempo a disposizione ';
+    const chi = elencoItaliano(v.sotto.map(function (g) { return articoloGruppo(g) + g + ' (' + v.serie[g] + ' serie)'; }));
+    const verbo = v.sotto.length === 1 && v.sotto[0] !== 'braccia' && v.sotto[0] !== 'spalle' && v.sotto[0] !== 'posteriori e glutei' && v.sotto[0] !== 'quadricipiti' ? 'resta' : 'restano';
+    const agg = elencoItaliano(v.sotto.map(function (g) {
+      const gv = GRUPPI_VOLUME.find(function (x) { return x.nome === g; }), n = SCHEDA_SOGLIA_SERIE - v.serie[g];
+      return n + ' serie per ' + articoloGruppo(g) + g + ' (per esempio ' + gv.esempio + ')';
+    }));
+    righe.push(tempo + chi + ' ' + verbo + ' sotto il minimo di ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021). Il tetto di serie per seduta resta quello del piano: se hai più tempo, aggiungi ' + agg + '.');
+  } else {
+    righe.push('Tutti i gruppi raggiungono il minimo di ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali (Iversen 2021).');
+  }
+  return righe.join('\n');
+}
+// Nel razionale: toglie le frasi che dichiarano rispettato il minimo di serie per gruppo quando non lo è, poi aggiunge (o sostituisce) il paragrafo dell'app.
+function applicaVolumeGruppi(testo, p) {
+  let t = String(testo || '');
+  const v = volumePerGruppo(t);
+  if (!ORDINE_GRUPPI.some(function (g) { return v.serie[g] > 0; })) return t;
+  if (v.nonRiconosciuti.length && typeof console !== 'undefined') console.warn('Volume per gruppo: esercizi non riconosciuti', v.nonRiconosciuti.join('; '));
+  const i = t.search(/^#+\s*\d*\)?\s*RAZIONALE/mi);
+  if (i >= 0 && v.sotto.length) {
+    const fineTitolo = t.indexOf('\n', i);
+    // frase per frase (senza spezzare dopo "p." o dentro le parentesi): si toglie solo chi dichiara rispettato il minimo, non chi dice che manca
+    const dichiara = function (f) {
+      return /\b(?:minimo|almeno)\s+(?:di\s+)?\d+\s+serie/i.test(f) && /coerent|rispett|garant|assicur|soddisf|in linea|raggiung/i.test(f) &&
+        !/\bnon\b|\bsenza\b|sotto il minimo|inferior|insufficient|manca/i.test(f);
+    };
+    const corpo = t.slice(fineTitolo).split('\n').map(function (line) {
+      if (!line.trim() || /^\s*[|#]/.test(line)) return line;
+      const frasi = frasiDocumento(line);
+      if (!frasi.some(dichiara)) return line;
+      return frasi.filter(function (f) { return !dichiara(f); }).join('').trim();
+    }).join('\n');
+    t = t.slice(0, fineTitolo) + corpo;
+  }
+  const par = paragrafoVolumeGruppi(v, p);
+  const re = /\*\*Volume per gruppo muscolare:\*\*[\s\S]*?(?=\n\s*\n|\n(?:#|---|===)|$)/;   // il paragrafo dell'app non ha righe vuote
+  if (re.test(t)) return t.replace(re, function () { return par; });
+  // in fondo al razionale: prima di un'eventuale sezione o separatore successivo (per esempio il disclaimer dei file scaricati)
+  const j = t.search(/^#+\s*\d*\)?\s*RAZIONALE/mi);
+  if (j >= 0) {
+    const dopo = t.slice(j + 1).search(/\n(?:#|---|===)/);
+    if (dopo >= 0) { const k = j + 1 + dopo; return t.slice(0, k).replace(/\s+$/, '') + '\n\n' + par + '\n' + t.slice(k); }
+  }
+  return t.replace(/\s+$/, '') + '\n\n' + par;
 }
 // Il modello a volte rimanda a parti del prompt che nel documento non esistono (per esempio "vedi valori al punto Vincoli"): si tolgono.
 function togliRimandiInterni(testo) {
@@ -3791,6 +3875,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
+    testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
     testoScheda = allineaSeparatoriTabella(testoScheda);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.

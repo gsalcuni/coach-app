@@ -1,0 +1,86 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-20
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+**TUT:** 3-1-0 (3 sec eccentrica, 1 sec pausa, 0 concentrica).
+**Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+**RIR:** 2-3 ripetizioni in riserva.
+**Deload:** settimana 7-8, riduci volume e intensità.
+
+---
+
+## 2) CORE
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2 x 10 | Lombare a contatto con il pavimento; estendi braccio e gamba opposti lentamente |
+| 2 | Bird Dog | 2 x 10 | Neutro lombare; estendi braccio e gamba opposti senza ruotare il bacino |
+| 3 | Pallof Press | 2 x 12 | Resistenza laterale; evita la rotazione del tronco |
+| 4 | Plank TRX | 3 x 30 sec | Bacino neutro; non cedere in lordosi |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o Serie x Rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge | 2 x 12 | Attiva i glutei; spingi il bacino verso il soffitto mantenendo la lombare neutra; contrai i glutei in cima | Prima dell'allenamento |
+| 2 | Stretching psoas (affondo basso statico) | 1 x 60 sec per lato | Ginocchio posteriore a terra, bacino spinto in avanti; non iperestendere la lombare | Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push (con quadricipiti)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Panca con manubri (inclinazione 30°) | 3 x 8-12 | Spalle retratte e depresse; gomiti a 45-70° rispetto al tronco; evita protrazione delle spalle in cima |
+| 2 | Pressa orizzontale (leg press) | 3 x 10-15 | Preferita allo squat libero per ridurre il carico sulla lordosi lombare; piedi alla larghezza delle spalle, non bloccare le ginocchia |
+| 3 | Lento con manubri seduto | 2 x 10-12 | Schiena supportata dallo schienale; evita iperestensione lombare nella fase di spinta |
+| 4 | Push down ai cavi | 2 x 12-15 | Gomiti fissi ai fianchi; TUT controllato in eccentrica; busto leggermente inclinato in avanti |
+| 5 | Alzate laterali con manubri | 1 x 12-15 | Gomiti leggermente flessi; non sollevare oltre l'altezza delle spalle; evita il rimbalzo |
+
+---
+
+## GIORNO 2 — Pull (con posteriori della coscia e glutei)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat machine presa larga | 3 x 8-12 | Petto in fuori; retrai le scapole prima di tirare; evita la protrazione in fase di allungamento |
+| 2 | Pulley basso presa neutra | 3 x 10-12 | Schiena neutra; non iperestendere la lombare nella fase di tiro; gomiti vicini ai fianchi |
+| 3 | Romanian Deadlift con manubri | 2 x 10-12 | Cerniera all'anca; schiena neutra; non arrotondare la lombare; carico vicino alle gambe per tutta l'esecuzione |
+| 4 | Leg curl sdraiato | 2 x 10-15 | Bacino a contatto con il pad; evita l'iperestensione lombare nella fase eccentrica |
+| 5 | Hip Thrust con bilanciere | 1 x 12-15 | Spalle sul banco, bacino neutro in cima; contrai i glutei senza iperestendere la lombare |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet Squat | 2 x 10-15 | Manubrio al petto; busto eretto; non lasciare cedere la lombare in basso; piedi alla larghezza delle spalle |
+| 2 | Trazioni assistite (macchina) | 2 x 8-12 | Retrai le scapole prima di tirare; evita la protrazione delle spalle in allungamento |
+| 3 | Croci ai cavi in piedi (angolo basso) | 2 x 12-15 | Leggera flessione dei gomiti fissa; non protrarre le spalle in cima; busto stabile |
+| 4 | Affondi con manubri (alternati) | 2 x 10-12 per lato | Busto eretto; ginocchio anteriore non oltre la punta del piede; non iperestendere la lombare |
+| 5 | Face Pull ai cavi | 1 x 15 | Corda all'altezza del viso; gomiti alti; retrai le scapole; può aiutare a migliorare il pattern di retrazione scapolare |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Limitazioni dichiarate:** nessuna.
+**Limitazioni emerse dall'analisi posturale:**
+
+- **Iperlordosi lombare e anteroversione del bacino:** al posto dello squat libero con bilanciere è inserita la leg press (Giorno 1), che riduce il momento di forza sulla colonna lombare; il Romanian Deadlift è eseguito con manubri per favorire il controllo del bacino; il Goblet Squat (Giorno 3) favorisce il mantenimento del busto eretto. Il Glute Bridge nel riscaldamento è inserito per lavorare sull'attivazione dei glutei, che può aiutare a migliorare il controllo dell'anteroversione. Dead Bug e Bird Dog nel core sono inseriti per lavorare sulla stabilizzazione lombo-pelvica.
+- **Protrazione delle spalle e head forward:** la panca è eseguita con manubri a 30° per limitare il range estremo di protrazione; il Face Pull e le trazioni con retrazione scapolare sono inseriti per lavorare sul pattern di retrazione; lo stretching dello psoas è inserito per lavorare sulla mobilità dei flessori dell'anca in relazione all'anteroversione.
+
+---
+
+## 5) RAZIONALE
+
+La struttura Push/Pull/Full Body distribuisce il carico sui gruppi muscolari principali su tre sedute non consecutive, garantendo recupero adeguato. I quadricipiti nel Giorno 1 e i posteriori della coscia con i glutei nel Giorno 2 completano la copertura degli arti inferiori. Il Giorno 3 Full Body riprende i pattern principali con volume ridotto per seduta, coerentemente con il minimo di 4 serie settimanali per gruppo muscolare (Iversen 2021) e con l'obiettivo di performance in un intermedio con 3 sedute settimanali da 45 minuti. Il tetto di 11 serie per seduta (escluso il core) è rispettato per mantenere la durata nei 45 minuti. La leg press è preferita allo squat con bilanciere in relazione all'iperlordosi lombare emersa dall'analisi posturale. Il Face Pull e le trazioni con retrazione scapolare sono inseriti per lavorare sul pattern delle spalle protratte. Il core con Dead Bug e Bird Dog è inserito per lavorare sulla stabilizzazione lombo-pelvica, coerentemente con l'anteroversione del bacino osservata.
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.
