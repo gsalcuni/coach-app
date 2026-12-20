@@ -192,6 +192,8 @@ test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della kn
   assert.strictEqual(X.controllaCitazioni('Metabolismo (Frankenfield 2005).', ric('Energy needs.pdf')), 'Metabolismo (Frankenfield 2005).');
   assert.strictEqual(X.controllaCitazioni('Periodizzazione (Kumstát 2023).', ric('Nutrition_Periodization_in_Recreational_Endurance_.pdf')), 'Periodizzazione (Kumstát 2023).');
   assert.strictEqual(X.controllaCitazioni('Periodizzazione (Kumstat 2023).', ric('Nutrition_Periodization_in_Recreational_Endurance_.pdf')), 'Periodizzazione (Kumstat 2023).', 'senza accento');
+  assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2014).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura (Pradhan 2014).');
+  assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2016).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura.', 'anno sbagliato');
   const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
   assert.strictEqual(JSON.stringify(senza), '["Coaching_Methodology"]', 'solo il manuale interno resta senza chiavi');
 });
