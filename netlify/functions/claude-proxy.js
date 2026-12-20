@@ -111,6 +111,10 @@ async function cercaTavily(domanda) {
   return { testo: formattaRisultatiTavily(results), fonti: fontiTavily(results) };
 }
 
+function variabiliRagMancanti(env) {
+  return ['PINECONE_API_KEY', 'PINECONE_INDEX_HOST', 'OPENAI_API_KEY'].filter(k => !env[k]);
+}
+
 // Documenti interni della Coach App (regole e scelte dell'app): l'utente non deve vederli né sentirli nominare
 function eFonteInterna(fonte) { return /regole interne/i.test(String(fonte || '')); }
 const FONTE_INTERNA_ETICHETTA = 'sintesi delle fonti scientifiche (non nominarla: cita le fonti indicate tra parentesi nel testo)';
@@ -176,6 +180,12 @@ exports.handler = async (event) => {
     const fontiCoach = { knowledge: [], web: [] };
 
     // RAG — solo se richiesto e se Pinecone è configurato
+    // Se manca una variabile la ricerca non parte: lo scriviamo nel log e nella risposta, perché non resti un problema invisibile
+    const mancanti = variabiliRagMancanti(process.env);
+    if (useRAG && mancanti.length) {
+      console.error('RAG disattivato, variabili mancanti: ' + mancanti.join(', '));
+      fontiCoach.errore = 'variabili mancanti: ' + mancanti.join(', ');
+    }
     if (useRAG && process.env.PINECONE_API_KEY && process.env.PINECONE_INDEX_HOST && process.env.OPENAI_API_KEY) {
       try {
         // Estrai l'ultima domanda dell'utente
@@ -207,8 +217,9 @@ exports.handler = async (event) => {
           }
         }
       } catch(ragErr) {
-        // RAG fallito silenziosamente — continua senza contesto
+        // RAG fallito: la chat continua senza contesto, l'errore resta nel log e nella risposta
         console.error('RAG error:', ragErr.message);
+        fontiCoach.errore = String(ragErr.message || ragErr).slice(0, 200);
       }
     }
 
@@ -264,3 +275,4 @@ exports.formattaRisultatiTavily = formattaRisultatiTavily;
 exports.fontiTavily = fontiTavily;
 exports.costruisciContesto = costruisciContesto;
 exports.eFonteInterna = eFonteInterna;
+exports.variabiliRagMancanti = variabiliRagMancanti;
