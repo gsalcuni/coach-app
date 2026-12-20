@@ -179,7 +179,7 @@ test('prompt allineati alla regola della chat', () => {
   assert.ok(!/scrivi l\\'effetto e cita la fonte\./.test(html));
   assert.match(html, /CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach/);
   // scheda: il controllo avviene appena arriva il testo, prima della validazione (parole di cura) e degli inserimenti dell'app
-  assert.ok(html.includes("fontiScheda = r.fonti; return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); })"));
+  assert.ok(html.includes("fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); })"));
   assert.ok(html.includes("return citazioniSicure(r.testo, unisciFonti(fontiScheda, r.fonti), 'piano allenamento (riscrittura)'); })"));
   assert.ok(html.indexOf("citazioniSicure(r.testo, r.fonti, 'piano allenamento')") < html.indexOf('const probS = problemiScheda(testoScheda);'));
   assert.ok(html.indexOf("controllaCitazioni(testoNutrizione, fontiNutrizione") < html.indexOf('testoNutrizione = applicaSezioneIntegratori('));

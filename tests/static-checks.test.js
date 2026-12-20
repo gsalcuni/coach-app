@@ -56,7 +56,9 @@ test('piani generati con una sola chiamata ciascuno, con continuazione', () => {
   assert.ok(h.includes('piano_nutrizionale_completo: testoNutrizione'));
   assert.ok(h.includes('piano_allenamento_completo: testoScheda'));
   assert.ok(h.includes('Usa ESATTAMENTE queste kcal per pasto'));
-  assert.ok((h.match(/, PIANO_CHUNK\)/g) || []).length >= 4, 'piani lunghi a richieste brevi con continuazione');
+  // dal 20/12/2026 le opzioni a richieste brevi sono PIANO_SCHEDA e PIANO_NUTRIZIONE (PIANO_CHUNK + ricerche nella knowledge)
+  assert.ok((h.match(/, PIANO_(SCHEDA|NUTRIZIONE)\)/g) || []).length >= 4, 'piani lunghi a richieste brevi con continuazione');
+  assert.ok(h.includes('Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricScheda })'));
   assert.ok(/const PIANO_CHUNK = \{ maxTokens: 1100, maxContinuazioni: 6 \};/.test(h));
 });
 

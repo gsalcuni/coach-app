@@ -64,6 +64,55 @@ async function creaEmbedding(testo) {
   throw new Error('Embedding fallito: ' + JSON.stringify(res.body));
 }
 
+// Embedding di più frasi in una sola chiamata (ricerche dei piani, 20/12/2026); l'ordine segue quello delle frasi
+async function creaEmbeddings(testi) {
+  const res = await httpsPost(
+    'https://api.openai.com/v1/embeddings',
+    { input: testi, model: 'text-embedding-3-small' },
+    { 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` }
+  );
+  if (res.body.data && res.body.data.length === testi.length) {
+    return res.body.data.slice().sort((a, b) => a.index - b.index).map(d => d.embedding);
+  }
+  throw new Error('Embedding fallito: ' + JSON.stringify(res.body).slice(0, 200));
+}
+
+// RICERCHE DEI PIANI (20/12/2026): l'app manda 2-4 frasi brevi in inglese, una per tema.
+// Misura in Colab: con il prompt intero arrivava solo un manuale; con le frasi brevi arrivano gli studi pertinenti.
+const RICERCHE_MAX = 4, RICERCA_MAX_CARATTERI = 300, RICERCA_TOPK = 20, RICERCHE_MAX_BRANI = 6, RICERCHE_PER_FONTE = 2;
+function ricercheValide(x) {
+  if (!Array.isArray(x)) return null;
+  const v = x.filter(r => typeof r === 'string').map(r => r.trim()).filter(r => r.length >= 10 && r.length <= RICERCA_MAX_CARATTERI);
+  if (!v.length) return null;
+  return [...new Set(v)].slice(0, RICERCHE_MAX);
+}
+// Unione dei risultati di più ricerche: un brano a turno per ricerca, senza doppioni,
+// al massimo 2 brani per fonte sul totale e 6 brani in tutto, soglia come la chat.
+function unisciRicerche(liste, ricerche, sogliaMinima = 0.4) {
+  const scelti = [], visti = new Set(), perFonte = {};
+  const code = liste.map(l => (l || []).filter(m => m && m.score >= sogliaMinima));
+  const perRicerca = ricerche.map((r, i) => ({ ricerca: r, fonti: [], max: code[i].length ? Math.round(code[i][0].score * 1000) / 1000 : null }));
+  const pos = code.map(() => 0);
+  let avanzato = true;
+  while (scelti.length < RICERCHE_MAX_BRANI && avanzato) {
+    avanzato = false;
+    for (let i = 0; i < code.length && scelti.length < RICERCHE_MAX_BRANI; i++) {
+      while (pos[i] < code[i].length) {
+        const m = code[i][pos[i]++];
+        const id = m.id || ((m.metadata?.fonte || '') + '|' + (m.metadata?.testo || '').slice(0, 80));
+        const fonte = m.metadata?.fonte || 'knowledge base';
+        if (visti.has(id) || (perFonte[fonte] || 0) >= RICERCHE_PER_FONTE) continue;
+        visti.add(id); perFonte[fonte] = (perFonte[fonte] || 0) + 1;
+        scelti.push(m);
+        if (!eFonteInterna(fonte) && perRicerca[i].fonti.indexOf(fonte) < 0) perRicerca[i].fonti.push(fonte);
+        avanzato = true;
+        break;
+      }
+    }
+  }
+  return { matches: scelti, perRicerca };
+}
+
 // Cerca in Pinecone
 async function cercaPinecone(embedding, topK = 5) {
   const indexHost = process.env.PINECONE_INDEX_HOST; // es. https://coach-app-knowledge-xxxx.svc.xxx.pinecone.io
@@ -141,6 +190,10 @@ function costruisciContesto(matches, sogliaMinima = 0.4) {
     if (diversi.length >= 5) break; // max 5 chunk totali
   }
 
+  return formattaContesto(diversi);
+}
+function formattaContesto(diversi) {
+  if (!diversi || !diversi.length) return null;
   const testo = diversi.map(m => {
     const fonte = eFonteInterna(m.metadata?.fonte) ? FONTE_INTERNA_ETICHETTA : (m.metadata?.fonte || 'knowledge base');
     const testo = m.metadata?.testo || '';
@@ -192,6 +245,20 @@ exports.handler = async (event) => {
     }
     if (useRAG && process.env.PINECONE_API_KEY && process.env.PINECONE_INDEX_HOST && process.env.OPENAI_API_KEY) {
       try {
+        const ricerche = ricercheValide(body.ricercheRAG);
+        if (ricerche) {
+          // Piani e assessment: più ricerche brevi in parallelo, nessuna ricerca web (solo knowledge)
+          const embeddings = await creaEmbeddings(ricerche);
+          const liste = await Promise.all(embeddings.map(e => cercaPinecone(e, RICERCA_TOPK)
+            .then(t => filtraFontiInterne(t, body.escludiFontiInterne === true))));
+          const unione = unisciRicerche(liste, ricerche, 0.4);
+          const contesto = formattaContesto(unione.matches);
+          fontiCoach.ricerche = unione.perRicerca;
+          if (contesto) {
+            contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
+            fontiCoach.knowledge = contesto.fonti;
+          }
+        } else {
         // Estrai l'ultima domanda dell'utente
         const ultimoMessaggio = messages.filter(m => m.role === 'user').pop();
         const domanda = typeof ultimoMessaggio?.content === 'string'
@@ -221,6 +288,7 @@ exports.handler = async (event) => {
               contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se le usi, cita titolo e sito e di' che vengono dal web, non dalla knowledge dell'app.\n\n`;
             }
           }
+        }
         }
       } catch(ragErr) {
         // RAG fallito: la chat continua senza contesto, l'errore resta nel log e nella risposta
@@ -283,3 +351,6 @@ exports.costruisciContesto = costruisciContesto;
 exports.eFonteInterna = eFonteInterna;
 exports.variabiliRagMancanti = variabiliRagMancanti;
 exports.filtraFontiInterne = filtraFontiInterne;
+exports.ricercheValide = ricercheValide;
+exports.unisciRicerche = unisciRicerche;
+exports.formattaContesto = formattaContesto;

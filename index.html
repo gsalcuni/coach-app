@@ -1943,6 +1943,8 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
       if (senzaRAG) body.useRAG = false; else if (o.useRAG !== undefined) body.useRAG = o.useRAG;
       // Assessment e piani non usano il file delle regole interne: le sue citazioni sono sugli integratori e finivano fuori contesto (20/12/2026)
       body.escludiFontiInterne = true;
+      // Ricerche brevi in inglese per la knowledge (20/12/2026): solo nella prima chiamata, le continuazioni non cercano
+      if (!senzaRAG && Array.isArray(o.ricercheRAG) && o.ricercheRAG.length) body.ricercheRAG = o.ricercheRAG;
       const res = await fetchFn('/.netlify/functions/claude-proxy', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
@@ -2051,8 +2053,12 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   try { const vi = vincoloIAM(r); if (vi) vincoli = (vincoli ? vincoli + '\n' : '') + vi; } catch (e) { console.warn('Vincolo IAM:', e); }
   const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano, p) : '';
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
-  const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
+  let deltaDoc;
+  try { const nd = calcolaNutrizione(p); if (nd && nd.ok) deltaDoc = nd.delta; } catch (e) {}
+  const opzDoc = { ricercheRAG: ricercheKnowledge('assessment', p, r && r.postura, { delta: deltaDoc }) };
+  const gen = await chiamaClaude([{ role: 'user', content: prompt }], opzDoc);
   let fontiDoc = gen.fonti;
+  logRicerche('documento assessment', gen.fonti);
   const rifinisci = function (t, fonti) {
     let x = String(t).trim();
     try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); }
@@ -2068,7 +2074,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
       console.warn('Documento non coerente col piano:', chk.problemi.join(' | '));
-      const nuovo = await chiamaClaude([{ role: 'user', content: prompt + '\n\nIl documento precedente ha questi errori, correggili: ' + chk.problemi.join(' ') + '\n\nDocumento da correggere:\n' + doc }]);
+      const nuovo = await chiamaClaude([{ role: 'user', content: prompt + '\n\nIl documento precedente ha questi errori, correggili: ' + chk.problemi.join(' ') + '\n\nDocumento da correggere:\n' + doc }], opzDoc);
       const fontiDoc2 = unisciFonti(fontiDoc, nuovo.fonti);
       const doc2 = rifinisci(nuovo.testo, fontiDoc2);
       const chk2 = verificaCoerenzaDocumentoPiano(doc2, testoPiano);
@@ -2850,6 +2856,100 @@ function controllaCitazioni(testo, fonti, doc) {
   return out;
 }
 // INTEGRATORI-END
+// RICERCHE-KB-START
+// RICERCHE NELLA KNOWLEDGE PER PIANI E ASSESSMENT (20/12/2026)
+// Misura in Colab: con il prompt intero arrivava solo il manuale di Bruscia; con frasi brevi in inglese arrivano
+// Schoenfeld, Helms 2014, ACSM 2016, Du 2023. Le frasi sono composte solo da pezzi fissi delle tabelle:
+// nessun testo libero dell'utente o del modello entra nella ricerca.
+const KB_OBIETTIVO = { ricomposizione: 'body recomposition', massa: 'muscle hypertrophy', definizione: 'fat loss while preserving lean mass', perdita_peso: 'weight loss', performance: 'strength and athletic performance' };
+const KB_LIVELLO = { principiante: 'untrained beginners', intermedio: 'trained adults', avanzato: 'well-trained adults' };
+// Postura (scritta dal modello) e limitazioni (scritte dall'utente): solo parole chiave riconosciute, tradotte da tabella
+const KB_POSTURA = [
+  [/iperlordos|lordosi (lombare )?accentuat/, 'lumbar hyperlordosis'],
+  [/anteroversion/, 'anterior pelvic tilt'],
+  [/retroversion/, 'posterior pelvic tilt'],
+  [/ipercifos|cifosi (dorsale |toracica )?accentuat|\bcifosi\b/, 'thoracic hyperkyphosis'],
+  [/protrazion|spalle (protratte|in avanti|anteriorizzate|arrotondate)/, 'shoulder protraction'],
+  [/testa in avanti|capo in avanti|antepulsione del capo|anteposizione del capo/, 'forward head posture'],
+  [/scoliosi/, 'scoliosis'],
+  [/valgism|ginocchia valghe/, 'knee valgus']
+];
+const KB_LIMITAZIONI = [
+  [/ernia/, 'lumbar disc herniation'],
+  [/lombalgi|mal di schiena|dolore (alla schiena|lombare)|\bschiena\b|lombar/, 'low back pain'],
+  [/ginocch|menisc|crociat|rotule/, 'knee pain'],
+  [/spall|cuffia dei rotatori/, 'shoulder pain'],
+  [/epicondil|gomit/, 'elbow tendinopathy'],
+  [/cervical|\bcollo\b/, 'neck pain'],
+  [/\banca\b|\banche\b|coxartros/, 'hip pain'],
+  [/caviglia|distorsion/, 'ankle instability'],
+  [/tendin/, 'tendinopathy']
+];
+function kbNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// Termini riconosciuti in un testo, ignorando quelli negati poco prima ("nessuna", "non", "assenza di", "senza")
+function kbTermini(testo, tabella) {
+  const t = kbNorm(testo);
+  const out = [];
+  tabella.forEach(function (riga) {
+    const re = new RegExp(riga[0].source, 'g');
+    let m;
+    while ((m = re.exec(t))) {
+      const prima = t.slice(Math.max(0, m.index - 30), m.index);
+      if (/(nessun[ao]?|\bnon\b|assenza|\bsenza\b)[^.;,]*$/.test(prima)) continue;
+      if (out.indexOf(riga[1]) < 0) out.push(riga[1]);
+      break;
+    }
+  });
+  return out;
+}
+function kbBilancio(p, delta) {
+  if (typeof delta === 'number' && isFinite(delta)) return delta > 50 ? 'energy surplus' : (delta < -50 ? 'energy deficit' : 'energy maintenance');
+  const o = p && p.obiettivo;
+  return o === 'massa' ? 'energy surplus' : (o === 'definizione' || o === 'perdita_peso') ? 'energy deficit' : 'energy maintenance';
+}
+function kbDonna(p) {
+  if (!p || p.sesso !== 'F') return null;
+  const fase = p.faseVita || (p.ciclo && p.ciclo.fase) || '';
+  return (fase === 'perimenopausa' || fase === 'menopausa' || Number(p.eta) >= 45) ? 'women during menopause' : 'women';
+}
+// tipo: 'scheda' | 'nutrizione' | 'assessment'. Restituisce 2-4 frasi in inglese (max 300 caratteri l'una).
+function ricercheKnowledge(tipo, p, postura, opz) {
+  p = p || {};
+  const obiettivo = KB_OBIETTIVO[p.obiettivo] || 'general fitness';
+  const livello = KB_LIVELLO[p.livello] || 'adults';
+  const termini = kbTermini(postura, KB_POSTURA).concat(kbTermini(p.limitazioni, KB_LIMITAZIONI)).slice(0, 3);
+  const donna = kbDonna(p);
+  const bilancio = kbBilancio(p, opz && opz.delta);
+  const r = [];
+  if (tipo === 'scheda') {
+    r.push('weekly resistance training volume sets per muscle group for ' + obiettivo + ' in ' + livello);
+    if (termini.length) r.push('exercise selection with ' + termini.join(' and '));
+    r.push('resistance training frequency and progressive overload for ' + livello);
+    if (donna) r.push('resistance training in ' + donna);
+  } else if (tipo === 'nutrizione') {
+    r.push('protein intake distribution for resistance trained adults during ' + bilancio);
+    r.push('carbohydrate intake and timing around resistance training for ' + obiettivo);
+    r.push('energy intake and ' + bilancio + ' for ' + obiettivo + ' in active adults');
+    if (donna) r.push('nutrition for ' + donna + ' who train');
+  } else if (tipo === 'assessment') {
+    r.push('body composition assessment and somatotype in adults');
+    if (termini.length) r.push('posture assessment of ' + termini.join(' and '));
+    r.push(obiettivo + ' with resistance training and protein intake');
+    if (donna) r.push('body composition changes in ' + donna);
+  }
+  if (!termini.length && (postura || p.limitazioni) && typeof console !== 'undefined') {
+    console.info('Ricerca knowledge ' + tipo + ': postura o limitazioni senza parole chiave riconosciute, nessuna ricerca dedicata.');
+  }
+  return r.filter(function (x) { return x.length <= 300; }).slice(0, 4);
+}
+// Riga di console con le fonti scelte per ogni ricerca (dal proxy, campo fonti_coach.ricerche)
+function logRicerche(doc, fonti) {
+  if (!fonti || !fonti.ricerche || typeof console === 'undefined') return;
+  fonti.ricerche.forEach(function (r) {
+    console.info('Ricerca knowledge ' + doc + ': "' + r.ricerca + '" → ' + (r.fonti.length ? r.fonti.join('; ') : 'nessuna fonte') + (r.max != null ? ' (punteggio max ' + r.max + ')' : ''));
+  });
+}
+// RICERCHE-KB-END
 
 
 // INDICI-START
@@ -3997,10 +4097,15 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
     // Il documento assessment si genera dopo il piano di allenamento (riceve gli esercizi scelti): qui solo scheda e piano nutrizionale.
     let fontiScheda = null, fontiNutrizione = null;
+    // Ricerche nella knowledge: frasi brevi in inglese per tema, non il prompt intero (20/12/2026)
+    const ricScheda = ricercheKnowledge('scheda', parametriSalvati, r1.postura);
+    const ricNutrizione = ricercheKnowledge('nutrizione', parametriSalvati, r1.postura, { delta: _nut.delta });
+    const PIANO_SCHEDA = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricScheda });
+    const PIANO_NUTRIZIONE = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricNutrizione });
     const [t6, t7] = await Promise.all([
-      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
+      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_NUTRIZIONE).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; logRicerche('piano nutrizionale', r.fonti); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
@@ -4011,7 +4116,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         console.warn('Scheda fuori struttura:', probS.join(' | '));
         document.getElementById('spinner-msg').textContent = 'Ricalibro la scheda sulla struttura richiesta...';
         let fontiNuovoS = null;
-        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { fontiNuovoS = r.fonti; return citazioniSicure(r.testo, unisciFonti(fontiScheda, r.fonti), 'piano allenamento (riscrittura)'); });
+        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_SCHEDA).then(function (r) { fontiNuovoS = r.fonti; return citazioniSicure(r.testo, unisciFonti(fontiScheda, r.fonti), 'piano allenamento (riscrittura)'); });
         const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());
         const probS2 = problemiScheda(nuovoSN);
         if (!probS2.length || probS2.length < probS.length) { testoScheda = nuovoSN; fontiScheda = unisciFonti(fontiScheda, fontiNuovoS); }
@@ -4033,7 +4138,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         document.getElementById('spinner-msg').textContent = 'Ricalibro il piano nutrizionale sui target...';
         const d = chk.dettagli;
         let fontiTentativo = null;
-        const tentativo = await chiamaClaude([{ role: 'user', content: `Riscrivi il piano nutrizionale in modo che rispetti i target. Errore: giorno allenamento somma ${d.allenamento.somma}kcal invece di ${tdeeAll}; giorno riposo somma ${d.riposo.somma}kcal invece di ${tdeeRip}. ${targetNutrizione} Mantieni lo stesso formato, con i cinque pasti per giorno e le kcal di ciascun pasto. Max 600 parole.\n\nPiano da correggere:\n${testoNutrizione}` }], PIANO_CHUNK).then(function (r) { fontiTentativo = r.fonti; return r.testo; });
+        const tentativo = await chiamaClaude([{ role: 'user', content: `Riscrivi il piano nutrizionale in modo che rispetti i target. Errore: giorno allenamento somma ${d.allenamento.somma}kcal invece di ${tdeeAll}; giorno riposo somma ${d.riposo.somma}kcal invece di ${tdeeRip}. ${targetNutrizione} Mantieni lo stesso formato, con i cinque pasti per giorno e le kcal di ciascun pasto. Max 600 parole.\n\nPiano da correggere:\n${testoNutrizione}` }], PIANO_NUTRIZIONE).then(function (r) { fontiTentativo = r.fonti; return r.testo; });
         const chk2 = verificaSommeKcal(tentativo, tdeeAll, tdeeRip);
         if (chk2.scartoMax < chk.scartoMax) { testoNutrizione = tentativo.trim(); fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo); }
       }
