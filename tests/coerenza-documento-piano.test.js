@@ -160,6 +160,10 @@ function creaGenera(risposte) {
   c.vincoliAssessmentDocumento = function () { return 'VINCOLI'; };
   c.promptDocumentoAssessment = function (p, r, v, d) { return 'PROMPT|' + v + '|' + d; };
   c.normalizzaElenchi = function (t) { return t; };
+  // fonti e citazioni (20/12/2026): qui identità, il comportamento è provato in tests/fonti-documenti.test.js
+  c.senzaFontiDocumento = function (t) { return t; };
+  c.applicaFontiDocumento = function (t) { return t; };
+  c.unisciFonti = function () { return null; };
   c.chiamaClaude = async function (msgs) { c.chiamate.push(msgs[0].content); return { testo: risposte[Math.min(c.chiamate.length - 1, risposte.length - 1)] }; };
   return c;
 }

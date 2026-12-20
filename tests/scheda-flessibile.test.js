@@ -207,7 +207,7 @@ test('normalizzaElenchi: ripristina l\'a capo prima degli elenchi numerati', () 
 test('regola comune: piano allenamento, nutrizionale e documento assessment', () => {
   const r = html.match(/const REGOLA_AFFERMAZIONI = '([\s\S]*?)';\n/);
   assert.ok(r, 'costante mancante');
-  assert.ok(/righe di controllo/.test(r[1]) && /cita la fonte/.test(r[1]) && /non presentare un esercizio come sicuro/.test(r[1]));
+  assert.ok(/righe di controllo/.test(r[1]) && /CITAZIONI: puoi citare solo le fonti ricevute/.test(r[1]) && /niente numeri di pagina/.test(r[1]) && /mai nomi di file/.test(r[1]) && /non presentare un esercizio come sicuro/.test(r[1]));
   assert.strictEqual((html.match(/\$\{REGOLA_AFFERMAZIONI\}/g) || []).length, 2, 'piano allenamento e piano nutrizionale');
   assert.ok(ctx2.VINC(CASO).includes('righe di controllo'), 'documento assessment via vincoli');
   assert.ok(!html.includes('Non aggiungere righe di controllo come "Totale serie"'));

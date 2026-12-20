@@ -1104,7 +1104,7 @@ function istruzioniScheda(p) {
   righe.push('VOLUME: nel razionale non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12. Non scrivere che il minimo per gruppo è rispettato: il conteggio per gruppo e l\'eventuale avviso li aggiunge l\'app.');
   if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe). Non usare il simbolo ⚠ per questo avviso.');
   if (r.principianteTroppiGiorni) righe.push('PRINCIPIANTE con ' + r.n + ' giorni: costruisci la scheda con meno serie per muscolo a ogni seduta. Non scrivere nel razionale l\'avviso sul numero di giorni e sulla motivazione né la domanda sull\'aderenza: li aggiunge l\'app. Il simbolo ⚠ è riservato all\'avviso sulle limitazioni fisiche.');
-  righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, citando la knowledge.');
+  righe.push('Nel razionale spiega in poche righe perché hai distribuito così gli esercizi, basandoti sulla knowledge (per le citazioni vale la regola CITAZIONI).');
   return righe.join('\n');
 }
 function formatoSchedaBreve(p) {
@@ -1956,18 +1956,21 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
     }
   }
   let testo = '';
+  let fonti = null;
   let msgs = messages;
   for (let giro = 0; giro <= o.maxContinuazioni; giro++) {
     const d = await unaChiamata(msgs, giro > 0);
+    // Le fonti vengono solo dalla prima chiamata: le continuazioni non usano la knowledge (20/12/2026)
+    if (giro === 0) fonti = d.fonti_coach || null;
     testo = giro === 0 ? d.content[0].text : unisciContinuazione(testo, d.content[0].text);
-    if (d.stop_reason !== 'max_tokens') return { testo: testo, troncato: false };
+    if (d.stop_reason !== 'max_tokens') return { testo: testo, troncato: false, fonti: fonti };
     testo = tagliaParolaFinale(testo);
     msgs = messages.concat([
       { role: 'assistant', content: testo.replace(/\s+$/, '') },
       { role: 'user', content: richiestaContinuazione(testo) }
     ]);
   }
-  return { testo: testo, troncato: true };
+  return { testo: testo, troncato: true, fonti: fonti };
 }
 
 // Versione compatta di un assessment per l'archivio (senza i piani lunghi: il bin ha un limite di dimensione).
@@ -2005,7 +2008,7 @@ function normalizzaElenchi(testo) {
 const PIANO_CHUNK = { maxTokens: 1100, maxContinuazioni: 6 };
 
 // Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
-const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e cita la fonte. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; autore e anno solo se compaiono nel testo ricevuto; niente numeri di pagina; mai nomi di file (per esempio ".pdf"); se una fonte della knowledge non ha autore e anno nel testo, scrivi "secondo le fonti della knowledge". Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
 
 // Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
 function vincoliAssessmentDocumento(p) {
@@ -2042,31 +2045,37 @@ async function chiamaClaude(messages, opz) {
 // Documento assessment generato DOPO il piano di allenamento: riceve gli esercizi scelti, rimanda al piano e usa la stessa regola di progressione.
 // Se nomina esercizi o criteri senza riscontro nel piano, un solo nuovo tentativo con gli errori espliciti.
 async function generaDocumentoAssessment(p, r, testoPiano) {
+  // Il blocco delle fonti del piano non è parte del piano: non entra nei controlli del documento
+  testoPiano = senzaFontiDocumento(testoPiano);
   let vincoli = vincoliAssessmentDocumento(p);
   try { const vi = vincoloIAM(r); if (vi) vincoli = (vincoli ? vincoli + '\n' : '') + vi; } catch (e) { console.warn('Vincolo IAM:', e); }
   const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano, p) : '';
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   const gen = await chiamaClaude([{ role: 'user', content: prompt }]);
-  const rifinisci = function (t) {
-    let x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim()))));
+  let fontiDoc = gen.fonti;
+  const rifinisci = function (t, fonti) {
+    let x = String(t).trim();
+    try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); }
+    x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x))));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
     try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
     return x;
   };
-  let doc = rifinisci(gen.testo);
-  if (!testoPiano) return doc;
+  let doc = rifinisci(gen.testo, fontiDoc);
+  if (!testoPiano) return applicaFontiDocumento(doc, fontiDoc);
   try {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
       console.warn('Documento non coerente col piano:', chk.problemi.join(' | '));
       const nuovo = await chiamaClaude([{ role: 'user', content: prompt + '\n\nIl documento precedente ha questi errori, correggili: ' + chk.problemi.join(' ') + '\n\nDocumento da correggere:\n' + doc }]);
-      const doc2 = rifinisci(nuovo.testo);
+      const fontiDoc2 = unisciFonti(fontiDoc, nuovo.fonti);
+      const doc2 = rifinisci(nuovo.testo, fontiDoc2);
       const chk2 = verificaCoerenzaDocumentoPiano(doc2, testoPiano);
-      if (chk2.ok || chk2.problemi.length < chk.problemi.length) doc = doc2;
+      if (chk2.ok || chk2.problemi.length < chk.problemi.length) { doc = doc2; fontiDoc = fontiDoc2; }
     }
   } catch (e) { console.error('Controllo coerenza documento:', e); }
-  return doc;
+  return applicaFontiDocumento(doc, fontiDoc);
 }
 
 // Banner ambiente di test: mostra le ultime 6 cifre dei bin in uso (restituite dalla funzione).
@@ -2590,87 +2599,88 @@ function contestoIntegratoriChat(p, proteineGiorno) {
 // Riga "Fonti consultate" scritta dall'app con le fonti che il proxy ha davvero passato al modello (collaudo 20/12/2026).
 // Classificazione approvata dall'utente il 20/12/2026: parola chiave nel nome del file → nome mostrato e gruppo.
 // S = Studi e linee guida, M = Manuali tecnici, C = Libri di coaching. File non in tabella → "Altre fonti".
+// Quarto e quinto campo (20/12/2026): cognomi o sigle con cui il modello può citare la fonte, e anni ammessi (vuoto = qualsiasi anno).
 // Quando si indicizza un file nuovo con Colab, aggiungere qui la sua riga.
 const CLASSIFICAZIONE_FONTI = [
   // Integratori
-  ['safety and efficacy of creatine', 'ISSN, creatina (Kreider 2017)', 'S'],
-  ['Part II. Common questions', 'ISSN, domande comuni sulla creatina parte II (Antonio 2025)', 'S'],
-  ['Common questions and misconceptions about creatine', 'ISSN, domande comuni sulla creatina (Antonio 2021)', 'S'],
-  ['Creatine in women', 'Creatina e salute della donna (Smith-Ryan 2025)', 'S'],
-  ['Creatine monohydrate for lean mass', 'Meta-analisi, creatina in postmenopausa (2026)', 'S'],
-  ['High-Performance Athlete', 'IOC, consensus sugli integratori (Maughan 2018)', 'S'],
-  ['Exercise and Athletic Performance - Health Professional', 'NIH, integratori per esercizio e prestazione', 'S'],
-  ['Weight Loss - Health Professional', 'NIH, integratori per il dimagrimento', 'S'],
-  ['Dietary Reference Values for protein', 'EFSA 2012, valori di riferimento per le proteine', 'S'],
-  ['2015 -  - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sicurezza della caffeina', 'S'],
-  ['EFSA Journal - Scientific Opinion on the safety of caffeine', 'EFSA, sintesi sulla caffeina', 'S'],
-  ['upper intake level for vitamin D', 'EFSA 2023, limite massimo di vitamina D', 'S'],
-  ['Vitamin-d-for-the-prevention', 'Endocrine Society 2024, linea guida sulla vitamina D', 'S'],
-  ['2017_672', 'Regolamento UE 2017/672 (creatina oltre i 55 anni)', 'S'],
-  ['Beta-Alanine', 'ISSN, beta-alanina (Trexler 2015)', 'S'],
-  ['caffeine and exercise performance', 'ISSN, caffeina (Guest 2021)', 'S'],
-  ['Omega3', 'ISSN, omega-3 (2025)', 'S'],
-  ['review update', 'ISSN, review di nutrizione sportiva (Kerksick 2018)', 'S'],
-  ['Khatri2021', 'Revisione sistematica sul collagene (Khatri 2021)', 'S'],
-  ['Impact of Collagen Peptide', 'Meta-analisi sul collagene (Bischof 2024)', 'S'],
-  ['Ministero della Salute', 'Ministero della Salute, linee guida "altri nutrienti" (2022)', 'S'],
-  ['Nutrition and Athletic Performance', 'ACSM, AND, Dietitians of Canada, nutrizione e prestazione (2016)', 'S'],
-  ['UEFA', 'UEFA, nutrizione nel calcio d\'élite (2020)', 'S'],
+  ['safety and efficacy of creatine', 'ISSN, creatina (Kreider 2017)', 'S', ['kreider'], [2017]],
+  ['Part II. Common questions', 'ISSN, domande comuni sulla creatina parte II (Antonio 2025)', 'S', ['antonio'], [2025]],
+  ['Common questions and misconceptions about creatine', 'ISSN, domande comuni sulla creatina (Antonio 2021)', 'S', ['antonio'], [2021]],
+  ['Creatine in women', 'Creatina e salute della donna (Smith-Ryan 2025)', 'S', ['smith-ryan', 'smith ryan'], [2025]],
+  ['Creatine monohydrate for lean mass', 'Meta-analisi, creatina in postmenopausa (2026)', 'S', [], [2026]],
+  ['High-Performance Athlete', 'IOC, consensus sugli integratori (Maughan 2018)', 'S', ['maughan', 'ioc'], [2018]],
+  ['Exercise and Athletic Performance - Health Professional', 'NIH, integratori per esercizio e prestazione', 'S', ['nih', 'ods'], []],
+  ['Weight Loss - Health Professional', 'NIH, integratori per il dimagrimento', 'S', ['nih', 'ods'], []],
+  ['Dietary Reference Values for protein', 'EFSA 2012, valori di riferimento per le proteine', 'S', ['efsa'], [2012]],
+  ['2015 -  - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sicurezza della caffeina', 'S', ['efsa'], [2015]],
+  ['EFSA Journal - Scientific Opinion on the safety of caffeine', 'EFSA, sintesi sulla caffeina', 'S', ['efsa'], [2015]],
+  ['upper intake level for vitamin D', 'EFSA 2023, limite massimo di vitamina D', 'S', ['efsa'], [2023]],
+  ['Vitamin-d-for-the-prevention', 'Endocrine Society 2024, linea guida sulla vitamina D', 'S', ['endocrine society', 'demay'], [2024]],
+  ['2017_672', 'Regolamento UE 2017/672 (creatina oltre i 55 anni)', 'S', ['regolamento ue', 'regolamento'], [2017]],
+  ['Beta-Alanine', 'ISSN, beta-alanina (Trexler 2015)', 'S', ['trexler'], [2015]],
+  ['caffeine and exercise performance', 'ISSN, caffeina (Guest 2021)', 'S', ['guest'], [2021]],
+  ['Omega3', 'ISSN, omega-3 (2025)', 'S', ['jäger', 'jager'], [2025]],
+  ['review update', 'ISSN, review di nutrizione sportiva (Kerksick 2018)', 'S', ['kerksick'], [2018]],
+  ['Khatri2021', 'Revisione sistematica sul collagene (Khatri 2021)', 'S', ['khatri'], [2021]],
+  ['Impact of Collagen Peptide', 'Meta-analisi sul collagene (Bischof 2024)', 'S', ['bischof'], [2024]],
+  ['Ministero della Salute', 'Ministero della Salute, linee guida "altri nutrienti" (2022)', 'S', ['ministero della salute', 'ministero'], [2022]],
+  ['Nutrition and Athletic Performance', 'ACSM, AND, Dietitians of Canada, nutrizione e prestazione (2016)', 'S', ['acsm', 'thomas', 'joint position', 'dietitians of canada'], [2016]],
+  ['UEFA', 'UEFA, nutrizione nel calcio d\'élite (2020)', 'S', ['uefa'], [2020]],
   // Nutrizione, calorie, proteine
-  ['protein and exercise', 'ISSN, proteine ed esercizio (Jäger 2017)', 'S'],
-  ['Diets a', 'ISSN, diete e composizione corporea (Aragon 2017)', 'S'],
-  ['nutritional concerns of the female athlete', 'ISSN, nutrizione della donna che si allena (Sims 2023)', 'S'],
-  ['natural bodybuilding', 'Preparazione natural al bodybuilding (Helms 2014)', 'S'],
-  ['Human energy requirements', 'FAO/OMS/UNU, fabbisogno energetico umano', 'S'],
-  ['Energy needs', 'Energy needs', 'S'],
-  ['Nutrition_Periodization', 'Periodizzazione nutrizionale negli sport di resistenza amatoriali', 'S'],
-  ['fnut0700082', 'Fruttosio e maltodestrine dopo l\'esercizio e prestazione di resistenza (Frontiers in Nutrition 2020)', 'S'],
-  ['fnut-10-1146553', 'Tecniche di valutazione della composizione corporea (editoriale, Frontiers in Nutrition)', 'S'],
+  ['protein and exercise', 'ISSN, proteine ed esercizio (Jäger 2017)', 'S', ['jäger', 'jager'], [2017]],
+  ['Diets a', 'ISSN, diete e composizione corporea (Aragon 2017)', 'S', ['aragon'], [2017]],
+  ['nutritional concerns of the female athlete', 'ISSN, nutrizione della donna che si allena (Sims 2023)', 'S', ['sims'], [2023]],
+  ['natural bodybuilding', 'Preparazione natural al bodybuilding (Helms 2014)', 'S', ['helms'], [2014]],
+  ['Human energy requirements', 'FAO/OMS/UNU, fabbisogno energetico umano', 'S', ['fao', 'who', 'oms', 'unu'], []],
+  ['Energy needs', 'Energy needs', 'S', [], []],
+  ['Nutrition_Periodization', 'Periodizzazione nutrizionale negli sport di resistenza amatoriali', 'S', [], []],
+  ['fnut0700082', 'Fruttosio e maltodestrine dopo l\'esercizio e prestazione di resistenza (Frontiers in Nutrition 2020)', 'S', [], []],
+  ['fnut-10-1146553', 'Tecniche di valutazione della composizione corporea (editoriale, Frontiers in Nutrition)', 'S', [], []],
   // Salute femminile
-  ['menstrual cycle', 'Meta-analisi, ciclo mestruale e forza', 'S'],
-  ['body composition in postmenopausal', 'Allenamento e composizione corporea in postmenopausa', 'S'],
-  ['cardiorespiratory fitness and markers', 'Attività fisica, capacità cardiorespiratoria e marcatori cardiovascolari', 'S'],
-  ['after menopause', 'Tessuto adiposo dopo la menopausa: dieta ed esercizio', 'S'],
-  ['Sex differences', 'Differenze tra uomini e donne nella crescita muscolare', 'S'],
-  ['women-06-00047', 'Interventi non farmacologici per salute mentale e qualità di vita in perimenopausa (Women 2026)', 'S'],
+  ['menstrual cycle', 'Meta-analisi, ciclo mestruale e forza', 'S', ['colenso-semple', 'colenso semple'], [2023]],
+  ['body composition in postmenopausal', 'Allenamento e composizione corporea in postmenopausa', 'S', [], []],
+  ['cardiorespiratory fitness and markers', 'Attività fisica, capacità cardiorespiratoria e marcatori cardiovascolari', 'S', [], []],
+  ['after menopause', 'Tessuto adiposo dopo la menopausa: dieta ed esercizio', 'S', [], []],
+  ['Sex differences', 'Differenze tra uomini e donne nella crescita muscolare', 'S', [], []],
+  ['women-06-00047', 'Interventi non farmacologici per salute mentale e qualità di vita in perimenopausa (Women 2026)', 'S', [], []],
   // Allenamento, attività fisica, obesità
-  ['Minimalist', 'Minimalist Training, allenamento a basso volume', 'S'],
-  ['World Health Organization', 'OMS 2020, linee guida su attività fisica e sedentarietà', 'S'],
-  ['Resistance training effectiveness', 'Allenamento di forza, composizione corporea e obesità nelle diverse età', 'S'],
-  ['ijerph-19-11873', 'Somatotipo e prestazione in salto e sprint nei giovani adulti (IJERPH 2022)', 'S'],
+  ['Minimalist', 'Minimalist Training, allenamento a basso volume', 'S', ['behm'], []],
+  ['World Health Organization', 'OMS 2020, linee guida su attività fisica e sedentarietà', 'S', ['oms', 'who', 'bull'], [2020]],
+  ['Resistance training effectiveness', 'Allenamento di forza, composizione corporea e obesità nelle diverse età', 'S', ['lopez'], [2022]],
+  ['ijerph-19-11873', 'Somatotipo e prestazione in salto e sprint nei giovani adulti (IJERPH 2022)', 'S', [], []],
   // Postura, screening, altro
-  ['EOR230025', 'Valutazione posturale della colonna e mal di schiena', 'S'],
-  ['PHOTO_BASED', 'Valutazione posturale da fotografie', 'S'],
-  ['parq', 'PAR-Q+, questionario prima dell\'attività fisica', 'S'],
-  ['scoff-questionnaire', 'Questionario SCOFF', 'S'],
-  ['assessment of a new screening tool', 'SCOFF, studio di validazione', 'S'],
-  ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti', 'S'],
-  ['cellulite', 'Cellulite: presentazione e trattamento', 'S'],
-  ['197380376', 'Somatotipo negli atleti di alto livello', 'S'],
-  ['Konovalchuk', 'Somatotipo negli atleti di savate', 'S'],
+  ['EOR230025', 'Valutazione posturale della colonna e mal di schiena', 'S', [], []],
+  ['PHOTO_BASED', 'Valutazione posturale da fotografie', 'S', [], []],
+  ['parq', 'PAR-Q+, questionario prima dell\'attività fisica', 'S', ['par-q', 'parq'], []],
+  ['scoff-questionnaire', 'Questionario SCOFF', 'S', ['morgan', 'scoff'], [1999]],
+  ['assessment of a new screening tool', 'SCOFF, studio di validazione', 'S', ['morgan', 'scoff'], [1999]],
+  ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti', 'S', [], []],
+  ['cellulite', 'Cellulite: presentazione e trattamento', 'S', [], []],
+  ['197380376', 'Somatotipo negli atleti di alto livello', 'S', ['baranauskas'], [2024]],
+  ['Konovalchuk', 'Somatotipo negli atleti di savate', 'S', ['konovalchuk'], [2025]],
   // Manuali tecnici
-  ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (OpenStax)', 'M'],
-  ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione (LibreTexts)', 'M'],
-  ['Nutrition-Science-and-Everyday', 'Nutrition Science and Everyday Application', 'M'],
-  ['essentials-of-human-nutrition', 'Essentials of Human Nutrition (Mann, Truswell)', 'M'],
-  ['science-and-development-of-muscle-hypertrophy', 'Schoenfeld, Science and Development of Muscle Hypertrophy', 'M'],
-  ['Skip-La-Cour', 'Bodybuilding Nutrition (Skip La Cour)', 'M'],
-  ['joeweider', 'Il sistema di bodybuilding di Joe Weider', 'M'],
-  ['mentzer', 'High Intensity Training (Mike Mentzer)', 'M'],
-  ['doc_1300961180824', 'Manuale operativo di body building (Bruscia)', 'M'],
+  ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (OpenStax)', 'M', ['openstax'], []],
+  ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione (LibreTexts)', 'M', ['libretexts'], []],
+  ['Nutrition-Science-and-Everyday', 'Nutrition Science and Everyday Application', 'M', [], []],
+  ['essentials-of-human-nutrition', 'Essentials of Human Nutrition (Mann, Truswell)', 'M', ['mann', 'truswell'], []],
+  ['science-and-development-of-muscle-hypertrophy', 'Schoenfeld, Science and Development of Muscle Hypertrophy', 'M', ['schoenfeld'], []],
+  ['Skip-La-Cour', 'Bodybuilding Nutrition (Skip La Cour)', 'M', ['la cour'], []],
+  ['joeweider', 'Il sistema di bodybuilding di Joe Weider', 'M', ['weider'], []],
+  ['mentzer', 'High Intensity Training (Mike Mentzer)', 'M', ['mentzer'], []],
+  ['doc_1300961180824', 'Manuale operativo di body building (Bruscia)', 'M', ['bruscia'], []],
   // Libri di coaching
-  ['sport-psychology', 'Sport Psychology: Linking Theory to Practice', 'C'],
-  ['Coaching_Methodology', 'Metodologia di coaching, manuale operativo', 'C'],
-  ['Atomic Habits', 'Atomic Habits (James Clear)', 'C'],
-  ['Relentless', 'Relentless (Tim Grover), note', 'C'],
-  ['Flow', 'Flow (Mihaly Csikszentmihalyi)', 'C'],
-  ['Motivational_Interviewing', 'Colloquio motivazionale, guida breve', 'C'],
-  ['Peak', 'Peak (Anders Ericsson)', 'C'],
-  ['Stress Proof Brain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C'],
-  ['StressProofBrain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C'],
-  ['Inner Game', 'The Inner Game of Tennis (Timothy Gallwey)', 'C'],
-  ['Think-And-Grow-Rich', 'Think and Grow Rich (Napoleon Hill)', 'C'],
-  ['You Can Heal Your Life', 'You Can Heal Your Life (Louise Hay)', 'C']
+  ['sport-psychology', 'Sport Psychology: Linking Theory to Practice', 'C', [], []],
+  ['Coaching_Methodology', 'Metodologia di coaching, manuale operativo', 'C', [], []],
+  ['Atomic Habits', 'Atomic Habits (James Clear)', 'C', ['clear'], []],
+  ['Relentless', 'Relentless (Tim Grover), note', 'C', ['grover'], []],
+  ['Flow', 'Flow (Mihaly Csikszentmihalyi)', 'C', ['csikszentmihalyi'], []],
+  ['Motivational_Interviewing', 'Colloquio motivazionale, guida breve', 'C', [], []],
+  ['Peak', 'Peak (Anders Ericsson)', 'C', ['ericsson'], []],
+  ['Stress Proof Brain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C', ['greenberg'], []],
+  ['StressProofBrain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C', ['greenberg'], []],
+  ['Inner Game', 'The Inner Game of Tennis (Timothy Gallwey)', 'C', ['gallwey'], []],
+  ['Think-And-Grow-Rich', 'Think and Grow Rich (Napoleon Hill)', 'C', ['hill'], []],
+  ['You Can Heal Your Life', 'You Can Heal Your Life (Louise Hay)', 'C', ['hay'], []]
 ];
 const GRUPPI_FONTI = [['S', 'Studi e linee guida'], ['M', 'Manuali tecnici'], ['C', 'Libri di coaching'], ['A', 'Altre fonti']];
 function nomeFonteLeggibile(f) {
@@ -2681,18 +2691,21 @@ function normFonte(t) { return String(t || '').toLowerCase().replace(/[\s_]+/g, 
 function classificaFonte(file) {
   const n = normFonte(file);
   for (let i = 0; i < CLASSIFICAZIONE_FONTI.length; i++) {
-    if (n.indexOf(normFonte(CLASSIFICAZIONE_FONTI[i][0])) >= 0) return { nome: CLASSIFICAZIONE_FONTI[i][1], gruppo: CLASSIFICAZIONE_FONTI[i][2] };
+    const c = CLASSIFICAZIONE_FONTI[i];
+    if (n.indexOf(normFonte(c[0])) >= 0) return { nome: c[1], gruppo: c[2], chiavi: c[3] || [], anni: c[4] || [] };
   }
-  return { nome: nomeFonteLeggibile(file), gruppo: 'A' };
+  return { nome: nomeFonteLeggibile(file), gruppo: 'A', chiavi: [], anni: [] };
 }
 function escapeHtmlFonte(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\*/g, '');
 }
-function rigaFontiChat(fonti) {
-  if (!fonti) return '';
+// Righe "- Gruppo: nomi" con le fonti realmente passate al modello; il documento interno dell'app non si mostra mai
+function righeFontiGruppi(fonti, semplice) {
+  if (!fonti) return [];
+  const esc = semplice ? function (t) { return String(t).replace(/[<>]/g, ''); } : escapeHtmlFonte;
   const perGruppo = {};
   (fonti.knowledge || []).forEach(function (f) {
-    if (!f || /regole interne/i.test(f)) return; // il documento interno dell'app non si mostra mai
+    if (!f || /regole interne/i.test(f)) return;
     const c = classificaFonte(f);
     perGruppo[c.gruppo] = perGruppo[c.gruppo] || [];
     if (perGruppo[c.gruppo].indexOf(c.nome) < 0) perGruppo[c.gruppo].push(c.nome);
@@ -2700,11 +2713,110 @@ function rigaFontiChat(fonti) {
   const w = (fonti.web || []).filter(function (x) { return x && x.sito; });
   const L = [];
   GRUPPI_FONTI.forEach(function (g) {
-    if (perGruppo[g[0]] && perGruppo[g[0]].length) L.push('- ' + g[1] + ': ' + perGruppo[g[0]].map(escapeHtmlFonte).join('; '));
+    if (perGruppo[g[0]] && perGruppo[g[0]].length) L.push('- ' + g[1] + ': ' + perGruppo[g[0]].map(esc).join('; '));
   });
-  if (w.length) L.push('- Web: ' + w.map(function (x) { return escapeHtmlFonte(x.titolo || 'senza titolo') + ' (' + escapeHtmlFonte(x.sito) + ')'; }).join('; '));
+  if (w.length) L.push('- Web: ' + w.map(function (x) { return esc(x.titolo || 'senza titolo') + ' (' + esc(x.sito) + ')'; }).join('; '));
+  return L;
+}
+function rigaFontiChat(fonti) {
+  const L = righeFontiGruppi(fonti);
   if (!L.length) return '';
   return ['', '---', '**Fonti consultate dall\'app**'].concat(L).join('\n');
+}
+
+// FONTI NEI DOCUMENTI (passo A, 20/12/2026): le fonti di tutte le chiamate che hanno prodotto un documento, scritte dal codice in fondo.
+function unisciFonti(a, b) {
+  const k = [], w = [], visti = {};
+  [a, b].forEach(function (f) {
+    if (!f) return;
+    (f.knowledge || []).forEach(function (x) { if (x && k.indexOf(x) < 0) k.push(x); });
+    (f.web || []).forEach(function (x) { if (x && x.url && !visti[x.url]) { visti[x.url] = 1; w.push(x); } });
+  });
+  return { knowledge: k, web: w };
+}
+const TITOLO_FONTI_DOCUMENTO = "## FONTI CONSULTATE DALL'APP";
+function senzaFontiDocumento(testo) {
+  const t = String(testo || '');
+  const i = t.indexOf(TITOLO_FONTI_DOCUMENTO);
+  return i >= 0 ? t.slice(0, i).replace(/(?:\s*\n---\s*)*\s*$/, '') + '\n' : t;
+}
+// Toglie un eventuale blocco precedente (sempre l'ultimo del documento) e aggiunge quello nuovo; senza fonti non aggiunge nulla.
+function applicaFontiDocumento(testo, fonti) {
+  const t = String(testo || '');
+  const i = t.indexOf(TITOLO_FONTI_DOCUMENTO);
+  const base = (i >= 0 ? t.slice(0, i) : t).replace(/(?:\s*\n---\s*)*\s*$/, '');
+  const L = righeFontiGruppi(fonti, true);
+  if (!L.length) return i >= 0 ? base + '\n' : t;
+  return base + '\n\n---\n\n' + TITOLO_FONTI_DOCUMENTO + '\n\n' + L.join('\n') + '\n';
+}
+
+// CITAZIONI NEI DOCUMENTI (passo B, 20/12/2026): restano solo le citazioni di fonti ricevute in quella generazione o di fonti fisse dell'app.
+// Si toglie solo la citazione, mai la frase. Le pagine si tolgono sempre (non verificabili). Le citazioni narrative ("Rossi et al. (2020)") non si toccano: si registrano.
+const FONTI_FISSE_APP = [
+  { chiavi: ['acsm'], anni: [2009] }, { chiavi: ['weider'], anni: [] }, { chiavi: ['iversen'], anni: [2021] },
+  { chiavi: ['behm'], anni: [] }, { chiavi: ['granacher'], anni: [2019] }, { chiavi: ['helms'], anni: [2014] },
+  { chiavi: ['sims'], anni: [2023] }, { chiavi: ['oms', 'who'], anni: [2020] },
+  // fonti della sezione Supplementazione scritta dall'app
+  { chiavi: ['ministero della salute', 'ministero'], anni: [2022] }, { chiavi: ['kreider'], anni: [2017] }, { chiavi: ['nih'], anni: [] },
+  { chiavi: ['uefa'], anni: [2020] }, { chiavi: ['guest'], anni: [2021] }, { chiavi: ['efsa'], anni: [2012, 2015] },
+  { chiavi: ['kerksick'], anni: [2018] }, { chiavi: ['ais'], anni: [] }, { chiavi: ['jäger', 'jager'], anni: [2025] },
+  { chiavi: ['endocrine society'], anni: [2024] }, { chiavi: ['regolamento ue', 'regolamento'], anni: [2017] }
+];
+function senzaAccenti(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function fontiAmmesse(fonti) {
+  const out = FONTI_FISSE_APP.slice();
+  ((fonti && fonti.knowledge) || []).forEach(function (f) {
+    const c = classificaFonte(f);
+    if (c.chiavi.length) out.push({ chiavi: c.chiavi, anni: c.anni });
+  });
+  return out;
+}
+function citazioneAmmessa(voce, ammesse) {
+  const v = ' ' + senzaAccenti(voce).replace(/[^a-z0-9&-]+/g, ' ') + ' ';
+  const anni = (voce.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number);
+  return ammesse.some(function (f) {
+    const chiave = f.chiavi.some(function (k) { return v.indexOf(' ' + senzaAccenti(k).replace(/[^a-z0-9&-]+/g, ' ') + ' ') >= 0; });
+    return chiave && (!f.anni.length || anni.some(function (a) { return f.anni.indexOf(a) >= 0; }));
+  });
+}
+// Una voce è una citazione se ha una parola con iniziale maiuscola e un anno 19xx-20xx (non lo sono "(Giorno 1)", "(2,0 g/kg)", "(20/12/2026)", "(OMS)")
+function eCitazione(voce) {
+  const pulita = voce.replace(/[*_]/g, '');
+  return /\b(?:19|20)\d{2}\b/.test(pulita) && /(?:^|[\s(,;])[A-ZÀ-Ý][A-Za-zÀ-ÿ'’&.-]+/.test(pulita) && !/^\s*\d{1,2}\/\d{1,2}\/\d{4}\s*$/.test(pulita);
+}
+function togliPagine(voce) { return voce.replace(/,?\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?/gi, ''); }
+function controllaCitazioni(testo, fonti, doc) {
+  const ammesse = fontiAmmesse(fonti);
+  const tolte = [], narrative = [];
+  let paginaTolte = 0;
+  const out = String(testo || '').split('\n').map(function (line) {
+    if (/^\s*#/.test(line) || line.indexOf(TITOLO_FONTI_DOCUMENTO) >= 0) return line;
+    let r = line.replace(/\s*\(([^()\n]{3,200})\)/g, function (intero, dentro) {
+      const voci = dentro.split(/\s*;\s*/);
+      if (!voci.some(eCitazione)) return intero;
+      const tenute = [];
+      voci.forEach(function (v) {
+        if (!eCitazione(v)) { tenute.push(v); return; }
+        if (!citazioneAmmessa(v, ammesse)) { tolte.push(v.trim()); return; }
+        const senza = togliPagine(v);
+        if (senza !== v) paginaTolte++;
+        tenute.push(senza.trim());
+      });
+      if (!tenute.length) return '';
+      const spazio = /^\s/.test(intero) ? ' ' : '';
+      return spazio + '(' + tenute.join('; ') + ')';
+    });
+    // citazioni narrative: non si toccano, si registrano se non ammesse
+    r.replace(/\b([A-Z][A-Za-zÀ-ÿ'’-]+(?:\s+et al\.?)?)\s*\(((?:19|20)\d{2})\)/g, function (m) { if (!citazioneAmmessa(m, ammesse)) narrative.push(m); return m; });
+    if (r !== line) r = r.replace(/ +([.,;:])/g, '$1').replace(/ {2,}/g, ' ');
+    return r;
+  }).join('\n');
+  if ((tolte.length || narrative.length || paginaTolte) && typeof console !== 'undefined') {
+    console.info('Citazioni ' + (doc || '') + ': tolte ' + tolte.length + (tolte.length ? ' [' + tolte.join(' | ') + ']' : '') +
+      ', pagine tolte ' + paginaTolte + ', narrative non ammesse lasciate ' + narrative.length + (narrative.length ? ' [' + narrative.join(' | ') + ']' : '') +
+      '. Frasi rimaste senza fonte: ' + tolte.length + '.');
+  }
+  return out;
 }
 // INTEGRATORI-END
 
@@ -3853,10 +3965,11 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
     // Il documento assessment si genera dopo il piano di allenamento (riceve gli esercizi scelti): qui solo scheda e piano nutrizionale.
+    let fontiScheda = null, fontiNutrizione = null;
     const [t6, t7] = await Promise.all([
-      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); return r.testo; }),
+      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; return r.testo; }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${nomiAlimentiAmmessi().join(', ')}. Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_CHUNK).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
@@ -3866,17 +3979,20 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       if (probS.length) {
         console.warn('Scheda fuori struttura:', probS.join(' | '));
         document.getElementById('spinner-msg').textContent = 'Ricalibro la scheda sulla struttura richiesta...';
-        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { return r.testo; });
+        let fontiNuovoS = null;
+        const nuovoS = await chiamaClaude([{ role: 'user', content: `Riscrivi la scheda di allenamento correggendo questi errori: ${probS.join(' ')}\n${ctxAllenamento}\n${istruzioniScheda(parametriSalvati)}\n${istruzioniMobilita(parametriSalvati)}\n${formatoAllenamento}\n\nScheda da correggere:\n${testoScheda}` }], PIANO_CHUNK).then(function (r) { fontiNuovoS = r.fonti; return r.testo; });
         const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());
         const probS2 = problemiScheda(nuovoSN);
-        if (!probS2.length || probS2.length < probS.length) testoScheda = nuovoSN;
+        if (!probS2.length || probS2.length < probS.length) { testoScheda = nuovoSN; fontiScheda = unisciFonti(fontiScheda, fontiNuovoS); }
       }
     } catch (e) { console.error('Controllo scheda:', e); }
+    try { testoScheda = controllaCitazioni(testoScheda, fontiScheda, 'piano allenamento'); } catch (e) { console.warn('Citazioni scheda:', e); }
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
     testoScheda = allineaSeparatoriTabella(testoScheda);
+    testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
     let testoNutrizione = t7.trim();
@@ -3886,11 +4002,13 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         console.warn('Piano nutrizionale fuori target:', JSON.stringify(chk.dettagli));
         document.getElementById('spinner-msg').textContent = 'Ricalibro il piano nutrizionale sui target...';
         const d = chk.dettagli;
-        const tentativo = await chiamaClaude([{ role: 'user', content: `Riscrivi il piano nutrizionale in modo che rispetti i target. Errore: giorno allenamento somma ${d.allenamento.somma}kcal invece di ${tdeeAll}; giorno riposo somma ${d.riposo.somma}kcal invece di ${tdeeRip}. ${targetNutrizione} Mantieni lo stesso formato, con i cinque pasti per giorno e le kcal di ciascun pasto. Max 600 parole.\n\nPiano da correggere:\n${testoNutrizione}` }], PIANO_CHUNK).then(function (r) { return r.testo; });
+        let fontiTentativo = null;
+        const tentativo = await chiamaClaude([{ role: 'user', content: `Riscrivi il piano nutrizionale in modo che rispetti i target. Errore: giorno allenamento somma ${d.allenamento.somma}kcal invece di ${tdeeAll}; giorno riposo somma ${d.riposo.somma}kcal invece di ${tdeeRip}. ${targetNutrizione} Mantieni lo stesso formato, con i cinque pasti per giorno e le kcal di ciascun pasto. Max 600 parole.\n\nPiano da correggere:\n${testoNutrizione}` }], PIANO_CHUNK).then(function (r) { fontiTentativo = r.fonti; return r.testo; });
         const chk2 = verificaSommeKcal(tentativo, tdeeAll, tdeeRip);
-        if (chk2.scartoMax < chk.scartoMax) testoNutrizione = tentativo.trim();
+        if (chk2.scartoMax < chk.scartoMax) { testoNutrizione = tentativo.trim(); fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo); }
       }
     } catch (e) { console.error('Sanity check piano nutrizionale:', e); }
+    try { testoNutrizione = controllaCitazioni(testoNutrizione, fontiNutrizione, 'piano nutrizionale'); } catch (e) { console.warn('Citazioni piano nutrizionale:', e); }
     testoNutrizione = allineaCifreSurplus(testoNutrizione, _nut.delta);
     try {
       const eq = equilibraOpzioniPasto(testoNutrizione);
@@ -3899,6 +4017,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
     testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);
+    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';

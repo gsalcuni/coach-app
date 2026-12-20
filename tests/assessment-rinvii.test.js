@@ -43,7 +43,7 @@ test('casi limite: elenchi, frasi senza invito, tabelle e titoli non toccati', (
 });
 
 test('collegamento: il documento passa dal nuovo controllo; le chiamate non della chat escludono le fonti interne', () => {
-  assert.match(html, /let x = togliRinviiMedicoDocumento\(normalizzaAvvisiLimitazione\(togliRimandiInterni/);
+  assert.match(html, /x = togliRinviiMedicoDocumento\(normalizzaAvvisiLimitazione\(togliRimandiInterni\(normalizzaElenchi\(x\)/);
   assert.match(html, /body\.escludiFontiInterne = true;/);
   const src = fs.readFileSync(__dirname + '/../netlify/functions/claude-proxy.js', 'utf8');
   assert.match(src, /filtraFontiInterne\(trovati, body\.escludiFontiInterne === true\)/);

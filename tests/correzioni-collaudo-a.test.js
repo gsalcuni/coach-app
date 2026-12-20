@@ -301,7 +301,7 @@ test('piano e documento: controlli e normalizzazione collegati al flusso di gene
   assert.ok(html.includes('let testoScheda = normalizzaAvvisiLimitazione(t6.trim());'));
   assert.ok(html.includes('verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
   assert.ok(html.includes('const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());'));
-  assert.ok(html.includes('normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(String(t).trim())))'));
+  assert.ok(html.includes('normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x)))'));
   assert.ok(html.includes('verificaParoleDiCura(doc).forEach'), 'parole di cura anche nel controllo del documento');
 });
 
