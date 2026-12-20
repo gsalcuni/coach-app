@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 20 dicembre 2026
 
-**Versione:** commit `178c0b8`, `fd8d175`, `9cc79e3` su branch `v2`.
+**Versione:** commit `178c0b8`, `fd8d175`, `be9b8f4` (deploy), `9cc79e3`, `7bab1b6`, `5c679ed`, `e33c362`, `fc78820`, `951a892`, `9cab343`, `a586544`, `f778f81` su branch `v2`.
 
 ### Chiuso
 
@@ -19,15 +19,25 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 20/12 | Citazioni non verificabili in chat | Il modello poteva inventare autori e riviste; "dal web" non verificabile | Il proxy restituisce le fonti realmente passate al modello; l'app le scrive in fondo alla risposta, divise in Studi e linee guida, Manuali tecnici, Libri di coaching, Altre fonti, Web. Classificazione delle 72 fonti approvata dall'utente |
 | 20/12 | Knowledge mai usata dall'app (incidente) | In chat `fonti_coach` vuoto: su Netlify mancavano `OPENAI_API_KEY` (esisteva solo `MY_OPENAI_API_KEY`) e `PINECONE_API_KEY` (la chiave era stata scritta nel nome di una variabile). Il proxy saltava la ricerca senza errori, probabilmente da circa 3 mesi, anche per la v1 | Create le due variabili con chiavi nuove (rotazione); il proxy ora scrive nel log e in `fonti_coach.errore` le variabili mancanti e gli errori di ricerca (`9cc79e3`). Prova riuscita: ribosio e collagene con fonti reali, nessuna citazione inventata, nessuna dose sul collagene |
 | 20/12 | Regole interne visibili all'utente | Il file delle regole poteva comparire come fonte o essere nominato | Tolto dall'elenco delle fonti; nel contesto del modello è "sintesi delle fonti scientifiche" da non nominare; divieto nel prompt. 296 test |
+| 20/12 | Pulizia chiavi vecchie | Chiavi e variabili non più usate dopo la rotazione | Eliminate su Netlify `MY_OPENAI_API_KEY` e la variabile con il nome della chiave; revocate la chiave OpenAI vecchia e la chiave Pinecone vecchia. Verificato prima su main e v2 che nessuna app le leggesse. La chiave master JSONBin della v1 resta (decisione dell'utente) |
+| 20/12 | Collaudo chat integratori con knowledge attiva | La prima tornata era stata fatta senza knowledge | Superate le domande nuove (proteine in polvere, HMB, ribosio, collagene, ZMA, melatonina, serie per gruppo, creatina con carboidrati, bicarbonato, magnesio): nessuna citazione inventata, nessun nome di file, nessuna dose fuori dal piano tranne le dosi studiate del ribosio. Caso 3: citazioni solo delle fonti ricevute, autore e anno se presenti nel testo (`7bab1b6`) |
+| 20/12 | Sezione Supplementazione collaudata da app | Da verificare con un assessment nuovo | F16-C (82 kg, performance, 3×45): una sola sezione prima delle note, creatina 3 g, caffeina 200 mg (246 ridotti al tetto), proteine in polvere, avvertenza ⚠; nessun integratore nominato altrove |
+| 20/12 | Rinvii al medico nel documento di assessment | Frasi libere "consulta un medico/fisioterapista" e riga ⚠ isolata | Il codice toglie gli inviti a consultare medico/fisioterapista/specialista e la riga ⚠ orfana; disclaimer fisso invariato; assessment e piani senza il file delle regole interne nella ricerca (`5c679ed`). Da verificare nel prossimo assessment |
+| 20/12 | Volume minimo per gruppo muscolare | Il razionale dichiarava rispettato il minimo di 4 serie anche quando non lo era (F16-C: spalle 2, bicipiti 1) | Il codice conta le serie settimanali per gruppo principale, aggiunge conteggio e avviso nel razionale e toglie le frasi false (`e33c362`) |
+| 20/12 | Citazioni nei piani | Il coach poteva citare fonti a memoria | Blocco "FONTI CONSULTATE DALL'APP" scritto dal codice in scheda, piano nutrizionale e assessment; restano solo citazioni di fonti ricevute o fisse dell'app (`fc78820`); chiavi e anni per le 18 fonti senza autore, verificati sui PDF (`951a892`), Pradhan 2014 per la postura da fotografie (`9cab343`); peer review: numeri e date non sono citazioni (`a586544`) |
+| 20/12 | Ricerche nella knowledge per piani e assessment | Con domande in italiano le fonti in inglese venivano recuperate meno (misura in Colab: +0,15-0,2 di punteggio in inglese) | Frasi brevi in inglese da tabelle fisse, più ricerche in parallelo nel proxy (top 20, 2 brani per fonte, 6 in tutto), niente web per i piani; chat invariata (`f778f81`). Task sulla lingua accorpato nel task P1 |
+| 20/12 | Frammenti vecchi salvati solo per i primi 1.000 caratteri | La chat leggeva circa un terzo di ogni frammento indicizzato prima del 20/12 | Task chiuso su Todoist; resta aperto il task P1 sul testo intero del chunk (prova A/B con benchmark) |
+| 20/12 | Master Document | Da allineare ai commit della giornata | Rev. 8.3 e Rev. 8.4 (sera, commit `f778f81`; sezione 7 = specchio di Todoist, 41 task) |
+
+**Test:** nei commit di oggi 15 test nuovi in `tests/fonti-documenti.test.js` (`fc78820`), 4 di regressione (`a586544`), 10 sulle ricerche (`f778f81`); il totale non è riportato nei commit né nel TEST_PLAN.
 
 ### Next steps
-- Pulizia chiavi vecchie: Pinecone `coach-app`, OpenAI `colab-indexing` e vecchia, variabile Netlify `MY_OPENAI_API_KEY` (verificato: nessuna versione dell'app le legge).
-- Collaudo chat con knowledge attiva: ZMA, melatonina (ricerca web), una domanda non sugli integratori; valutare il controllo automatico delle dosi (il ribosio ha riportato le dosi studiate).
-- I collaudi precedenti al 20/12 sono stati fatti senza knowledge: F16-D e il nuovo assessment F16-C saranno i primi con la knowledge attiva.
-- Collaudo da app della sezione Supplementazione (assessment nuovo F16-C).
-- Decidere se togliere dall'indice i due articoli sul somatotipo di atleti agonisti.
-- Reindicizzare le fonti vecchie con testo intero (task); soglia di Tavily (task).
-- Master Document Rev. 8.3.
+1. Collaudo finale F16-D (perdita di peso, principiante, 4 sedute, una limitazione, diario a energia bassa): primo collaudo con knowledge attiva; verificare anche rinvii al medico tolti (`5c679ed`), conteggio serie per gruppo (`e33c362`) e fonti in fondo ai documenti (`fc78820`).
+2. Recupero RAG: verifica della lingua nella chat (task P1).
+3. Controllo automatico della coerenza tra assessment e piano (esercizi attribuiti alla seduta o al blocco sbagliato, task P1).
+4. Testo intero dei chunk: reindicizzazione e benchmark RAG (task P1, prova A/B).
+5. Controllo automatico delle dosi in chat (ribosio) e soglia di Tavily (fonti deboli su melatonina e magnesio).
+6. Decidere se togliere dall'indice i due articoli sul somatotipo di atleti agonisti.
 
 ---
 
