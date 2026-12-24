@@ -59,7 +59,9 @@ test('proxy: etichette non valide ignorate, testo ripulito', () => {
 });
 
 test('anno non verificato: si toglie solo l\'anno; Behm e Weider con anno sbagliato non passano', () => {
-  assert.strictEqual(X.controllaCitazioni('Creatina (NIH 1990).', null), 'Creatina (NIH).');
+  assert.strictEqual(X.controllaCitazioni('Beta-alanina (AIS 1990).', null), 'Beta-alanina (AIS).');
+  assert.strictEqual(X.controllaCitazioni('Creatina (NIH 1990).', null), 'Creatina.');
+  assert.strictEqual(X.controllaCitazioni('Creatina (Kreider 2017; NIH).', null), 'Creatina (Kreider 2017; NIH).');
   assert.strictEqual(X.controllaCitazioni('Volume (Behm 1999).', null), 'Volume.');
   assert.strictEqual(X.controllaCitazioni('Volume (Behm 2023).', null), 'Volume (Behm 2023).', 'pubblicato online nel 2023');
   assert.strictEqual(X.controllaCitazioni('Volume (Granacher e Behm 2019).', null), 'Volume (Granacher e Behm 2019).');
