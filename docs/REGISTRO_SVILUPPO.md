@@ -8,7 +8,9 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 24 dicembre 2026
 
-**Versione:** commit `9823ab6`, `227bf7c`, `1f4fbe4`, `eda5c98`, `ac19a36` e il commit "Piccoli fix" su branch `v2`, solo in locale (non ancora pubblicati). 355 test.
+**Versione:** commit `227bf7c`, `1f4fbe4`, `eda5c98`, `ac19a36`, `8db1539`, `95b7aaf`, `f6ac719`, `ef114ba`, `582b435`, `7d5930f`, `5aa94c4`, `6a33dc7`, `3a604ab` su branch `v2` (pubblicati).
+
+**Test:** 406 (tutti superati sull'ultimo commit `3a604ab`).
 
 ### Sviluppato, da collaudare dopo il push
 
@@ -20,7 +22,6 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Limitazioni nelle ricerche | "Protrusione L5-S1" non era riconosciuta; con 3 rilievi posturali le limitazioni restavano fuori dalla ricerca | Termini aggiunti (protrusione, discopatia, bulging); le limitazioni passano prima della postura |
 | 24/12 | Ora dei messaggi in chat | Domanda e risposta salvate con la stessa ora | La domanda prende l'ora di invio |
 | 24/12 | Testi | "Cosa sono fiero di oggi", "perdita_peso", scheda Push/Pull superata nella Nutrizione | Testi corretti; obiettivo con il nome del menu |
-
 | 24/12 | Decisione A: rinvio al medico | Il modello decideva se e come scriverlo; i prompt si contraddicevano | Il modello riconosce e copia le parole dell'utente, il codice le verifica e scrive la frase fissa; gli altri rinvii si tolgono dall'assessment. In chat segnale nascosto e frase una volta per limitazione. 362 test. Solo in locale, da collaudare |
 | 24/12 | Core in base alla durata | Il prompt diceva "solo 2 esercizi" e poi elencava le serie di 4 (F16-C, 45 minuti: 4 esercizi) | Esercizi e serie in un solo punto, scelti in base alla durata; se con 45 minuti il core ha più di 2 esercizi la scheda si riscrive. 365 test. Solo in locale, da collaudare |
 | 24/12 | Fonti in chat e ricerca web | Riferimenti a "knowledge" e nomi di file (8 in 5 risposte); nessun controllo sulle citazioni; pagine web fuori tema da siti ammessi | Etichette, controllo delle citazioni prima di mostrare la risposta, soglia di pertinenza sul web (0,4, da tarare) e in fondo solo le pagine usate. 372 test. Solo in locale, da collaudare |
@@ -35,12 +36,17 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Accesso scaduto (401) | Errore generico | Avviso con il pulsante "Ricarica la pagina" |
 | 24/12 | Decisione D: ricerca in chat in due lingue | Domande in italiano, studi in inglese: la chat finiva sul web | Il modello traduce, il proxy cerca nelle due lingue, web solo se falliscono entrambe. Interruttore `RICERCA_CHAT`, prova con `?ricerca=italiano`. Da collaudare |
 | 24/12 | Control-check prima del push | Errori trovati rileggendo il codice: la domanda dell'utente non entrava nel testo da tradurre; il filtro postura-protrusione tagliava parole ("lombar.") e toglieva frasi corrette; "retroversione senza flettere" non veniva tolta; una seconda tabella nel riscaldamento poteva essere fusa | Corretti, con test sui casi avversari (406 test) e generazione completa provata in browser con modello finto su F16-E, F16-C e modalità precedente |
+| 24/12 | Testi verificati nell'app (Todoist) | "Cosa sono fiero di oggi" e "perdita_peso" | Verificati da Gianluca dopo `8db1539`: "Di cosa sono fiero oggi" e "Performance atletica"; task chiusi |
+| 24/12 | Testo duplicato alla giunzione delle continuazioni (Todoist) | "4-54-5", "(ACSM 2(ACSM 2009)" e "0,88" spezzato | Verificato sul deploy `8db1539` con F16-C e F16-E (6 documenti): nessun testo duplicato, nessun numero spezzato. Chiuso; si ricontrolla in F16-D |
+| 24/12 | Pulsante chat sopra "+ Registra" (Todoist) | Il pulsante flottante copriva "+ Registra" nel tab Allenamento | Verificato da Gianluca su iPhone: il problema non si ripresenta, nessuna modifica al codice. Chiuso |
 
 ### Next steps
 
-1. Push, poi collaudo F16-C (formula generica assente, 5 citazioni controllate a mano, "0,88" intero) e F16-E (protrusione L5-S1).
+1. Collaudo F16-C (formula generica assente, 5 citazioni controllate a mano) e F16-E (protrusione L5-S1) sul deploy di `3a604ab`, compresi gli interruttori `PROIEZIONE_MODO` e `RICERCA_CHAT`.
 2. Fonti fisse dell'app nel blocco fonti (nomi da confermare).
-3. Pulsante chat che copre "+ Registra": da verificare su iPhone.
+3. Collaudo finale F16-D: perdita di peso, principiante, 4 sedute, una limitazione dichiarata, diario ≥ 7 voci (P1).
+4. Controllo automatico della coerenza tra assessment e piano: esercizi attribuiti alla seduta o al blocco sbagliato (P1).
+5. Recupero RAG: verifica della lingua nella chat, con la ricerca in due lingue appena pubblicata (P1).
 
 ---
 
