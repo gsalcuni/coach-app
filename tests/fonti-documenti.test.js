@@ -88,7 +88,7 @@ test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco co
 
 // ---------------- Passo B ----------------
 test('ogni fonte della classificazione ha chiavi e anni (quarto e quinto campo)', () => {
-  assert.strictEqual(X.CLASSIFICAZIONE_FONTI.length, 72);
+  assert.strictEqual(X.CLASSIFICAZIONE_FONTI.length, 74);
   X.CLASSIFICAZIONE_FONTI.forEach(c => { assert.ok(Array.isArray(c[3]) && Array.isArray(c[4]), c[0]); });
 });
 
@@ -198,7 +198,7 @@ test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della kn
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2014).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura (Pradhan 2014).');
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2016).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura.', 'anno sbagliato');
   const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
-  assert.strictEqual(JSON.stringify(senza), '["mentzer","Coaching_Methodology","Relentless","Flow"]', 'senza chiavi solo il manuale interno e i testi scritti da altri (24/12)');
+  assert.strictEqual(JSON.stringify(senza), '["mentzer","Coaching_Methodology","Flow"]', 'senza chiavi solo il manuale interno e i testi scritti da altri (24/12)');
 });
 
 // ---------------- Peer review del 20/12/2026 ----------------
