@@ -33,7 +33,8 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | "Supplementazione proteica" | Dato ambiguo nel prompt | "Proteine totali della giornata, dal cibo" |
 | 24/12 | Riscaldamento a 5 colonne | Cella senza titolo | Unita alle note, anche nei piani già salvati |
 | 24/12 | Accesso scaduto (401) | Errore generico | Avviso con il pulsante "Ricarica la pagina" |
-| 24/12 | Decisione D: ricerca in chat in due lingue | Domande in italiano, studi in inglese: la chat finiva sul web | Il modello traduce, il proxy cerca nelle due lingue, web solo se falliscono entrambe. Interruttore `RICERCA_CHAT`, prova con `?ricerca=italiano`. 405 test e prova in browser con dati finti. Solo in locale, da collaudare |
+| 24/12 | Decisione D: ricerca in chat in due lingue | Domande in italiano, studi in inglese: la chat finiva sul web | Il modello traduce, il proxy cerca nelle due lingue, web solo se falliscono entrambe. Interruttore `RICERCA_CHAT`, prova con `?ricerca=italiano`. Da collaudare |
+| 24/12 | Control-check prima del push | Errori trovati rileggendo il codice: la domanda dell'utente non entrava nel testo da tradurre; il filtro postura-protrusione tagliava parole ("lombar.") e toglieva frasi corrette; "retroversione senza flettere" non veniva tolta; una seconda tabella nel riscaldamento poteva essere fusa | Corretti, con test sui casi avversari (406 test) e generazione completa provata in browser con modello finto su F16-E, F16-C e modalità precedente |
 
 ### Next steps
 

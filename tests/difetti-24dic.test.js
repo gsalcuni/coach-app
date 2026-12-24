@@ -10,7 +10,7 @@ const proxy = require('../netlify/functions/claude-proxy.js');
 const b = n => html.match(new RegExp('// ' + n + '-START([\\s\\S]*?)// ' + n + '-END'))[1];
 const log = [], nuovo = extra => { const c = Object.assign({ console: { info: x => log.push(x), warn() {} }, setTimeout, clearTimeout, URLSearchParams, location: { search: '' } }, extra); vm.createContext(c); return c; };
 const ctx = nuovo();
-vm.runInContext(b('SCHEDA-FLEX') + b('COERENZA') + b('INDICI') + b('NUTRI-CALC') + b('PRESC') + b('COACH-REGOLE') + b('RICERCA-CHAT') + ';this.X={datiCalcolatiChat,volumePerGruppo,kcalPerPasto,RIPARTIZIONE_PASTI,verificaCoerenzaDocumentoPiano,togliMetodiFuoriPiano,togliNessoPosturaDisco,unisciCelleInPiu,correggiNoteSalvate,estraiPrescrizioni,REGOLE_COACH,REGOLA_POSTURA_DISCO,leggiTraduzione,traduciPerRicerca,domandaTraduzione,calcolaNutrizione};', ctx);
+vm.runInContext(b('SCHEDA-FLEX') + b('COERENZA') + b('INDICI') + b('NUTRI-CALC') + b('PRESC') + b('COACH-REGOLE') + b('RICERCA-CHAT') + ';this.X={datiCalcolatiChat,volumePerGruppo,kcalPerPasto,RIPARTIZIONE_PASTI,verificaCoerenzaDocumentoPiano,togliMetodiFuoriPiano,togliNessoPosturaDisco,posturaSenzaNesso,unisciCelleInPiu,correggiNoteSalvate,estraiPrescrizioni,REGOLE_COACH,REGOLA_POSTURA_DISCO,leggiTraduzione,traduciPerRicerca,domandaTraduzione,calcolaNutrizione};', ctx);
 const X = ctx.X, D = __dirname + '/fixtures/', fx = f => fs.readFileSync(D + f, 'utf8');
 const E = { sesso: 'M', peso: 82, altezza: 185, eta: 49, lavoro: 'sedentario', livello: 'intermedio', giorni: 4, durata: 60, obiettivo: 'definizione' };
 const PE = fx('piano_allenamento_24dic_f16e.txt'), ASS = fs.readdirSync(D).filter(f => /^assessment/.test(f)), PIANI = fs.readdirSync(D).filter(f => /^piano/.test(f) && !/nutriz/.test(f));
@@ -57,6 +57,18 @@ test('postura e disco: tolto il nesso, tenute le due informazioni; documenti ver
   assert.ok(X.REGOLE_COACH.includes(X.REGOLA_POSTURA_DISCO));
 });
 
+test('controllo del 24/12: il nesso si toglie senza rovinare le frasi né perdere i rilievi', () => {
+  const f = X.togliNessoPosturaDisco;
+  [['Iperlordosi lombare compatibile con la protrusione L5-S1.', 'Iperlordosi lombare.'], ['L\'iperlordosi lombare è compatibile con la protrusione L5-S1 dichiarata.', 'L\'iperlordosi lombare emerge dall\'analisi posturale.'],
+    ['L\'anteroversione e l\'iperlordosi possono aggravare la protrusione L5-S1. Lavora sul core.', 'L\'anteroversione e l\'iperlordosi emergono dall\'analisi posturale. Lavora sul core.'], ['Protrusione L5-S1 associata a iperlordosi lombare con anteroversione.', 'Protrusione L5-S1 e iperlordosi lombare con anteroversione.'],
+    ['| Sagittale | Iperlordosi, coerente con la protrusione L5-S1 | x |', '| Sagittale | Iperlordosi | x |'], ['**Iperlordosi lombare**, coerente con la **protrusione L5-S1**.', '**Iperlordosi lombare**.']].forEach(([a, o]) => assert.strictEqual(f(a), o, a));
+  ['Protrusione L5-S1 dichiarata, iperlordosi legata alla postura seduta prolungata.', 'Iperlordosi lombare legata alla postura sedentaria e protrusione L5-S1 dichiarata.', 'Iperlordosi associata a debolezza dei glutei; protrusione L5-S1 dichiarata.', 'Protrusione L5-S1 e iperlordosi, correlata a flessori corti, richiedono attenzione alla postura.'].forEach(a => assert.strictEqual(f(a), a));
+  const g = 'La protrusione L5-S1 è coerente con il quadro di iperlordosi.'; assert.strictEqual(f(g), ''); assert.strictEqual(X.posturaSenzaNesso(g), g, 'la postura guida la mobilità: il rilievo non si perde');
+  // combinazioni: nessuna parola tagliata a metà, nessuna doppia punteggiatura
+  for (const s of ['Iperlordosi lombare', 'Lieve anteroversione del bacino', 'Postura con curva lombare accentuata']) for (const c of [' coerente con', ', compatibile con', ' è associata a', ' che può aggravare', ' (collegata a', ', probabilmente legata a']) for (const d of [' la protrusione L5-S1', ' una nota protrusione discale', ' ernia L4-L5'])
+    for (const z of ['.', '; spalle in avanti.', ', spalle in avanti.']) { const o = f(s + c + d + (c.includes('(') ? ')' : '') + z); assert.ok(o.startsWith(s) && /^(?: emerge dall'analisi posturale)?[.;,]/.test(o.slice(s.length)) && !/[,;.]{2}|\(|\)|protrus|ernia/.test(o), s + c + d + z + ' => ' + o); }
+});
+
 test('proteine: il prompt dice totali e dal cibo', () => { assert.match(html, /'Proteine totali della giornata: ' \+ n\.allenamento\.proteine[\s\S]{0,80}dal cibo\. È il fabbisogno complessivo, non un integratore/); });
 
 test('riscaldamento: quinta cella unita alle note, serie e nomi invariati, altri piani intatti', () => {
@@ -64,6 +76,7 @@ test('riscaldamento: quinta cella unita alle note, serie e nomi invariati, altri
   PIANI.forEach(f => { const a = fx(f), o = X.unisciCelleInPiu(a); if (a !== o) cambiati++; assert.strictEqual(X.unisciCelleInPiu(o), o);
     const s = t => JSON.stringify(Object.entries(X.estraiPrescrizioni(t)).map(([k, v]) => [k, Object.entries(v).map(([n, x]) => [n, x.sr])])); assert.strictEqual(s(a), s(o), f); });
   assert.strictEqual(cambiati, 3);
+  const due = '## 3) RISCALDAMENTO\n| # | Es | Note |\n|---|---|---|\n| 1 | a | b |\n\n| # | Es | Durata | Note |\n|---|---|---|---|\n| 1 | a | 2 | b |'; assert.strictEqual(X.unisciCelleInPiu(due), due, 'una seconda tabella con più colonne resta com\'è');
   const o = X.correggiNoteSalvate(PE); assert.match(o, /isometrica 2 sec in cima — Prima dell'allenamento \|\n/); assert.match(X.estraiPrescrizioni(o).MOB['Glute Bridge'].note, /Prima dell'allenamento$/);
 });
 
@@ -88,6 +101,8 @@ test('ricerca in chat: la traduzione si usa solo se è una frase breve in ingles
   assert.strictEqual(await T(async () => 'deadlift and lumbar spine load'), 'deadlift and lumbar spine load');
   assert.strictEqual(await T(async () => { throw new Error('504'); }), ''); assert.strictEqual(await T(() => new Promise(() => {}), undefined, 20), '');
   assert.strictEqual(await T(() => assert.fail('non serve'), 'ok grazie'), '');
+  // bug trovato nel controllo: la domanda non entrava nel testo per il modello
+  assert.ok(X.domandaTraduzione('Posso fare lo stacco da terra?', []).includes('«Posso fare lo stacco da terra?»')); assert.doesNotMatch(X.domandaTraduzione('Prova', []), /String\(|slice|undefined/);
   assert.match(X.domandaTraduzione('E per le gambe?', [{ role: 'user', content: 'Quante serie per il petto?' }, { role: 'assistant', content: '10' }, { role: 'user', content: 'E per le gambe?' }]), /Utente: Quante serie per il petto\?\nCoach: 10/);
   const v = nuovo({ location: { search: '?ricerca=italiano' } }); vm.runInContext(b('RICERCA-CHAT') + ';this.T=traduciPerRicerca;', v); assert.strictEqual((await v.T('Posso fare lo stacco?', [], () => assert.fail('modalità precedente'))).frase, '');
 });

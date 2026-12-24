@@ -1857,8 +1857,9 @@ function contestoSaluteChat(segnalate) {
 // Diviso tra codice e modello: il codice trova la frase e decide da solo sugli esercizi noti; solo se non conosce l'esercizio chiede al modello.
 // Senza una risposta chiara l'indicazione si toglie. Nell'hip thrust, nel ponte, nello stretching e nel core è corretta e non si tocca.
 const RETRO_RE = /retrover|\b(?:curva|incurva|arrotonda|fletti)\w*\s+(?:la|il)\s+(?:schiena|lombare|rachide|colonna)/i;
-const RETRO_NEGATA_RE = /\b(?:evita\w*|non|senza|mai|niente|nessuna)\b/i;
-const RETRO_CORRETTA_RE = /hip thrust|glute bridge|\bponte\b|stretching|dead bug|\bplank\b|bird dog/i;
+// La negazione vale solo se sta prima ed è legata a quella parola: "in retroversione senza inarcare" resta un'indicazione da togliere
+const RETRO_NEGATA_RE = /\b(?:evita\w*|non|senza|mai|niente|nessuna)\b(?:(?!\s(?:ma|e\s+(?:mantieni|porta|tieni|mantenendo|portando))\s)[^;,.])*?(?:retrover|(?:curva|incurva|arrotonda|fletti))/i;
+const RETRO_CORRETTA_RE = /hip thrust|glute bridge|\bponte\b|stretch|allungament|dead bug|\bplank\b|bird dog/i;
 const CERNIERA_RE = /\bstacc(?:o|hi)\b|deadlift|\brumen|good morning|\brdl\b/i;
 const RETRO_RISCHIO_RE = new RegExp(CERNIERA_RE.source + '|squat|rematore|\\brow\\b|leg press|\\bpressa\\b', 'i');
 function fraseRetroversione(x) { return RETRO_RE.test(x) && !RETRO_NEGATA_RE.test(x) && !/scapol/i.test(x); }
@@ -1872,7 +1873,7 @@ function noteConRetroversione(testo) {
     let i = 1;
     while (i < c.length && (!c[i].trim() || /^[\s*#]*\d*[\s*]*$/.test(c[i]))) i++;
     const nome = (c[i] || '').replace(/\*\*/g, '').trim();
-    if (!nome || RETRO_CORRETTA_RE.test(nome)) return;
+    if (!nome || (RETRO_CORRETTA_RE.test(nome) && !CERNIERA_RE.test(nome))) return;
     for (let k = i + 1; k < c.length; k++) {
       if (dividiNota(c[k]).some(fraseRetroversione)) out.push({ riga: riga, cella: k, nome: nome, nota: c[k].trim(), tipo: RETRO_RISCHIO_RE.test(nome) ? 'togli' : 'dubbio' });
     }
@@ -1940,26 +1941,45 @@ function togliMetodiFuoriPiano(doc, piano) {
 // Nesso tra postura e disco (F16-E: "iperlordosi lombare con anteroversione del bacino, coerente con la protrusione L5-S1"): nessuna fonte della knowledge lo sostiene.
 // Finché la decisione C non porta una fonte, il codice toglie il collegamento e lascia le due informazioni separate. Le frasi sulla scelta degli esercizi non si toccano.
 const DISCO_SRC = '(?:protrusion\\w*|erni[ae]\\b|discopat\\w*|bulging)', POSTURA_SRC = '(?:iperlordos|lordos|anteroversion|cifos|postur|curva lombare)';
-const NESSO_SRC = '(?:(?:in\\s+modo\\s+)?(?:coerent[ei]|compatibil[ei]|in linea|correlat[aeio]|associat[aeio]|collegat[aeio]|legat[aeio]|dovut[aeio]|riconducibil[ei]|causat[aeio])\\s|(?:che\\s+)?(?:(?:può|possono)\\s+)?(?:aver\\s+)?(?:spiega\\w*|aggrava\\w*|favori\\w+|causa(?:re|no)?|contribui\\w+)\\s)';
+const NESSO_AGG = '(?:(?:\\w+mente|spesso|anche)\\s+)?(?:in\\s+modo\\s+)?(?:coerent[ei]|compatibil[ei]|in\\s+linea|correlat[aeio]|associat[aeio]|collegat[aeio]|legat[aeio]|dovut[aeio]|riconducibil[ei]|causat[aeio])';
+const NESSO_VERBO = '(?:(?:può|possono)\\s+)?(?:aver\\s+)?(?:spieg|aggrav|peggior|favor|caus|contribui)\\w+';
+// Tra il nesso e il disco solo parole di collegamento: "legata alla postura sedentaria e protrusione dichiarata" non è un nesso
+const NESSO_RESTO = '(?:(?:con|ad?|al|alla|da|dal|dalla|di|del|della|in|il|la|lo|un|una|possibile|nota|presenza|quadro|sintomatologia|comparsa|tua|sua)\\s+|(?:all|dall|dell|l|un)[\'’]\\s*|\\*\\*)*';
+const NESSO_FINE = '[^,.;:|()\\n]*?(?=\\s*(?:[,.;:|()\\n]|$))';
 function togliNessoPosturaDisco(testo) {
   const POST = new RegExp(POSTURA_SRC, 'i'), DISCO = new RegExp(DISCO_SRC, 'i'), SCELTA = /eserciz|scelt|\b(?:il|nel|dal|del|al) piano\b(?! (?:sagitt|front|trasv))|variant|sedut|inserit|preferit|riduc|\bnon\b/i;
-  const coda = new RegExp('\\s*[,(–—-]?\\s*(?:(?:e|è|sono)\\s+)?' + NESSO_SRC + '[^,.;:|()\\n]*' + DISCO_SRC + '[^,.;:|()\\n]*\\)?', 'gi');
-  const inverso = new RegExp(DISCO_SRC + '[^.;:|\\n]*' + NESSO_SRC + '[^.;:|\\n]*' + POSTURA_SRC, 'i');
-  const t = String(testo || '').split('\n').map(function (l) {
-    if (!DISCO.test(l) || !POST.test(l)) return l;
-    return l.replace(coda, function (m, pos) {
-      const prima = l.slice(0, pos).split(/[.;|]\s/).pop();
-      return POST.test(prima) && !SCELTA.test(prima) ? '' : m;
-    });
+  const disco = '\\s+' + NESSO_RESTO + DISCO_SRC + NESSO_FINE;
+  // "è coerente con la protrusione", "può aggravare la protrusione": il fatto resta, cambia ciò che se ne dice
+  const predicato = new RegExp('\\s(?:(è|sono)\\s+' + NESSO_AGG + '|' + NESSO_VERBO + ')' + disco, 'gi');
+  // ", coerente con la protrusione", "(associata a …)", "che può aggravare …": si taglia
+  const attributo = new RegExp('(?:\\s*[,(–—]\\s*|\\s+)(?:e\\s+)?(?:' + NESSO_AGG + '|che\\s+(?:è\\s+' + NESSO_AGG + '|' + NESSO_VERBO + '))' + disco + '(?:\\s*\\))?', 'gi');
+  // disco prima e postura dopo, nella stessa frase e senza altra postura in mezzo
+  const inizio = '(' + DISCO_SRC + '(?:(?!' + POSTURA_SRC + ')[^,.;:|\\n]){0,60}?)';
+  const inversoAgg = new RegExp(inizio + '\\s+' + NESSO_AGG + '\\s+' + NESSO_RESTO + '(?=' + POSTURA_SRC + ')', 'gi');
+  const inversoFrase = new RegExp(inizio + '\\s+(?:(?:è|sono)\\s+' + NESSO_AGG + '|' + NESSO_VERBO + ')\\s+' + NESSO_RESTO + POSTURA_SRC, 'i');
+  const legato = function (l, pos) { const prima = l.slice(0, pos).split(/[.;|]\s/).pop(); return POST.test(prima) && !SCELTA.test(prima); };
+  const riga = function (l) { return DISCO.test(l) && POST.test(l); };
+  let t = String(testo || '');
+  if (!t.split('\n').some(riga)) return t;
+  if (inversoFrase.test(t)) t = togliFrasiDocumento(t, function (f) { return inversoFrase.test(f) && !SCELTA.test(f); });
+  return t.split('\n').map(function (l) {
+    if (!riga(l)) return l;
+    l = l.replace(attributo, function (m) { const pos = arguments[arguments.length - 2]; return legato(l, pos) && !/(?:^|\s)(?:è|sono)$/.test(l.slice(0, pos)) ? '' : m; });
+    l = l.replace(predicato, function (m) { const pos = arguments[arguments.length - 2]; if (!legato(l, pos) || /\sche$/.test(l.slice(0, pos))) return m; return (/^\s(?:sono|possono|\w+no)\s/i.test(m) ? ' emergono' : ' emerge') + ' dall\'analisi posturale'; });
+    return l.replace(inversoAgg, function (m, prima) { const pos = arguments[arguments.length - 2]; return SCELTA.test(l.slice(0, pos).split(/[.;|]\s/).pop()) || /\s(?:è|sono)$/.test(prima) ? m : prima + ' e '; });
   }).join('\n');
-  return inverso.test(t) ? togliFrasiDocumento(t, function (f) { return inverso.test(f) && !SCELTA.test(f); }) : t;
+}
+// La postura guida riscaldamento e mobilità: se togliendo il nesso si perdesse un rilievo, resta la frase originale
+function posturaSenzaNesso(t) {
+  const x = togliNessoPosturaDisco(t);
+  return JSON.stringify(bisognoPosturale(x)) === JSON.stringify(bisognoPosturale(t)) ? x : t;
 }
 // (24/12/2026) Riscaldamento: il modello scrive "Prima/Dopo l'allenamento" in una quinta cella senza titolo. Le celle in più rispetto all'intestazione si uniscono alle note.
 function unisciCelleInPiu(testo) {
   let colonne = 0, dentro = false;
   return String(testo || '').split('\n').map(function (l) {
     if (/^\s*#/.test(l)) { dentro = /RISCALDAMENTO|MOBILIT/i.test(l) && !/GIORNO/i.test(l); colonne = 0; return l; }
-    if (!dentro || !/^\s*\|.*\|\s*$/.test(l)) { if (!l.trim()) return l; colonne = 0; return l; }
+    if (!dentro || !/^\s*\|.*\|\s*$/.test(l)) { colonne = 0; return l; }
     const c = l.trim().slice(1, -1).split('|');
     if (!colonne) { colonne = c.length; return l; }
     if (colonne < 3 || c.length <= colonne || /^[\s:|-]+$/.test(l)) return l;
@@ -4538,7 +4558,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
     const iamCalcolato = valutaIAM(parametriSalvati, statoDiario);
     const r1 = {
       somatotipo: getVal(lines1, 'SOMATOTIPO') || 'Ecto-mesomorfo',
-      postura: togliNessoPosturaDisco(getVal(lines1, 'POSTURA')) || 'Postura da valutare',
+      postura: posturaSenzaNesso(getVal(lines1, 'POSTURA')) || 'Postura da valutare',
       iam: iamCalcolato.esito,
       iam_desc: iamCalcolato.descrizione,
       salute_dichiarata: dichiarazioniSalute(parametriSalvati, getVal(lines1, 'SALUTE:'))
@@ -5742,7 +5762,7 @@ function domandaTraduzione(testo, storia) {
   const prima = (storia || []).slice(-3, -1).map(function (m) { return (m.role === 'user' ? 'Utente: ' : 'Coach: ') + String(m.content).replace(/\s+/g, ' ').slice(0, 300); }).join('\n');
   return 'Devi preparare una ricerca in un archivio di studi scientifici e libri in inglese su allenamento, nutrizione, postura, abitudini e coaching mentale. Non rispondere al messaggio.\n'
     + (prima ? 'Scambio precedente, solo per capire di cosa si parla:\n' + prima + '\n' : '')
-    + 'Messaggio dell\'utente:  + String(testo).slice(0, 600) + \n'
+    + 'Messaggio dell\'utente: «' + String(testo).slice(0, 600) + '»\n'
     + 'Scrivi una sola riga in inglese, da 4 a 15 parole, con i termini tecnici che userebbe uno studio su questo argomento. Se il messaggio non pone un argomento da cercare (saluti, conferme, racconto personale) scrivi solo NESSUNA.';
 }
 // Accetta solo una riga breve e plausibile; tutto il resto vale come "nessuna traduzione" e si cerca come prima

@@ -25,12 +25,13 @@ test('piani veri: cambia una sola riga, quella di F16-E, e nessuna domanda al mo
 
 test('esercizi noti: si toglie senza chiedere, qualunque cosa dica il modello', async () => {
   for (const [n, t, atteso] of [['Stacco rumeno con bilanciere', 'Bacino in retroversione; scendi piano', 'Scendi piano; schiena neutra, movimento dalle anche'], ['**Good morning**', 'Schiena neutra. Mantieni il bacino in leggera retroversione.', 'Schiena neutra.'],
-    ['Rematore con bilanciere', 'Schiena neutra e bacino in retroversione', 'Schiena neutra'], ['Goblet squat', 'Retroversione in basso; talloni a terra', 'Talloni a terra'], ['Leg press', 'Bacino in retroversione', 'Movimento controllato'], ['Stacco a gambe tese', 'Curva la lombare in basso', 'Schiena neutra, movimento dalle anche']])
+    ['Rematore con bilanciere', 'Schiena neutra e bacino in retroversione', 'Schiena neutra'], ['Goblet squat', 'Retroversione in basso; talloni a terra', 'Talloni a terra'], ['Leg press', 'Bacino in retroversione', 'Movimento controllato'], ['Stacco a gambe tese', 'Curva la lombare in basso', 'Schiena neutra, movimento dalle anche'],
+    ['Stacco rumeno', 'Bacino in retroversione senza flettere la lombare', 'Schiena neutra, movimento dalle anche'], ['Stacco rumeno o hip thrust', 'Bacino in retroversione', 'Schiena neutra, movimento dalle anche']])
     assert.strictEqual(nota(await X.controllaNoteRetroversione(riga(n, t), async () => assert.fail('non deve chiedere'))), atteso, n);
 });
 
 test('indicazioni corrette o negate: mai toccate', async () => {
-  for (const [n, t] of [['Hip thrust con bilanciere', 'Bacino in retroversione al top'], ['Ponte per i glutei', 'Retroversione in cima'], ['Stretching flessori dell\'anca', 'Bacino in retroversione attiva'], ['Stacco rumeno', 'Evita la retroversione; schiena neutra'], ['Stacco rumeno', 'Schiena neutra; non arrotondare la lombare'], ['Face pull', 'Gomiti alti, retroversione scapolare'], ['Goblet squat', 'Profondità controllata senza perdere la curva lombare']])
+  for (const [n, t] of [['Hip thrust con bilanciere', 'Bacino in retroversione al top'], ['Ponte per i glutei', 'Retroversione in cima'], ['Stretching flessori dell\'anca', 'Bacino in retroversione attiva'], ['Stacco rumeno', 'Evita la retroversione; schiena neutra'], ['Stacco rumeno', 'Schiena neutra; non arrotondare la lombare'], ['Face pull', 'Gomiti alti, retroversione scapolare'], ['Hip flexor stretch', 'Bacino in retroversione'], ['Stacco rumeno', 'Non andare in retroversione'], ['Goblet squat', 'Evita di curvare la schiena; talloni a terra'], ['Goblet squat', 'Profondità controllata senza perdere la curva lombare']])
     assert.strictEqual(await X.controllaNoteRetroversione(riga(n, t), async () => assert.fail('non deve chiedere')), riga(n, t), n);
 });
 
