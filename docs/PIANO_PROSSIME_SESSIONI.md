@@ -126,7 +126,7 @@ Regole che valgono per tutte le attività: solo branch v2; una attività alla vo
 ### Incoerenze trovate leggendo tutte le istruzioni passate al modello (24/12)
 Corrette con la decisione A: (1) assessment con permesso e divieto di rinviare al medico; (2) piani con "non adattare il piano da solo" e "adatta gli esercizi alla limitazione"; (3) chat che ignorava una limitazione dichiarata oggi perché assente dall'assessment; (4) documento autorizzato a riportare ⚠ anche senza un esercizio.
 Aperte:
-- a. Core: "solo Dead Bug e Bird Dog" con poco tempo, ma la riga dopo elenca le serie di tutti e quattro gli esercizi.
+- a. (CORRETTA in locale il 24/12: esercizi e serie in un solo punto, scelti in base alla durata; controllo sul numero con riscrittura) Core: "solo Dead Bug e Bird Dog" con poco tempo, ma la riga dopo elenca le serie di tutti e quattro gli esercizi.
 - b. Proiezione breve a schermo (chiamata 5): chiede numeri su peso, misure e forza senza passare il deficit calcolato; può contraddire la proiezione del documento.
 - c. Piano breve (chiamata 2): formato fisso Push/Pull/Total Body qualunque sia il numero di sedute, senza regole sulle limitazioni; si usa solo se manca il piano completo.
 - d. Fonti in chat: "scrivi 'secondo le fonti della knowledge'", formula vietata nei piani.

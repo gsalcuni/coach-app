@@ -1069,14 +1069,21 @@ function riepilogoScheda(p) {
   };
 }
 // Core: sempre presente; con problemi o dolori alla schiena è obbligatorio in ogni seduta. Con poco tempo (30-45 min) solo gli esercizi essenziali.
+// Unico punto con esercizi e serie del core (24/12/2026): prima il prompt della scheda elencava sempre le serie di tutti e quattro, anche con poco tempo.
+const CORE_SERIE = [['Dead Bug', '2x10'], ['Bird Dog', '2x10'], ['Pallof Press', '2x12'], ['Plank TRX', '3x30sec']];
 const CORE_ESSENZIALI = ['Dead Bug', 'Bird Dog'];
+function corePerDurata(durata) {
+  const poco = (parseInt(durata, 10) || 0) <= 45;
+  return CORE_SERIE.filter(function (x) { return !poco || CORE_ESSENZIALI.indexOf(x[0]) >= 0; });
+}
 function haProblemiSchiena(limitazioni) {
   return /schiena|lomb|dors|cervical|sciat|ernia|protrusion|disc[oi]|colonna|scoliosi|\bL\d\s*-?\s*S\d|mal di schiena/i.test(String(limitazioni || ''));
 }
 function regolaCore(p) {
   const poco = (parseInt(p && p.durata, 10) || 0) <= 45;
   const schiena = haProblemiSchiena(p && p.limitazioni);
-  const quali = poco ? 'solo gli esercizi essenziali (' + CORE_ESSENZIALI.join(' e ') + ')' : 'Dead Bug, Bird Dog, Pallof Press e Plank TRX';
+  const quali = (poco ? 'solo questi esercizi essenziali, nessun altro: ' : 'questi esercizi: ') +
+    corePerDurata(p && p.durata).map(function (x) { return x.join(' '); }).join(', ');
   return (schiena ? 'CORE OBBLIGATORIO in ogni seduta, senza eccezioni: l\'utente ha problemi o dolori alla schiena. ' : 'CORE: ') +
     'si fa nel riscaldamento e non conta nel tetto di serie; ' + (poco ? 'poiché il tempo è poco, ' : '') + 'inserisci ' + quali + '.';
 }
@@ -1185,6 +1192,8 @@ function validaPianoSedute(parsed, p) {
   if (!r.ok) return { ok: true, problemi: [] };
   const problemi = [];
   if (!parsed.nuovo || parsed.sessioni.length !== r.n) problemi.push('Servono esattamente ' + r.n + ' sedute intitolate "GIORNO n — titolo"; ne ho trovate ' + (parsed.nuovo ? parsed.sessioni.length : 0) + '.');
+  const coreAtteso = corePerDurata(r.durata);
+  if (r.durata <= 45 && parsed.core && parsed.core.length > coreAtteso.length) problemi.push('Il core ha ' + parsed.core.length + ' esercizi: con sedute da ' + r.durata + ' minuti deve avere solo ' + coreAtteso.map(function (x) { return x.join(' '); }).join(' e ') + '. Togli gli altri dalla tabella e dal razionale.');
   const minEs = r.durata <= 30 ? 2 : 3;
   parsed.sessioni.forEach(function (s, i) {
     if (s.esercizi.length < minEs) problemi.push('La seduta ' + (i + 1) + ' ha meno di ' + minEs + ' esercizi.');
@@ -4206,7 +4215,7 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
 ${istruzioniScheda(parametriSalvati)}
 ${istruzioniMobilita(parametriSalvati)}
-Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PROGRESSIONE indicata sopra (nessun valore in kg), RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)RISCALDAMENTO E MOBILITÀ (vedi istruzione sopra) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
+Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PROGRESSIONE indicata sopra (nessun valore in kg), RIR 2-3, deload settimana 7-8 2)CORE (esercizi e serie della regola CORE indicata sopra) 3)RISCALDAMENTO E MOBILITÀ (vedi istruzione sopra) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
     const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}${REGOLA_SALUTE_PIANI}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
@@ -4769,7 +4778,7 @@ function mostraReport(assessment) {
   if (assessment.parametri) popolaTabNutrizioneAssessment(r.piano_nutrizionale_completo || r.piano_dieta, assessment.parametri);
 
   // Popola tab Allenamento con piano assessment
-  if (r.piano_allenamento_completo || r.piano_allenamento) popolaTabAllenamentoAssessment(r.piano_allenamento_completo || r.piano_allenamento);
+  if (r.piano_allenamento_completo || r.piano_allenamento) popolaTabAllenamentoAssessment(r.piano_allenamento_completo || r.piano_allenamento, assessment.parametri);
 }
 
 /* =========================================================
@@ -4903,7 +4912,7 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
 /* =========================================================
    POPOLA TAB ALLENAMENTO DA ASSESSMENT
 ========================================================= */
-function popolaTabAllenamentoAssessment(pianoTesto) {
+function popolaTabAllenamentoAssessment(pianoTesto, params) {
   if (!pianoTesto) return;
 
   const intro = document.querySelector('#tab-allenamento .intro');
@@ -4911,7 +4920,7 @@ function popolaTabAllenamentoAssessment(pianoTesto) {
 
   try { PRESCRIZIONI = estraiPrescrizioni(pianoTesto); } catch (e) { PRESCRIZIONI = null; }
   const parsed = parsePianoSessioni(pianoTesto);
-  const core = parsed.core.length > 0 ? parsed.core : ['Dead Bug', 'Bird Dog', 'Pallof Press', 'Plank TRX'];
+  const core = parsed.core.length > 0 ? parsed.core : (params && params.durata ? corePerDurata(params.durata).map(function (x) { return x[0]; }) : CORE_DEFAULT.slice());
   // Riscaldamento e mobilità come il core, in ogni seduta: attivazione e mobilità prima, stretching dopo (fuori dal tetto di serie).
   const mob = parseBloccoMobilita(pianoTesto);
   const mobPrima = mob.filter(function (x) { return x.quando === 'prima'; }).map(function (x) { return x.nome; });

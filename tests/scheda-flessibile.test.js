@@ -147,9 +147,9 @@ test('core: obbligatorio con problemi alla schiena; con poco tempo solo gli esse
   for (const l of ['protrusione L5-S1', 'mal di schiena', 'Ernia del disco', 'lombalgia', 'sciatalgia']) assert.strictEqual(H(l), true, l);
   for (const l of ['', 'epicondilite destra', 'nessuna', null]) assert.strictEqual(H(l), false, String(l));
   const breve = I({ giorni: 2, durata: 30, obiettivo: 'massa', limitazioni: 'protrusione L5-S1' });
-  assert.ok(/CORE OBBLIGATORIO in ogni seduta, senza eccezioni/.test(breve) && /solo gli esercizi essenziali \(Dead Bug e Bird Dog\)/.test(breve));
+  assert.ok(/CORE OBBLIGATORIO in ogni seduta, senza eccezioni/.test(breve) && /solo questi esercizi essenziali, nessun altro: Dead Bug 2x10, Bird Dog 2x10/.test(breve));
   const lunga = I({ giorni: 4, durata: 90, obiettivo: 'massa', limitazioni: 'mal di schiena' });
-  assert.ok(/CORE OBBLIGATORIO/.test(lunga) && /Pallof Press e Plank TRX/.test(lunga));
+  assert.ok(/CORE OBBLIGATORIO/.test(lunga) && /Pallof Press 2x12, Plank TRX 3x30sec/.test(lunga));
   const senza = I({ giorni: 4, durata: 60, obiettivo: 'massa', limitazioni: '' });
   assert.ok(!/OBBLIGATORIO/.test(senza) && /CORE: /.test(senza));
 });

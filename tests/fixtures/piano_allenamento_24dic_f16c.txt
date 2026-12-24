@@ -1,0 +1,100 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-24
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+- **TUT**: 3-1-0 (3 sec eccentrica, 1 iso, 0 concentrica)
+- **Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+- **RIR**: 2-3
+- **Deload**: settimana 7-8 (riduzione del volume ~40-50%)
+
+---
+
+## 2) CORE
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Lombare a contatto col suolo, estensione controlaterale lenta |
+| 2 | Bird Dog | 2x10 | Bacino neutro, evitare rotazione del tronco |
+| 3 | Pallof Press | 2x12 | Resistenza laterale, core bracing, nessuna rotazione |
+| 4 | Plank TRX | 3x30sec | Corpo allineato, bacino non in estensione |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o serie x rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge | 2x12 | Attivazione glutei per contrastare l'anteroversione del bacino; contrazione isometrica 2 sec in alto | Prima dell'allenamento |
+| 2 | Stretching statico del retto femorale/psoas (affondo basso) | 2x30 sec per lato | Bacino in retroversione attiva durante lo stretching | Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push (con quadricipiti)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet Squat | 3x8-12 | Busto eretto, talloni a terra; riduce il momento di forza lombare rispetto al back squat, utile in presenza di iperlordosi |
+| 2 | Leg Press (piedi alti e larghi) | 2x10-15 | Schiena aderente allo schienale; piedi alti per maggior coinvolgimento glutei e riduzione stress lombare |
+| 3 | Panca Piana con bilanciere | 3x8-12 | Arco lombare minimo, piedi a terra; retrazione scapolare attiva |
+| 4 | Military Press con manubri (seduto) | 2x10-12 | Bacino neutro, core attivo; preferita al bilanciere per ridurre il compenso lombare |
+| 5 | Dip alle parallele assistite | 1x10-12 | Busto leggermente inclinato; ⚠ Da valutare con un medico specialista prima di eseguire |
+
+---
+
+## GIORNO 2 — Pull (con posteriori della coscia e glutei)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Romanian Deadlift con manubri | 3x10-12 | Cerniera d'anca controllata, schiena neutra; i manubri consentono una traiettoria più libera rispetto al bilanciere |
+| 2 | Hip Thrust con bilanciere | 2x10-15 | Spalle sul banco, bacino in retroversione al top; lavora su glutei e può aiutare a migliorare il controllo dell'anteroversione (Du 2023) |
+| 3 | Trazioni al lat machine (presa larga) | 3x8-12 | Gomiti verso il basso, petto verso la sbarra; spalle depresse |
+| 4 | Rematore con manubrio (1 braccio) | 2x10-12 | Ginocchio e mano di supporto sul banco; schiena parallela al suolo, nessuna rotazione del tronco |
+| 5 | Face Pull ai cavi | 1x12-15 | Corda all'altezza degli occhi, gomiti alti; è inserito per lavorare su retrazione scapolare e rotatori esterni |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Squat al multipower | 2x10-12 | Piedi leggermente extraruotati; busto eretto, core attivo; il multipower riduce la variabile di bilanciamento |
+| 2 | Stacco sumo con manubri | 2x10-12 | Base larga, punte esterne; posizione utile per il maggior coinvolgimento degli adduttori e dei glutei rispetto agli arti inferiori meno sviluppati |
+| 3 | Panca inclinata con manubri | 2x10-12 | Angolo 30-45°; retrazione scapolare mantenuta per tutta la serie |
+| 4 | Trazioni inverse al TRX (inverted row) | 2x10-12 | Corpo rigido, petto verso le maniglie; è inserito per lavorare su equilibrio spinta/tirata e stabilità scapolare |
+| 5 | Curl con manubri alternati | 1x10-12 | Gomito fisso al fianco, nessun dondolio del busto |
+| 6 | Tricep pushdown ai cavi | 1x10-12 | Gomiti vicini al busto, estensione completa controllata |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Limitazioni dichiarate:** nessuna.
+
+**Limitazioni emerse dall'analisi posturale:**
+
+- **Lieve anteroversione del bacino con iperlordosi lombare**: sono stati scelti esercizi a minor momento di forza lombare (Goblet Squat al posto del back squat con bilanciere, Romanian Deadlift con manubri, Leg Press con piedi alti). Il Glute Bridge nel riscaldamento e l'Hip Thrust sono inseriti per lavorare su attivazione glutea e controllo del bacino. Lo stretching del retto femorale/psoas è collocato dopo l'allenamento.
+- **Dip alle parallele**: non è stata individuata una variante a minor rischio applicabile in questo contesto. ⚠ Da valutare con un medico specialista prima di eseguire.
+
+---
+
+## 5) RAZIONALE
+
+La struttura Push/Pull/Full Body distribuisce il carico in modo da stimolare ogni gruppo muscolare con frequenza adeguata nel limite delle 3 sedute settimanali disponibili. Gli esercizi multiarticolari sono collocati all'inizio di ogni seduta, quando le risorse neuromuscolari sono più elevate. Il Giorno 2 concentra i lavori su catena posteriore e glutei, gruppi prioritari considerato lo scarso sviluppo degli arti inferiori rispetto al tronco e la presenza di anteroversione del bacino: l'Hip Thrust è inserito perché può aiutare a migliorare l'attivazione glutea (Du 2023). Il Giorno 3 bilancia ulteriormente il volume su quadricipiti, catena posteriore e upper body con esercizi complementari. I carichi e le ripetizioni (range 8-15) sono coerenti con un obiettivo di performance generale a mantenimento calorico. Il core è inserito nel riscaldamento per non sottrarre tempo alle serie principali e per lavorare sulla stabilità lombo-pelvica prima del carico.
+
+**Volume per gruppo muscolare:**
+Serie settimanali per gruppo: petto 5, schiena 7, spalle 3, quadricipiti 7, posteriori e glutei 7, braccia 3.
+Con 3 sedute da 45 minuti le spalle (3 serie) e le braccia (3 serie) restano sotto il minimo di 4 serie settimanali per gruppo muscolare (Iversen 2021). Il tetto di serie per seduta resta quello del piano: se hai più tempo, aggiungi 1 serie per le spalle (per esempio alzate laterali o lento con manubri) e 1 serie per le braccia (per esempio curl o push down).
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Minimalist Training, allenamento a basso volume (Behm 2024); Valutazione posturale della colonna e mal di schiena (Du 2023)
+- Manuali tecnici: Science and Development of Muscle Hypertrophy (Schoenfeld 2021)
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

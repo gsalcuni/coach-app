@@ -156,7 +156,7 @@ test('il documento riceve i momenti dal piano e il controllo segnala "tutto prim
 });
 
 test('il tab Allenamento riceve la mobilità come il core: prima in testa, stretching in coda', () => {
-  const f = html.match(/function popolaTabAllenamentoAssessment\(pianoTesto\) \{[\s\S]*?\n\}\n/);
+  const f = html.match(/function popolaTabAllenamentoAssessment\(pianoTesto, params\) \{[\s\S]*?\n\}\n/);
   assert.ok(f, 'funzione trovata');
   const c2 = {};
   vm.createContext(c2);
@@ -177,7 +177,7 @@ test('il tab Allenamento riceve la mobilità come il core: prima in testa, stret
 });
 
 test('il tab senza blocco mobilità (piani vecchi) resta come prima', () => {
-  const f = html.match(/function popolaTabAllenamentoAssessment\(pianoTesto\) \{[\s\S]*?\n\}\n/)[0];
+  const f = html.match(/function popolaTabAllenamentoAssessment\(pianoTesto, params\) \{[\s\S]*?\n\}\n/)[0];
   const c2 = {};
   vm.createContext(c2);
   const vecchio = PIANO.replace(/## 3\) RISCALDAMENTO E MOBILITÀ[\s\S]*?## GIORNO 1/, '## GIORNO 1');

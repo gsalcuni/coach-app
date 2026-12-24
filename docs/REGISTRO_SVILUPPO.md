@@ -22,6 +22,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Testi | "Cosa sono fiero di oggi", "perdita_peso", scheda Push/Pull superata nella Nutrizione | Testi corretti; obiettivo con il nome del menu |
 
 | 24/12 | Decisione A: rinvio al medico | Il modello decideva se e come scriverlo; i prompt si contraddicevano | Il modello riconosce e copia le parole dell'utente, il codice le verifica e scrive la frase fissa; gli altri rinvii si tolgono dall'assessment. In chat segnale nascosto e frase una volta per limitazione. 362 test. Solo in locale, da collaudare |
+| 24/12 | Core in base alla durata | Il prompt diceva "solo 2 esercizi" e poi elencava le serie di 4 (F16-C, 45 minuti: 4 esercizi) | Esercizi e serie in un solo punto, scelti in base alla durata; se con 45 minuti il core ha più di 2 esercizi la scheda si riscrive. 365 test. Solo in locale, da collaudare |
 
 ### Next steps
 

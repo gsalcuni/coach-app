@@ -1,0 +1,117 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-24
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+- **TUT:** 3-1-0 (3 sec eccentrica, 1 sec pausa, 0 sec concentrica)
+- **Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+- **RIR:** 2-3
+- **Deload:** settimana 7-8 (riduzione del volume del 40-50%)
+
+---
+
+## 2) CORE
+
+Da eseguire nel riscaldamento, prima dell'allenamento. Non conta nel tetto di serie.
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Lombare a contatto con il tappeto; estendi un braccio e la gamba opposta alternando i lati; respira durante il movimento |
+| 2 | Bird Dog | 2x10 | In quadrupedia; estendi braccio e gamba opposta mantenendo il bacino neutro; niente rotazione del tronco |
+| 3 | Pallof Press | 2x12 | In piedi con cavo laterale; premi le mani in avanti resistendo alla rotazione; core attivo per tutta la serie |
+| 4 | Plank TRX | 3x30 sec | Avambracci sul TRX; corpo in linea; non inarcare la lombare |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o Serie x Rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge | 2x12 | Piedi a larghezza spalle; spingi i glutei verso l'alto senza iperestendere la lombare; contrazione isometrica 2 sec in cima | Prima dell'allenamento |
+| 2 | Mobilità toracica con foam roller | 2x8 estensioni | Rullo posizionato a T4-T8; mani dietro la testa; estendi lentamente; non forzare la lombare | Prima dell'allenamento |
+| 3 | Stretching flessori dell'anca (psoas/retto femorale) | 60 sec per lato | Affondo basso; bacino in retroversione attiva; mantieni il busto eretto | Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Panca piana con manubri | 4x8-12 | Piedi a terra; scapole retratte e depresse; non iperestendere la lombare |
+| 2 | Shoulder press con manubri (seduto) | 3x10-15 | Schienale inclinato a 80°; supporto lombare; non spingere la testa avanti |
+| 3 | Croci ai cavi (crossover) | 3x12-15 | Funi alte; leggera flessione del gomito fissa; movimento dall'articolazione scapolo-omerale |
+| 4 | Lateral raise ai cavi | 3x12-15 | Un cavo per lato; busto leggermente inclinato; gomito morbido; evitare elevazione del trapezio |
+| 5 | Tricep pushdown al cavo (corda) | 3x12-15 | Gomiti vicino al busto; estensione completa senza sbloccare la posizione del gomito |
+
+---
+
+## GIORNO 2 — Pull
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat machine presa larga (davanti) | 4x8-12 | Busto leggermente inclinato; inizia deprimendo le scapole; non tirare con il collo |
+| 2 | Cable row seduto (presa neutra) | 3x10-15 | Schiena neutra; retrai le scapole prima di tirare; non flettere eccessivamente il busto in avanti per proteggere la lombare |
+| 3 | Face pull ai cavi | 3x12-15 | Cavo all'altezza degli occhi; gomiti alti; focalizza la retrazione scapolare e la rotazione esterna |
+| 4 | Curl con manubri (alternato) | 3x10-15 | In piedi; busto fermo; supinazione del polso durante la salita; non dondolare il tronco |
+| 5 | Curl a martello | 3x10-15 | Presa neutra; gomiti vicino al busto; movimento controllato in eccentrica |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet squat con kettlebell | 3x10-15 | Kettlebell al petto; piedi a larghezza spalle; schiena neutra; profondità controllata senza perdere la curva lombare |
+| 2 | Panca inclinata con manubri | 3x10-15 | Inclinazione 30-45°; scapole retratte; gomiti a 45° rispetto al busto |
+| 3 | Trazioni al TRX (inverted row) | 3x10-15 | Corpo inclinato; retrai le scapole; piedi più avanzati per aumentare l'intensità |
+| 4 | Romanian deadlift con manubri | 3x10-15 | Manubri vicino alle gambe; bacino in retroversione attiva; schiena neutra; ferma il movimento quando la schiena tende a flettersi |
+| 5 | Shoulder press con manubri (seduto) | 2x12-15 | Come Giorno 1; volume ridotto in quanto già allenate nella seduta Push |
+
+---
+
+## GIORNO 4 — Gambe
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Leg press (piedi alti e larghi) | 4x10-15 | Non portare le ginocchia oltre la punta dei piedi; schiena appoggiata allo schienale; non bloccare le ginocchia in estensione |
+| 2 | Bulgarian split squat con manubri | 3x10-15 | Piede posteriore su panca bassa; busto eretto; non inclinare il tronco in avanti per ridurre il carico sulla lombare |
+| 3 | Leg curl sdraiato | 3x10-15 | Fianchi appoggiati al cuscinetto; contrazione isometrica 1 sec in cima; eccentrica controllata |
+| 4 | Hip thrust con bilanciere | 3x10-15 | Spalle sulla panca; bacino in retroversione al top; non iperestendere la lombare nella fase di spinta |
+| 5 | Calf raise in piedi al macchinario | 3x12-15 | Range completo; pausa 1 sec in dorsiflessione; eccentrica lenta |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Protrusione L5-S1 e iperlordosi lombare con anteroversione del bacino (dichiarata e rilevata dall'analisi posturale)**
+
+- **Romanian deadlift con manubri (Giorno 3):** variante a minor rischio rispetto allo stacco da terra con bilanciere; manubri vicino alle gambe e schiena neutra riducono il momento flettente sulla lombare rispetto alla variante con bilanciere
+- **Goblet squat (Giorno 3) e Leg press piedi alti (Giorno 4):** preferiti rispetto a squat con bilanciere sul collo e stacco da terra, che applicano un carico compressivo e in flessione maggiore sul tratto lombare
+- **Bulgarian split squat (Giorno 4):** eseguito con busto eretto per ridurre il momento flettente sulla lombare; piede posteriore su panca bassa per limitare la richiesta di estensione dell'anca e il carico sul segmento lombare
+- **Cable row seduto (Giorno 2):** preferito rispetto al rematore con bilanciere, che richiede una flessione sostenuta del busto e aumenta il carico compressivo su L5-S1
+- **Shoulder press seduto con schienale (Giorno 1 e 3):** il supporto posteriore riduce la tendenza alla iperestensione lombare compensatoria durante la spinta overhead
+- **Hip thrust (Giorno 4):** inserito per lavorare sull'attivazione dei glutei e sulla retroversione del bacino, coerente con il quadro di anteroversione rilevato; eseguito con cura nel non iperestendere la lombare al top del movimento
+- **Core nel riscaldamento:** Dead Bug e Bird Dog sono inseriti per lavorare sulla stabilità lombo-pelvica in scarico, riducendo la sollecitazione diretta sul disco
+
+---
+
+## 5) RAZIONALE
+
+La struttura Push/Pull/Full Body/Gambe distribuisce il carico su quattro sedute settimanali limitando il volume per seduta, compatibilmente con la durata di 60 minuti e il tetto di 16 serie. Gli esercizi di spinta (Giorno 1) e di trazione (Giorno 2) sono organizzati per isolare i distretti del tronco superiore con esercizi prevalentemente in posizione seduta o supportata, riducendo il carico assiale sulla lombare. Il Full Body (Giorno 3) introduce schemi motori integrati a intensità moderata, utili per mantenere la frequenza di stimolo su tutti i distretti senza accumulare volume eccessivo in una sola seduta. Il Giorno 4 concentra il lavoro sugli arti inferiori, che dall'analisi del somatotipo risultano il distretto meno sviluppato, con esercizi che caricano glutei e quadricipiti privilegiando macchine e posizioni che riducono il momento flettente sulla colonna. Il core antirotazionale e di stabilità lombo-pelvica è inserito nel riscaldamento di ogni seduta perché Dead Bug e Bird Dog sono esercizi di attivazione in scarico coerenti con il quadro posturale rilevato. Il Pallof Press è incluso come esercizio di resistenza alla rotazione. Il glute bridge nel riscaldamento e l'hip thrust nel Giorno 4 sono inseriti per lavorare sull'attivazione dei glutei, coerente con il quadro di anteroversione del bacino. Le ripetizioni sono mantenute nel range 10-15 con RIR 2-3, compatibile con obiettivi di definizione muscolare in deficit calorico moderato.
+
+**Volume per gruppo muscolare:**
+Serie settimanali per gruppo: petto 10, schiena 10, spalle 11, quadricipiti 10, posteriori e glutei 9, braccia 9.
+Tutti i gruppi raggiungono il minimo di 4 serie settimanali (Iversen 2021).
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Valutazione posturale della colonna e mal di schiena (Du 2023); Minimalist Training, allenamento a basso volume (Behm 2024)
+- Manuali tecnici: Science and Development of Muscle Hypertrophy (Schoenfeld 2021)
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.
