@@ -160,3 +160,30 @@ Aperte:
 - **Limiti**: una prova vera ma fuori tema passa se non scatta un divieto; i numeri si confrontano solo in g/kg.
 - **Nota tecnica**: il proxy manda i brani all'app (mai le regole interne) e l'app li ripassa al modello nelle continuazioni: più token in ingresso.
 - **Cosa guardare nei test**: riga "Citazioni …: prova valida N; fuori argomento tolte N [...]; prova non valida tolte N [motivo]". Contare le citazioni corrette perse.
+
+## Difetti del collaudo F16-E a 45 minuti (25/12/2026, deploy 3a604ab): da analizzare uno alla volta con Gianluca
+
+Profilo: F16-E con 4 sedute da 45 minuti. Superati: numeri, proiezione a schermo e nel file, core, tetto di serie, citazioni nei documenti, dati del piano in chat, ricerca in due lingue, ora dei messaggi, memoria. Mai scattati: filtri su retroversione, McKenzie, postura e protrusione; avviso di accesso scaduto; soglia web.
+
+**Alta**
+1. Calf raise in piedi al multipower con avviso ⚠, senza proporre varianti. Simulato: calf raise alla leg press; attenzione, verrebbe contato tra i quadricipiti. Aperto: quando sostituirlo (task 6j5pxCRj6R7pf2mW).
+2. Chat già aperta prima della generazione: resta il piano vecchio (visto nel codice).
+3. Chat: dose di collagene (15 g) contro REGOLA_INTEGRATORI_CHAT (task 6jCj56rRjgppXc5W).
+
+**Media**
+4. Blocco ripetuto alla giunzione con titolo rotto ("## protrazione delle spalle"): riprodotto, il testo si interrompe su un titolo (task chiuso 6j63j5Hgv9Phr864, riapertura non ancora decisa).
+5. Nutrizione: "carboidrati ridotti la sera" a riposo, ma la cena ne ha il 40%.
+6. Chat: "almeno 30-40 g a pasto" contro spuntini da circa 22 g; Jäger 2017 indica 20-40 g.
+7. Chat: stanchezza dedotta dalle poche voci del diario.
+8. Abductor machine non contata tra posteriori e glutei.
+9. Assessment: giudizio sul grasso "androide" (decisione di Gianluca).
+10. togliNessoPosturaDisco scambia "protrusione addominale" per quella del disco.
+11. "Antiversione" non riconosciuta come sinonimo di anteroversione.
+17. Chat: citazioni accettate senza prova se la fonte è fissa o già provata una volta (proteine: 5 citazioni, 0 prove) (task 6j4hvpmFJJRG6r34).
+
+**Bassa**
+12. Chat: tabelle mostrate con le barre.
+13. Chat: "fonti ricevute ora", "ti ho già risposto prima".
+14. Assessment: "media settimanale" invece di giornaliera; "Rimanda al piano".
+15. Falso allarme sullo stretching ("... dopo"): riscrittura inutile del documento.
+16. Console: manca la prova scritta dal modello per le citazioni tolte.
