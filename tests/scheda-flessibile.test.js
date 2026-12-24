@@ -184,7 +184,7 @@ test('vincoli del documento assessment: target dell\'app, sedute e nessun cardio
   const v = ctx2.VINC(CASO);
   assert.ok(v.includes('mantenimento ' + n.mantenimento + ' kcal'));
   assert.ok(v.includes('giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal'));
-  assert.ok(v.includes('Proteine: ' + n.allenamento.proteine + ' g'));
+  assert.ok(v.includes('Proteine totali della giornata: ' + n.allenamento.proteine + ' g'));
   assert.ok(v.includes('2 sedute a settimana da 30 minuti') && v.includes('nessun cardio richiesto'));
   assert.ok(/Non scrivere calorie, proteine, deficit o numero di sedute diversi/.test(v));
   assert.ok(/12 settimane/.test(v));

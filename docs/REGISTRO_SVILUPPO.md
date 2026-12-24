@@ -27,6 +27,13 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Decisione B: citazioni verificate | 6 citazioni su 19 attribuivano alla fonte cose che non dice | Tre divieti per argomento e prova allegata dal modello, verificata dal codice; ripiego con un interruttore (solo divieti). 382 test. Solo in locale, da collaudare |
 | 24/12 | Decisione E: proiezione a 12 settimane | Il riquadro a schermo contraddiceva file e piano (79-80 kg contro 77,1; cardio non previsto; misure e forza inventate); nel file grasso e muscolo divisi con percentuali inventate | Riquadro e sezione 6 li scrive il codice con un solo calcolo e frasi fisse con fonte (Helms 2014, Colenso-Semple 2023). Interruttore `PROIEZIONE_MODO` ('app' / 'modello'), provabile dall'indirizzo con `?proiezione=modello`. 390 test. Solo in locale, da collaudare |
 | 24/12 | Nota rischiosa sullo stacco rumeno | F16-E: "bacino in retroversione attiva" nello stacco, con protrusione dichiarata | Il codice toglie l'indicazione da stacchi, squat, rematori e pressa; sugli esercizi che non conosce fa una sola domanda SI/NO al modello, e senza risposta chiara la toglie. Vale anche per i piani già salvati. 395 test. Solo in locale, da collaudare (risposte del modello vero mai provate) |
+| 24/12 | Dati del piano in chat | La chat stimava da sola: 133 g e 4 pasti contro 180 g e 5, serie per gruppo sbagliate, stacco rumeno anche nel giorno 4 | L'app passa serie per gruppo, giorni di ogni esercizio, kcal, macro e pasti già calcolati; ripartizione dei pasti in un solo punto del codice |
+| 24/12 | McKenzie fuori dal piano | L'assessment di F16-C nominava esercizi assenti dal piano | Il codice li trova, il modello riscrive; se restano, la frase si toglie |
+| 24/12 | Iperlordosi "coerente con la protrusione" | Nesso senza fonte | Il codice toglie il collegamento e lascia le due informazioni; regola nel prompt. Provvisorio, in attesa della fonte (decisione C) |
+| 24/12 | "Supplementazione proteica" | Dato ambiguo nel prompt | "Proteine totali della giornata, dal cibo" |
+| 24/12 | Riscaldamento a 5 colonne | Cella senza titolo | Unita alle note, anche nei piani già salvati |
+| 24/12 | Accesso scaduto (401) | Errore generico | Avviso con il pulsante "Ricarica la pagina" |
+| 24/12 | Decisione D: ricerca in chat in due lingue | Domande in italiano, studi in inglese: la chat finiva sul web | Il modello traduce, il proxy cerca nelle due lingue, web solo se falliscono entrambe. Interruttore `RICERCA_CHAT`, prova con `?ricerca=italiano`. 405 test e prova in browser con dati finti. Solo in locale, da collaudare |
 
 ### Next steps
 

@@ -295,23 +295,33 @@ exports.handler = async (event) => {
           : ultimoMessaggio?.content?.find(c => c.type === 'text')?.text || '';
 
         if (domanda && domanda.length > 10) {
-          // Crea embedding della domanda
-          const embedding = await creaEmbedding(domanda);
-
-          // Cerca in Pinecone con topK alto per poi filtrare per diversità
-          const trovati = await cercaPinecone(embedding, 10);
-          // Le chiamate di assessment e piani escludono il file delle regole interne (escludiFontiInterne); la chat lo usa
-          const matches = filtraFontiInterne(trovati, body.escludiFontiInterne === true);
-          const contesto = costruisciContesto(matches, 0.4, etichetteValide(body.etichetteFonti));
+          // Chat in due lingue (24/12/2026): domanda dell'utente e sua traduzione in inglese, un brano a turno per ricerca. Senza traduzione si cerca come prima.
+          const inglese = (ricercheValide([body.ricercaChat]) || [])[0];
+          let contesto;
+          if (inglese) {
+            const embeddings = await creaEmbeddings([domanda, inglese]);
+            const liste = await Promise.all(embeddings.map(e => cercaPinecone(e, 10).then(t => filtraFontiInterne(t, body.escludiFontiInterne === true))));
+            const unione = unisciRicerche(liste, [domanda.slice(0, 120), inglese], 0.4);
+            fontiCoach.ricerche = unione.perRicerca;
+            contesto = formattaContesto(unione.matches, etichetteValide(body.etichetteFonti));
+          } else {
+            // Crea embedding della domanda
+            const embedding = await creaEmbedding(domanda);
+            // Cerca in Pinecone con topK alto per poi filtrare per diversità
+            const trovati = await cercaPinecone(embedding, 10);
+            // Le chiamate di assessment e piani escludono il file delle regole interne (escludiFontiInterne); la chat lo usa
+            const matches = filtraFontiInterne(trovati, body.escludiFontiInterne === true);
+            contesto = costruisciContesto(matches, 0.4, etichetteValide(body.etichetteFonti));
+          }
 
           if (contesto) {
             // Knowledge base trovata — usa come contesto
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
             fontiCoach.knowledge = contesto.fonti;
             if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
-          } else if (process.env.TAVILY_API_KEY) {
-            // Fallback web search
-            const web = await cercaTavily(domanda);
+          } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true) {
+            // Fallback web search: solo se la knowledge non ha dato nulla in nessuna lingua
+            const web = await cercaTavily(inglese || domanda);
             const webRisultati = web.testo;
             fontiCoach.web = web.fonti;
             if (web.scartate.length) fontiCoach.web_scartate = web.scartate;

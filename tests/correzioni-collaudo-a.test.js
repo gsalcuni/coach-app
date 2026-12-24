@@ -480,7 +480,7 @@ test('F16-A bis: separatore di tabella allineato alle colonne dell\'intestazione
   const troppi = '| A | B |\n|---|---|---|\n| x | y |';
   assert.ok(X.allineaSeparatoriTabella(troppi).includes('\n|---|---|\n'));
   assert.strictEqual(X.allineaSeparatoriTabella('Testo senza tabelle\n---\nAltro'), 'Testo senza tabelle\n---\nAltro');
-  assert.ok(html.includes('testoScheda = allineaSeparatoriTabella(testoScheda);'), 'applicata nel flusso del piano');
+  assert.ok(html.includes('testoScheda = allineaSeparatoriTabella(unisciCelleInPiu(testoScheda));'), 'applicata nel flusso del piano');
 });
 
 test('F16-A bis: avviso fisso sulle kcal delle opzioni, senza rompere i parser del piano nutrizionale', () => {

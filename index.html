@@ -1302,7 +1302,9 @@ const ESERCIZI_NOTI = [
   ['leg extension', /leg extension/], ['leg curl', /leg curl/], ['calf', /calf|polpacci/], ['affondi', /affond|lunge|bulgar/],
   ['hip thrust', /hip thrust/], ['glute bridge', /glute bridge/], ['dead bug', /dead bug/], ['bird dog', /bird dog/],
   ['pallof', /pallof/], ['plank', /\bplank\b/], ['scrollate', /scrollate|shrug/], ['pullover', /pullover/],
-  ['crunch', /crunch/], ['iperestensioni', /iperestension|hyperextension/]
+  ['crunch', /crunch/], ['iperestensioni', /iperestension|hyperextension/],
+  // metodi di esercizi nominati dalle fonti sulla postura (Du 2023) e finiti nell'assessment di F16-C
+  ['esercizi McKenzie', /mckenzie/], ['esercizi di Williams', /(?:eserciz\w+|metodo|flession\w+)\s+(?:di\s+)?williams/]
 ];
 // Serie reali del piano generato (escluso il core e il cardio): il razionale le cita al posto dei tetti, che sono solo massimi.
 function volumeRealePiano(testo) {
@@ -1445,15 +1447,18 @@ function frasiDocumento(t) {
 // I verbi possibili sono troppi, le figure sono poche. La frase ammessa la scrive il codice dopo questo passaggio (applicaFraseSalute).
 const FIGURA_SANITARIA = /\b(medic[oi]|dottor(?:e|i|essa|esse)|fisioterapist\w*|ortopedic[oi]|fisiatr[aie]|cardiolog[oi]|neurolog[oi]|osteopat[aie]|chinesiolog[oi]|nutrizionist\w*|dietist\w*|dietolog[oi]|(?:un[oa]?|all[oa]|dall[oa]|l[oa]|gli|degli)\s+specialist[aei]|professionist[aei]\s+(?:sanitar\w+|della salute|abilitat\w+|qualificat\w+))\b|\b(?:parere|consulto|consulenza|valutazione|visita|controllo)\s+(?:medic|clinic|specialistic|fisioterapic|ortopedic)\w*/i;
 function togliRinviiMedicoDocumento(testo) {
-  const daTogliere = function (t) { return FIGURA_SANITARIA.test(t) || INVITO_CONSULTO.test(t); };
+  // l'avviso ⚠ degli esercizi sta solo nel piano; il rinvio scritto tra parentesi si toglie da solo, la frase resta
+  return togliFrasiDocumento(testo, function (t) { return FIGURA_SANITARIA.test(t) || INVITO_CONSULTO.test(t); }, function (l) { return l.replace(AVVISO_FISSO_RE, ''); });
+}
+// Toglie dal documento le frasi indicate, tenendo in ordine elenchi, numeri e grassetti. Titoli e tabelle non si toccano.
+function togliFrasiDocumento(testo, daTogliere, prima) {
   let tolte = 0;   // voci numerate tolte nell'elenco corrente: le successive si rinumerano
   const righe = String(testo || '').split('\n').map(function (line) {
     if (/^\s*\|/.test(line) || /^\s*#/.test(line)) { tolte = 0; return line; }
     if (/^\s*I piani sono indicazioni generali per adulti/.test(line)) return line;   // avvertenza fissa dell'app
     const num = /^(\s*)(\d+)([.)]\s+)/.exec(line);
     if (!num && line.trim() && !/^\s*[-*•]\s/.test(line)) tolte = 0;
-    // l'avviso ⚠ degli esercizi sta solo nel piano; il rinvio scritto tra parentesi si toglie da solo, la frase resta
-    let out = line.replace(AVVISO_FISSO_RE, '').replace(/\s*\([^()]*\)/g, function (par) { return daTogliere(par) ? '' : par; });
+    let out = (prima ? prima(line) : line).replace(/\s*\([^()]*\)/g, function (par) { return daTogliere(par) ? '' : par; });
     if (daTogliere(out)) {
       const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)/.exec(out);
       const pref = m ? m[1] : '';
@@ -1677,6 +1682,37 @@ function contestoPianoChat(testoPiano) {
   return '\nPIANO DI ALLENAMENTO ATTUALE DELL\'UTENTE (esercizi e serie x ripetizioni; ⚠ = ' + AVVISO_LIMITAZIONE.replace('⚠ ', '') + '):\n' + elenco +
     '\nRispondi coerentemente con questo piano: se l\'utente chiede di un esercizio del piano parti da quello e dalle sue varianti già presenti; se consigli un esercizio che nel piano non c\'è, dillo apertamente. Per le limitazioni vale la regola LIMITAZIONI FISICHE.';
 }
+// Dati già calcolati per la chat (24/12/2026): il modello li ricavava da solo e sbagliava (133 g e 4 pasti contro 180 g e 5, "sotto le 10 serie su quasi tutti i gruppi", stacco rumeno anche nel giorno 4).
+function datiCalcolatiChat(testoPiano, p) {
+  const righe = [];
+  try {
+    const v = volumePerGruppo(testoPiano || '');
+    if (ORDINE_GRUPPI.some(function (g) { return v.serie[g] > 0; })) righe.push('Serie settimanali per gruppo muscolare: ' + ORDINE_GRUPPI.map(function (g) { return g + ' ' + v.serie[g]; }).join(', ') + '.');
+    const giorni = {}, ordine = [];
+    righePiano(testoPiano || '').forEach(function (r) {
+      const g = /^GIORNO\s*(\d+)/.exec(r.sezione);
+      if (!g || !/\d+\s*[x×]/i.test(r.sr)) return;
+      if (!giorni[r.nome]) { giorni[r.nome] = []; ordine.push(r.nome); }
+      if (giorni[r.nome].indexOf(g[1]) < 0) giorni[r.nome].push(g[1]);
+    });
+    if (ordine.length) righe.push('Giorni di ogni esercizio: ' + ordine.map(function (n) { return n + ' (giorno ' + elencoItaliano(giorni[n]) + ')'; }).join('; ') + '.');
+  } catch (e) { console.warn('Dati allenamento per la chat:', e); }
+  try {
+    const n = calcolaNutrizione(p);
+    if (n.ok) {
+      const pasti = function (g, kcal, prot) {
+        const k = kcalPerPasto(g.kcal, kcal);
+        return g.kcal + ' kcal, carboidrati ' + g.carbs + ' g, grassi ' + g.grassi + ' g. Pasti: ' + RIPARTIZIONE_PASTI.map(function (x, i) { return x.nome + ' ' + k[i] + ' kcal e circa ' + Math.round(g.proteine * x[prot]) + ' g di proteine'; }).join('; ');
+      };
+      righe.push('Proteine totali: ' + n.allenamento.proteine + ' g al giorno (' + formatoDecimale(n.allenamento.proteine / parseFloat(p.peso), 1) + ' g/kg), in ' + RIPARTIZIONE_PASTI.length + ' pasti.');
+      righe.push('Giorno di allenamento: ' + pasti(n.allenamento, 'pctAll', 'pPctAll') + '.');
+      righe.push('Giorno di riposo: ' + pasti(n.riposo, 'pctRip', 'pPctRip') + '.');
+    }
+  } catch (e) { console.warn('Dati nutrizione per la chat:', e); }
+  if (!righe.length) return '';
+  return '\n\nDATI DEL PIANO GIÀ CALCOLATI DALL\'APP (non ricalcolarli e non stimarli):\n' + righe.join('\n') +
+    '\nQuando parli di serie, giorni, kcal, proteine o pasti del piano usa solo questi valori. Se una fonte indica valori diversi puoi riportarli, ma di\' che il piano ne prevede altri e quali: non presentare come consiglio per l\'utente un numero diverso da quello del piano.';
+}
 // Tabelle del piano: la riga dei trattini sotto l'intestazione deve avere lo stesso numero di colonne dell'intestazione.
 // Se il modello ne scrive di meno o di più, la tabella può non essere resa: il codice la riscrive (nessuna chiamata al modello).
 function allineaSeparatoriTabella(testo) {
@@ -1862,6 +1898,7 @@ function applicaNoteRetroversione(testo, voci) {
 // Piani già salvati, all'apertura e nel download: solo gli esercizi noti, nessuna domanda al modello
 function correggiNoteSalvate(testo) {
   if (!testo) return testo;
+  testo = unisciCelleInPiu(testo);
   return applicaNoteRetroversione(testo, noteConRetroversione(testo).filter(function (v) { return v.tipo === 'togli'; }));
 }
 // "1: SI" / "2) No" → { 1: true, 2: false }. Quello che manca, è scritto due volte in modo diverso o non è chiaro resta fuori, e quindi si toglie.
@@ -1893,6 +1930,42 @@ async function controllaNoteRetroversione(testo, chiedi) {
   if (typeof console !== 'undefined') console.info('Note tecniche, retroversione: tolte ' + via.length + (via.length ? ' [' + via.map(function (v) { return v.nome + ': "' + v.nota + '"'; }).join(' | ') + ']' : '')
     + '; domande al modello ' + dubbi.length + (dubbi.length ? ' [' + dubbi.map(function (v) { return v.nome; }).join(', ') + '], risposta: ' + esito : '') + '.');
   return applicaNoteRetroversione(testo, via);
+}
+// Se dopo la riscrittura il documento nomina ancora un metodo che nel piano non c'è, la frase si toglie (24/12/2026)
+const METODI_NOMINATI_RE = [/mckenzie/i, /(?:eserciz\w+|metodo|flession\w+)\s+(?:di\s+)?williams/i];
+function togliMetodiFuoriPiano(doc, piano) {
+  const fuori = METODI_NOMINATI_RE.filter(function (re) { return re.test(doc) && !re.test(String(piano || '')); });
+  return fuori.length ? togliFrasiDocumento(doc, function (f) { return fuori.some(function (re) { return re.test(f); }); }) : doc;
+}
+// Nesso tra postura e disco (F16-E: "iperlordosi lombare con anteroversione del bacino, coerente con la protrusione L5-S1"): nessuna fonte della knowledge lo sostiene.
+// Finché la decisione C non porta una fonte, il codice toglie il collegamento e lascia le due informazioni separate. Le frasi sulla scelta degli esercizi non si toccano.
+const DISCO_SRC = '(?:protrusion\\w*|erni[ae]\\b|discopat\\w*|bulging)', POSTURA_SRC = '(?:iperlordos|lordos|anteroversion|cifos|postur|curva lombare)';
+const NESSO_SRC = '(?:(?:in\\s+modo\\s+)?(?:coerent[ei]|compatibil[ei]|in linea|correlat[aeio]|associat[aeio]|collegat[aeio]|legat[aeio]|dovut[aeio]|riconducibil[ei]|causat[aeio])\\s|(?:che\\s+)?(?:(?:può|possono)\\s+)?(?:aver\\s+)?(?:spiega\\w*|aggrava\\w*|favori\\w+|causa(?:re|no)?|contribui\\w+)\\s)';
+function togliNessoPosturaDisco(testo) {
+  const POST = new RegExp(POSTURA_SRC, 'i'), DISCO = new RegExp(DISCO_SRC, 'i'), SCELTA = /eserciz|scelt|\b(?:il|nel|dal|del|al) piano\b(?! (?:sagitt|front|trasv))|variant|sedut|inserit|preferit|riduc|\bnon\b/i;
+  const coda = new RegExp('\\s*[,(–—-]?\\s*(?:(?:e|è|sono)\\s+)?' + NESSO_SRC + '[^,.;:|()\\n]*' + DISCO_SRC + '[^,.;:|()\\n]*\\)?', 'gi');
+  const inverso = new RegExp(DISCO_SRC + '[^.;:|\\n]*' + NESSO_SRC + '[^.;:|\\n]*' + POSTURA_SRC, 'i');
+  const t = String(testo || '').split('\n').map(function (l) {
+    if (!DISCO.test(l) || !POST.test(l)) return l;
+    return l.replace(coda, function (m, pos) {
+      const prima = l.slice(0, pos).split(/[.;|]\s/).pop();
+      return POST.test(prima) && !SCELTA.test(prima) ? '' : m;
+    });
+  }).join('\n');
+  return inverso.test(t) ? togliFrasiDocumento(t, function (f) { return inverso.test(f) && !SCELTA.test(f); }) : t;
+}
+// (24/12/2026) Riscaldamento: il modello scrive "Prima/Dopo l'allenamento" in una quinta cella senza titolo. Le celle in più rispetto all'intestazione si uniscono alle note.
+function unisciCelleInPiu(testo) {
+  let colonne = 0, dentro = false;
+  return String(testo || '').split('\n').map(function (l) {
+    if (/^\s*#/.test(l)) { dentro = /RISCALDAMENTO|MOBILIT/i.test(l) && !/GIORNO/i.test(l); colonne = 0; return l; }
+    if (!dentro || !/^\s*\|.*\|\s*$/.test(l)) { if (!l.trim()) return l; colonne = 0; return l; }
+    const c = l.trim().slice(1, -1).split('|');
+    if (!colonne) { colonne = c.length; return l; }
+    if (colonne < 3 || c.length <= colonne || /^[\s:|-]+$/.test(l)) return l;
+    const note = c.slice(colonne - 1).map(function (x) { return x.trim(); }).filter(Boolean).join(' — ');
+    return '|' + c.slice(0, colonne - 1).join('|') + '| ' + note + ' |';
+  }).join('\n');
 }
 // COERENZA-END
 
@@ -1976,8 +2049,39 @@ const BIN_DIARIO = 'diario';
 const BIN_MEMORIA = 'memoria';
 const JSONBIN_PROXY = '/.netlify/functions/jsonbin-proxy';
 
+// Accesso Netlify scaduto (24/12/2026): ogni richiesta alle funzioni risponde 401 con la pagina di accesso e l'app mostrava un errore generico.
+// Le funzioni dell'app non rispondono mai 401: un 401 viene sempre dal sito. Basta ricaricare la pagina.
+let accessoScaduto = false;
+const MSG_ACCESSO_SCADUTO = 'Accesso scaduto: ricarica la pagina e riprova. I dati già salvati non sono persi.';
+function segnaAccesso(status) {
+  if (status !== 401) {
+    if (status === 200 && accessoScaduto) { accessoScaduto = false; const v = document.getElementById('banner-accesso'); if (v) v.remove(); }
+    return;
+  }
+  accessoScaduto = true;
+  try {
+    if (document.getElementById('banner-accesso')) return;
+    const b = document.createElement('div');
+    b.id = 'banner-accesso';
+    b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));font-size:14px;text-align:center;';
+    b.textContent = 'Accesso scaduto. ';
+    const p = document.createElement('button');
+    p.textContent = 'Ricarica la pagina';
+    p.style.cssText = 'margin-left:8px;padding:6px 12px;border:0;border-radius:6px;background:#fff;color:#b91c1c;font-weight:700;';
+    p.onclick = function () { location.reload(); };
+    b.appendChild(p);
+    document.body.appendChild(b);
+  } catch (e) {}
+}
+async function fetchApp(url, opz) {
+  const res = await fetch(url, opz);
+  segnaAccesso(res.status);
+  return res;
+}
+
 async function proxyCall(payload) {
-  const res = await fetch(JSONBIN_PROXY, {
+  const res = await fetchApp(JSONBIN_PROXY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -2252,7 +2356,7 @@ function vincoliAssessmentDocumento(p) {
       const gKg = Math.round(n.allenamento.proteine / p.peso * 10) / 10;
       const v12 = variazionePeso12(n.delta);
       righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; media settimanale ' + n.media + ' kcal (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal al giorno rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
-      righe.push('Proteine: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg).');
+      righe.push('Proteine totali della giornata: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg), dal cibo. È il fabbisogno complessivo, non un integratore: scrivi "apporto proteico totale", mai "supplementazione".');
       righe.push('Surplus o deficit totale in 12 settimane (84 giorni): ' + String(Math.abs(Math.round(n.delta)) * 84).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kcal (' + Math.abs(n.delta) + ' kcal al giorno × 84 giorni). Se scrivi il totale usa esattamente questa cifra e non rifare la moltiplicazione.');
       righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + v12.kgSett + ' kg a settimana, circa ' + v12.kg12 + ' kg in 12 settimane (stima: 7.700 kcal per kg). ' + (modoProiezione() === 'app' ? 'Non dividerla tra massa grassa e massa magra: non si può prevedere.' : 'Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.'));
     }
@@ -2272,7 +2376,7 @@ function vincoliAssessmentDocumento(p) {
 }
 
 async function chiamaClaude(messages, opz) {
-  return await callClaudeCompleto(function (u, o) { return fetch(u, o); }, messages, opz);
+  return await callClaudeCompleto(function (u, o) { return fetchApp(u, o); }, messages, opz);
 }
 
 // Documento assessment generato DOPO il piano di allenamento: riceve gli esercizi scelti, rimanda al piano e usa la stessa regola di progressione.
@@ -2300,7 +2404,13 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     return x;
   };
   let doc = rifinisci(gen.testo, fontiDoc);
-  if (!testoPiano) return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);
+  // Ultimi passaggi, uguali con e senza piano: ciò che la riscrittura non ha corretto si toglie, poi le parti scritte dall'app e le fonti
+  const chiudi = function () {
+    let x = togliNessoPosturaDisco(doc);
+    if (testoPiano) x = togliMetodiFuoriPiano(x, testoPiano);
+    return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(x, p), p, r), fontiDoc);
+  };
+  if (!testoPiano) return chiudi();
   try {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
@@ -2312,7 +2422,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
       if (chk2.ok || chk2.problemi.length < chk.problemi.length) { doc = doc2; fontiDoc = fontiDoc2; }
     }
   } catch (e) { console.error('Controllo coerenza documento:', e); }
-  return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);
+  return chiudi();
 }
 
 // Banner ambiente di test: mostra le ultime 6 cifre dei bin in uso (restituite dalla funzione).
@@ -2719,6 +2829,19 @@ function calcolaNutrizione(p) {
   out.riposo = giorno(kcalRip(media), gRip);
   out.avvisi = out.avvisi.filter(function (a, i, arr) { return arr.indexOf(a) === i; });
   return out;
+}
+// Ripartizione unica di kcal e macro nei 5 pasti: tab Nutrizione, piano nutrizionale e chat (24/12/2026: prima era scritta in due punti)
+const RIPARTIZIONE_PASTI = [
+  { nome: 'Colazione', icona: 'sole',      pctAll: 0.22, pctRip: 0.22, pPctAll: 0.22, pPctRip: 0.22, cPctAll: 0.28, cPctRip: 0.18, gPct: 0.20 },
+  { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
+  { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.32, pPctAll: 0.30, pPctRip: 0.30, cPctAll: 0.32, cPctRip: 0.30, gPct: 0.28 },
+  { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
+  { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.30, pPctAll: 0.24, pPctRip: 0.28, cPctAll: 0.20, cPctRip: 0.40, gPct: 0.32 },
+];
+function kcalPerPasto(totale, campo) {
+  const v = RIPARTIZIONE_PASTI.map(function (x) { return Math.round(totale * x[campo]); });
+  v[v.length - 1] += totale - v.reduce(function (a, b) { return a + b; }, 0);
+  return v;
 }
 // NUTRI-CALC-END
 // INTEGRATORI-START
@@ -3468,9 +3591,11 @@ function vincoloIAM(r) {
   return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
 const REGOLA_RETROVERSIONE = 'POSIZIONE DEL BACINO NELLE NOTE TECNICHE: non scrivere mai "retroversione del bacino", né di curvare o appiattire la schiena, negli esercizi con carico in cui il busto si inclina in avanti o il bacino scende (stacchi e varianti, rematori, squat, pressa): lì la schiena resta neutra e negli stacchi il movimento parte dalle anche. La retroversione è ammessa solo dove l\'anca si estende senza inclinare il busto (hip thrust, glute bridge) e nello stretching dei flessori dell\'anca.';
+const REGOLA_POSTURA_DISCO = 'POSTURA E DISCO: non scrivere che un\'alterazione posturale (per esempio iperlordosi o anteroversione del bacino) è coerente con una protrusione o un\'ernia, la causa, la spiega o la aggrava, né il contrario: riportale come due informazioni separate.';
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
 - LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nei brani ricevuti; non aggiungere una citazione per giustificare la scelta di un esercizio. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare una patologia né adattare il piano a una patologia.
 - ${REGOLA_RETROVERSIONE}
+- ${REGOLA_POSTURA_DISCO}
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
 - PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), neanche con una citazione. Usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
@@ -4400,7 +4525,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64post }},
       { type: 'text', text: `Analizza queste 3 foto corporee. Dati: ${params}. Preferenze alimentari:${parametriSalvati.preferenze_alimentari||'nessuna'}. Rispondi con 3 righe numerate ESATTAMENTE cosi senza virgolette nei valori:
 1. SOMATOTIPO: una frase breve sulla classificazione
-2. POSTURA: una frase breve sulla postura
+2. POSTURA: una frase breve sulla postura, solo ciò che si vede nelle foto, senza collegarla a patologie dichiarate
 3. SALUTE: ${ISTRUZIONE_SALUTE_ASSESSMENT}` }
     ]}]);
     const lines1 = t1.split('\n').filter(l => l.trim());
@@ -4413,7 +4538,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
     const iamCalcolato = valutaIAM(parametriSalvati, statoDiario);
     const r1 = {
       somatotipo: getVal(lines1, 'SOMATOTIPO') || 'Ecto-mesomorfo',
-      postura: getVal(lines1, 'POSTURA') || 'Postura da valutare',
+      postura: togliNessoPosturaDisco(getVal(lines1, 'POSTURA')) || 'Postura da valutare',
       iam: iamCalcolato.esito,
       iam_desc: iamCalcolato.descrizione,
       salute_dichiarata: dichiarazioniSalute(parametriSalvati, getVal(lines1, 'SALUTE:'))
@@ -4479,14 +4604,11 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     const _prot = _nut.allenamento.proteine;
     const _gAll = _nut.allenamento.grassi, _gRip = _nut.riposo.grassi;
     const _cAll = _nut.allenamento.carbs, _cRip = _nut.riposo.carbs;
-    const _nomiPasti = ['Colazione','Metà Mattina','Pranzo','Metà Pomeriggio','Cena'];
-    const _splitAll = [0.22,0.10,0.30,0.10,0.28], _splitRip = [0.22,0.08,0.32,0.08,0.30];
-    const _kcalPasti = function (tot, split) {
-      const v = split.map(function (x) { return Math.round(tot * x); });
-      v[v.length - 1] += tot - v.reduce(function (a, b) { return a + b; }, 0);
-      return _nomiPasti.map(function (n, i) { return n + ' ' + v[i] + 'kcal'; }).join(', ');
+    const _kcalPasti = function (tot, campo) {
+      const v = kcalPerPasto(tot, campo);
+      return RIPARTIZIONE_PASTI.map(function (x, i) { return x.nome + ' ' + v[i] + 'kcal'; }).join(', ');
     };
-    const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
+    const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, 'pctAll')}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, 'pctRip')}.`;
     const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}${REGOLA_SALUTE_PIANI}`;
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" con numerazione progressiva 1, 2, 3, 4, 5 (le sedute non sono numerate come sezioni: il loro titolo è solo "## GIORNO n — titolo"); per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Non scrivere sotto i titoli delle sedute note sul tetto di serie o sul cardio: il cardio è solo l'ultima riga della tabella. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
@@ -4528,7 +4650,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
-    testoScheda = allineaSeparatoriTabella(testoScheda);
+    testoScheda = allineaSeparatoriTabella(unisciCelleInPiu(testoScheda));
     try {
       testoScheda = await controllaNoteRetroversione(testoScheda, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 150, maxContinuazioni: 0, tentativi: 1 })).testo; });
     } catch (e) { console.warn('Note tecniche:', e); }
@@ -4592,7 +4714,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
   } catch(err) {
     nascondiSpinner(interval);
     console.error('Assessment error:', err);
-    alert('Errore durante la generazione dell\'assessment. Riprova.');
+    alert(accessoScaduto ? MSG_ACCESSO_SCADUTO : 'Errore durante la generazione dell\'assessment. Riprova.');
   }
 });
 
@@ -5117,13 +5239,7 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
   const carbsAll = _n.ok ? _n.allenamento.carbs : 0, carbsRip = _n.ok ? _n.riposo.carbs : 0;
 
   // Distribuzione pasti con percentuali differenziate
-  const pastiDef = [
-    { nome: 'Colazione', icona: 'sole',      pctAll: 0.22, pctRip: 0.22, pPctAll: 0.22, pPctRip: 0.22, cPctAll: 0.28, cPctRip: 0.18, gPct: 0.20 },
-    { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
-    { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.32, pPctAll: 0.30, pPctRip: 0.30, cPctAll: 0.32, cPctRip: 0.30, gPct: 0.28 },
-    { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
-    { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.30, pPctAll: 0.24, pPctRip: 0.28, cPctAll: 0.20, cPctRip: 0.40, gPct: 0.32 },
-  ];
+  const pastiDef = RIPARTIZIONE_PASTI;
 
   // Rimuovi eventuale precedente
   const esistente = document.getElementById('distribuzione-pasti-nutrizione');
@@ -5575,7 +5691,7 @@ async function caricaContextoAssessment() {
       const r = data.assessment.report || {};
       livelloChat = p.livello || '';
       saluteAssessmentChat = Array.isArray(r.salute_dichiarata) ? r.salute_dichiarata : dichiarazioniSalute(p, '');
-      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo) + contestoIntegratoriChat(p, (function () { try { const n = calcolaNutrizione(p); return n.ok ? n.allenamento.proteine : 0; } catch (e) { return 0; } })());
+      chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo) + datiCalcolatiChat(r.piano_allenamento_completo, p) + contestoIntegratoriChat(p, (function () { try { const n = calcolaNutrizione(p); return n.ok ? n.allenamento.proteine : 0; } catch (e) { return 0; } })());
     } else {
       livelloChat = '';
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
@@ -5609,6 +5725,51 @@ function aggiungiMessaggio(ruolo, testo) {
   msgs.scrollTop = msgs.scrollHeight;
   return div;
 }
+
+// RICERCA-CHAT-START
+// Ricerca in chat (decisione D, 24/12/2026): la knowledge è quasi tutta in inglese e le domande in italiano prendevano voti bassi, così la chat finiva sul web.
+// Il modello traduce la domanda in una frase di ricerca; il proxy cerca in italiano e in inglese e usa il web solo se non trova nulla in nessuna delle due.
+//   'doppia' = nuova modalità; 'italiano' = modalità precedente. Prova senza pubblicare: ?ricerca=italiano nell'indirizzo.
+const RICERCA_CHAT = 'doppia';
+function modoRicercaChat() {
+  try {
+    const q = new URLSearchParams(location.search).get('ricerca');
+    if (q === 'doppia' || q === 'italiano') return q;
+  } catch (e) {}
+  return RICERCA_CHAT;
+}
+function domandaTraduzione(testo, storia) {
+  const prima = (storia || []).slice(-3, -1).map(function (m) { return (m.role === 'user' ? 'Utente: ' : 'Coach: ') + String(m.content).replace(/\s+/g, ' ').slice(0, 300); }).join('\n');
+  return 'Devi preparare una ricerca in un archivio di studi scientifici e libri in inglese su allenamento, nutrizione, postura, abitudini e coaching mentale. Non rispondere al messaggio.\n'
+    + (prima ? 'Scambio precedente, solo per capire di cosa si parla:\n' + prima + '\n' : '')
+    + 'Messaggio dell\'utente:  + String(testo).slice(0, 600) + \n'
+    + 'Scrivi una sola riga in inglese, da 4 a 15 parole, con i termini tecnici che userebbe uno studio su questo argomento. Se il messaggio non pone un argomento da cercare (saluti, conferme, racconto personale) scrivi solo NESSUNA.';
+}
+// Accetta solo una riga breve e plausibile; tutto il resto vale come "nessuna traduzione" e si cerca come prima
+function leggiTraduzione(t) {
+  const l = String(t || '').trim();
+  if (/^["'*\s]*nessuna\b/i.test(l)) return { frase: '', nessuna: true };
+  const f = l.replace(/^["'“”*\s]+|["'“”*\s.]+$/g, '');
+  const parole = f.split(/\s+/).filter(Boolean).length;
+  if (/\n/.test(f) || parole < 2 || parole > 25 || f.length < 10 || f.length > 200 || /[?!]|\b(?:non\s|(?:che|della|sono|per il|puoi)\b)/i.test(f)) return { frase: '', nessuna: false };
+  return { frase: f, nessuna: false };
+}
+async function traduciPerRicerca(testo, storia, chiedi, attesaMs) {
+  const vuota = { frase: '', nessuna: false };
+  if (modoRicercaChat() !== 'doppia' || String(testo || '').trim().length <= 10) return vuota;
+  let timer;
+  try {
+    const limite = new Promise(function (ok) { timer = setTimeout(function () { ok(null); }, attesaMs || 6000); });
+    const t = await Promise.race([chiedi(domandaTraduzione(testo, storia)), limite]);
+    return t === null ? vuota : leggiTraduzione(t);
+  } catch (e) { return vuota; } finally { clearTimeout(timer); }
+}
+function logRicercaChat(ric, fonti) {
+  if (typeof console === 'undefined' || modoRicercaChat() !== 'doppia') return;
+  const per = ((fonti && fonti.ricerche) || []).map(function (x) { return '"' + String(x.ricerca).slice(0, 80) + '" voto ' + x.max + ' [' + (x.fonti || []).join(', ') + ']'; }).join(' | ');
+  console.info('Ricerca in chat: inglese ' + (ric.frase ? '"' + ric.frase + '"' : ric.nessuna ? 'NESSUNA (niente web)' : 'non disponibile, solo italiano') + (per ? '; ' + per : '') + '.');
+}
+// RICERCA-CHAT-END
 
 async function inviaMessaggioChat() {
   const input = document.getElementById('chat-input');
@@ -5652,24 +5813,27 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       : chatHistory.slice();
     if (extra) extra.forEach(function (m) { messages.push(m); });
 
-    const res = await fetch('/.netlify/functions/claude-proxy', {
+    const res = await fetchApp('/.netlify/functions/claude-proxy', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 1000,   // 800 + spazio per le prove delle citazioni
         etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
+        ricercaChat: ricerca.frase || undefined, senzaWeb: ricerca.nessuna || undefined,
         messages: messages
       })
     });
     const data = await res.json();
     if (!data.content || !data.content[0]) throw new Error('Risposta non valida');
-    if (!extra) { fontiChat = data.fonti_coach || null; fontiConversazioneChat = unisciFonti(fontiConversazioneChat, fontiChat); logWeb(fontiChat); }
+    if (!extra) { fontiChat = data.fonti_coach || null; fontiConversazioneChat = unisciFonti(fontiConversazioneChat, fontiChat); logWeb(fontiChat); logRicercaChat(ricerca, fontiChat); }
     return data.content[0].text;
   }
   let fontiChat = null;
+  let ricerca = { frase: '', nessuna: false };
 
   try {
+    ricerca = await traduciPerRicerca(testo, chatHistory, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 60, maxContinuazioni: 0, tentativi: 1 })).testo; });
     let risposta;
     try {
       risposta = await chiamaProxy(1);
@@ -5702,7 +5866,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
 
   } catch(e) {
     thinking.remove();
-    aggiungiMessaggio('assistant', 'Connessione persa. Riprova tra qualche secondo.');
+    aggiungiMessaggio('assistant', accessoScaduto ? MSG_ACCESSO_SCADUTO : 'Connessione persa. Riprova tra qualche secondo.');
   }
 
   sendBtn.disabled = false;

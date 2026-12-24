@@ -41,7 +41,7 @@ test('contesto chat: stessa sezione del piano, con le dosi del profilo', () => {
 
 test('la regola e il contesto sono collegati alla chat', () => {
   assert.match(html, /\$\{REGOLA_PRIORITA_CHAT\}\$\{contestoSaluteChat\(saluteSegnalateChat\)\}\n\n\$\{REGOLA_INTEGRATORI_CHAT\}/);
-  assert.match(html, /contestoPianoChat\(r\.piano_allenamento_completo\) \+ contestoIntegratoriChat\(p,/);
+  assert.match(html, /contestoPianoChat\(r\.piano_allenamento_completo\) \+ datiCalcolatiChat\(r\.piano_allenamento_completo, p\) \+ contestoIntegratoriChat\(p,/);
 });
 
 test('Tavily: ricerca limitata alla lista di siti attendibili', () => {

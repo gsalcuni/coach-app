@@ -6,7 +6,7 @@ const vm = require('vm');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const b = n => html.match(new RegExp('// ' + n + '-START([\\s\\S]*?)// ' + n + '-END'))[1];
 const log = [], ctx = { console: { info: x => log.push(x), warn() {} } }; vm.createContext(ctx);
-vm.runInContext(b('SCHEDA-FLEX') + b('COERENZA') + b('PRESC') + b('COACH-REGOLE') + ';this.X={noteConRetroversione,controllaNoteRetroversione,correggiNoteSalvate,leggiRisposteSiNo,estraiPrescrizioni,REGOLE_COACH,REGOLA_RETROVERSIONE};', ctx);
+vm.runInContext(b('SCHEDA-FLEX') + b('COERENZA') + b('PRESC') + b('COACH-REGOLE') + ';this.X={unisciCelleInPiu,noteConRetroversione,controllaNoteRetroversione,correggiNoteSalvate,leggiRisposteSiNo,estraiPrescrizioni,REGOLE_COACH,REGOLA_RETROVERSIONE};', ctx);
 const X = ctx.X, D = __dirname + '/fixtures/', fx = f => fs.readFileSync(D + f, 'utf8');
 const piani = fs.readdirSync(D).filter(f => /^piano/.test(f) && !/nutriz/.test(f));
 const riga = (n, t) => '| 1 | ' + n + ' | 3x10 | ' + t + ' |', nota = r => r.split('|')[4].trim();
@@ -14,7 +14,7 @@ const riga = (n, t) => '| 1 | ' + n + ' | 3x10 | ' + t + ' |', nota = r => r.spl
 test('piani veri: cambia una sola riga, quella di F16-E, e nessuna domanda al modello', async () => {
   let cambiate = 0;
   for (const f of piani) {
-    const a = fx(f), o = await X.controllaNoteRetroversione(a, () => assert.fail('domanda non prevista: ' + f)), A = a.split('\n'), O = o.split('\n');
+    const a = X.unisciCelleInPiu(fx(f)), o = await X.controllaNoteRetroversione(a, () => assert.fail('domanda non prevista: ' + f)), A = a.split('\n'), O = o.split('\n');
     assert.strictEqual(A.length, O.length); A.forEach((l, i) => { if (l !== O[i]) { cambiate++; assert.strictEqual(f, 'piano_allenamento_24dic_f16e.txt'); assert.strictEqual(nota(O[i]), 'Manubri vicino alle gambe; schiena neutra; ferma il movimento quando la schiena tende a flettersi'); } });
     assert.strictEqual(X.correggiNoteSalvate(a), o, 'piano già salvato: stesso risultato'); assert.strictEqual(X.correggiNoteSalvate(o), o, 'idempotente');
     const chiavi = t => JSON.stringify(Object.entries(X.estraiPrescrizioni(t)).map(([k, v]) => [k, Object.entries(v).map(([n, x]) => [n, x.sr])]));
