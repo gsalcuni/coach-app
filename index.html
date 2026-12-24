@@ -456,7 +456,7 @@
 
   <div class="tab-content active" id="tab-nutrizione">
     <div class="nut-bar">
-      <p class="intro">Target calibrato sulla scheda Push/Pull/Total Body. Obiettivo: ricomposizione corporea.</p>
+      <p class="intro">Target di esempio. Completa l'assessment nel tab Profilo per avere il tuo piano.</p>
       <button type="button" class="info-btn" id="nut-info-btn" aria-label="Come usarlo" aria-haspopup="dialog" aria-controls="nut-info-sheet"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
     </div>
 
@@ -592,7 +592,7 @@
       </div>
 
       <div style="margin-top: 10px;">
-        <div class="diario-lbl">Cosa sono fiero di oggi</div>
+        <div class="diario-lbl">Di cosa sono fiero oggi</div>
         <textarea class="diario-textarea" id="fiero-oggi" rows="2" placeholder="Una cosa concreta, anche piccola..."></textarea>
       </div>
 
@@ -2004,8 +2004,14 @@ function promptDocumentoAssessment(p, r, vincoli, daPiano) {
 }
 // Il modello a volte salta l'a capo prima di un elenco numerato ("...toracica5. **Gestione"): lo ripristina.
 function normalizzaElenchi(testo) {
-  return String(testo || '').replace(/([^\n\s\d])(\d{1,2}\.\s+\*\*)/g, '$1\n$2');
+  // "0,88." seguito da un titolo in grassetto non è la voce 88 di un elenco: numero decimale e titolo in un'altra riga restano com'erano (24/12/2026)
+  return String(testo || '').replace(/(\d?)([^\n\s\d])(\d{1,2}\.[ \t]+\*\*)/g, function (m, cifra, prima, voce) {
+    return cifra && /[.,]/.test(prima) ? m : cifra + prima + '\n' + voce;
+  });
 }
+// Obiettivo in forma leggibile (le stesse voci del menu del Profilo)
+const NOMI_OBIETTIVO = { ricomposizione: 'Ricomposizione corporea', massa: 'Aumento massa muscolare', definizione: 'Definizione', perdita_peso: 'Perdita peso', performance: 'Performance atletica' };
+function nomeObiettivo(v) { return NOMI_OBIETTIVO[v || 'ricomposizione'] || String(v).replace(/_/g, ' '); }
 // ASSESSMENT-LIB-END
 
 // Le funzioni Netlify si fermano dopo 30 secondi (errori 502/504, "Task timed out after 30.00 seconds"): ogni richiesta ai piani lunghi
@@ -2905,8 +2911,10 @@ const KB_POSTURA = [
   [/valgism|ginocchia valghe/, 'knee valgus']
 ];
 const KB_LIMITAZIONI = [
+  [/(protrusion|discopat|bulging)[^.;]*(\bl[1-5]|lombar)|\bl[1-5][^.;]*(protrusion|discopat|bulging)/, 'lumbar disc protrusion'],
+  [/(protrusion|discopat|bulging)[^.;]*(\bc[2-7]|cervical)|\bc[2-7][^.;]*(protrusion|discopat|bulging)/, 'cervical disc protrusion'],
   [/ernia/, 'lumbar disc herniation'],
-  [/lombalgi|mal di schiena|dolore (alla schiena|lombare)|\bschiena\b|lombar/, 'low back pain'],
+  [/lombalgi|mal di schiena|dolore (alla schiena|lombare)|\bschiena\b|lombar|protrusion|discopat|\bl[345]\s*[-\/ ]?\s*(l5|s1)\b/, 'low back pain'],
   [/ginocch|menisc|crociat|rotule/, 'knee pain'],
   [/spall|cuffia dei rotatori/, 'shoulder pain'],
   [/epicondil|gomit/, 'elbow tendinopathy'],
@@ -2947,7 +2955,8 @@ function ricercheKnowledge(tipo, p, postura, opz) {
   p = p || {};
   const obiettivo = KB_OBIETTIVO[p.obiettivo] || 'general fitness';
   const livello = KB_LIVELLO[p.livello] || 'adults';
-  const termini = kbTermini(postura, KB_POSTURA).concat(kbTermini(p.limitazioni, KB_LIMITAZIONI)).slice(0, 3);
+  // prima le limitazioni dichiarate: con 3 rilievi posturali restavano fuori dalla ricerca (24/12/2026)
+  const termini = kbTermini(p.limitazioni, KB_LIMITAZIONI).concat(kbTermini(postura, KB_POSTURA)).slice(0, 3);
   const donna = kbDonna(p);
   const bilancio = kbBilancio(p, opz && opz.delta);
   const r = [];
@@ -4709,7 +4718,7 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
 
   // Aggiorna testo intro
   const intro = document.querySelector('#tab-nutrizione .intro');
-  if (intro) intro.textContent = `Piano nutrizionale — ${params.obiettivo || 'ricomposizione'}. Aggiornato dall'assessment AI.`;
+  if (intro) intro.textContent = `Piano nutrizionale — ${nomeObiettivo(params.obiettivo)}. Aggiornato dall'assessment AI.`;
 
   // Se abbiamo il piano completo, mostralo come card nel tab nutrizione
   const isPianoCompleto = dietaTesto && dietaTesto.length > 500 && !dietaTesto.includes('TDEE_ALLENAMENTO:');
@@ -5176,10 +5185,11 @@ async function aggiornaProfiloMemoria() {
   finally { memoriaInAggiornamento = false; }
 }
 
-async function registraInMemoria(domanda, risposta) {
+// tsDomanda: ora di invio del messaggio dell'utente; prima riceveva la stessa ora della risposta (24/12/2026)
+async function registraInMemoria(domanda, risposta, tsDomanda) {
   if (!memoriaAttiva) return;
   try {
-    memoria = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(memoria, 'user', domanda), 'assistant', risposta);
+    memoria = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(memoria, 'user', domanda, tsDomanda), 'assistant', risposta);
     const ok = await binPatchMulti(BIN_MEMORIA, { userId: memoria.userId, storico: memoria.storico });
     if (!ok) { memoriaAttiva = false; console.warn('Memoria non disponibile (bin non raggiungibile): la chat continua senza.'); return; }
     if (serveAggiornamentoProfilo(memoria)) aggiornaProfiloMemoria();
@@ -5235,6 +5245,7 @@ async function inviaMessaggioChat() {
   const testo = input.value.trim();
   if (!testo) return;
 
+  const tsInvio = new Date().toISOString();
   input.value = '';
   sendBtn.disabled = true;
   aggiungiMessaggio('user', testo);
@@ -5307,7 +5318,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
     aggiungiMessaggio('assistant', risposta + rigaFontiChat(fontiChat));
-    registraInMemoria(testo, risposta);
+    registraInMemoria(testo, risposta, tsInvio);
 
   } catch(e) {
     thinking.remove();

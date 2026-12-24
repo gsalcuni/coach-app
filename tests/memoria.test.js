@@ -82,7 +82,7 @@ test('testo per il prompt di sistema: vuoto senza profilo, con voci e data se pr
 test('integrazione statica: la chat usa memoria, profilo nel prompt e registra dopo la risposta', () => {
   assert.ok(html.includes("const BIN_MEMORIA = 'memoria'"));
   assert.ok(html.includes('${testoProfiloPerPrompt(memoria.profilo)}'));
-  assert.ok(html.includes('registraInMemoria(testo, risposta);'));
+  assert.ok(html.includes('registraInMemoria(testo, risposta, tsInvio);'));
   assert.ok(html.includes('await caricaMemoria();'));
   assert.ok(/chat-close-btn[\s\S]{0,200}haMessaggiDaSintetizzare/.test(html));
 });

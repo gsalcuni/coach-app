@@ -6,6 +6,29 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 24 dicembre 2026
+
+**Versione:** commit `9823ab6`, `227bf7c`, `1f4fbe4`, `eda5c98`, `ac19a36` e il commit "Piccoli fix" su branch `v2`, solo in locale (non ancora pubblicati). 355 test.
+
+### Sviluppato, da collaudare dopo il push
+
+| Data | Cosa | Problema | Soluzione |
+|---|---|---|---|
+| 24/12 | Etichette delle fonti | Il modello scriveva "secondo le fonti della knowledge": glielo chiedeva il nostro prompt | I brani arrivano con `[Fonte: ACSM 2016]`; il modello copia l'etichetta; l'app toglie formule generiche e anni non verificati (`227bf7c`) |
+| 24/12 | Fonti e anni | Autori o anni mancanti o sbagliati (Latchford 2010, Coop 2024, NIH 2024) | Tabella unica verificata sui file; Flow (libro 1990) e Frankenfield 2005 indicizzati. Indice: 8.633 vettori, 72 file, 69 citabili |
+| 24/12 | "0,88" spezzato | Non era la giunzione tra due risposte: `normalizzaElenchi` leggeva "88." prima di un titolo in grassetto come voce 88 di un elenco | Un numero decimale non viene più spezzato |
+| 24/12 | Limitazioni nelle ricerche | "Protrusione L5-S1" non era riconosciuta; con 3 rilievi posturali le limitazioni restavano fuori dalla ricerca | Termini aggiunti (protrusione, discopatia, bulging); le limitazioni passano prima della postura |
+| 24/12 | Ora dei messaggi in chat | Domanda e risposta salvate con la stessa ora | La domanda prende l'ora di invio |
+| 24/12 | Testi | "Cosa sono fiero di oggi", "perdita_peso", scheda Push/Pull superata nella Nutrizione | Testi corretti; obiettivo con il nome del menu |
+
+### Next steps
+
+1. Push, poi collaudo F16-C (formula generica assente, 5 citazioni controllate a mano, "0,88" intero) e F16-E (protrusione L5-S1).
+2. Fonti fisse dell'app nel blocco fonti (nomi da confermare).
+3. Pulsante chat che copre "+ Registra": da verificare su iPhone.
+
+---
+
 ## Sessione del 20 dicembre 2026
 
 **Versione:** commit `178c0b8`, `fd8d175`, `be9b8f4` (deploy), `9cc79e3`, `7bab1b6`, `5c679ed`, `e33c362`, `fc78820`, `951a892`, `9cab343`, `a586544`, `f778f81` su branch `v2`.

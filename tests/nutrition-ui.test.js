@@ -12,7 +12,8 @@ test('logica e testi della tab Nutrizione invariati rispetto all\'originale', ()
   // calcolaTDEE/calcolaTarget: sostituiti dalla funzione unica calcolaNutrizione (voce 25), coperta da calcolo-nutrizione.test.js
   const t = html.slice(html.indexOf('id="tab-nutrizione"'));
   assert.strictEqual(h(t.match(/<div class="footnote">[\s\S]*?<\/div>/)[0]), 'bfd90cbbfb3aa388');
-  assert.strictEqual(h(t.match(/<p class="intro">[\s\S]*?<\/p>/)[0]), '3571e705dbb84b51');
+  // testo iniziale cambiato di proposito il 24/12/2026: quello vecchio citava una scheda che non c'è più
+  assert.strictEqual(h(t.match(/<p class="intro">[\s\S]*?<\/p>/)[0]), '3b11458a3cf60335');
 });
 
 test('id e handler della tab Nutrizione ancora presenti', () => {
