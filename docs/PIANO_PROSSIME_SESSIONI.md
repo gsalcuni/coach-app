@@ -128,8 +128,15 @@ Corrette con la decisione A: (1) assessment con permesso e divieto di rinviare a
 Aperte:
 - a. (CORRETTA in locale il 24/12: esercizi e serie in un solo punto, scelti in base alla durata; controllo sul numero con riscrittura) Core: "solo Dead Bug e Bird Dog" con poco tempo, ma la riga dopo elenca le serie di tutti e quattro gli esercizi.
 - b. Proiezione breve a schermo (chiamata 5): chiede numeri su peso, misure e forza senza passare il deficit calcolato; può contraddire la proiezione del documento.
-- c. Piano breve (chiamata 2): formato fisso Push/Pull/Total Body qualunque sia il numero di sedute, senza regole sulle limitazioni; si usa solo se manca il piano completo.
-- d. Fonti in chat: "scrivi 'secondo le fonti della knowledge'", formula vietata nei piani.
+- c. (VALUTATA il 24/12, NON SI INTERVIENE, decisione di Gianluca: zero impatti visibili. Nota: le chiamate 2, 3 e 4 producono testi di riserva mai usati nei nuovi assessment; da riprendere con il registro dei costi) Piano breve (chiamata 2): formato fisso Push/Pull/Total Body qualunque sia il numero di sedute, senza regole sulle limitazioni; si usa solo se manca il piano completo.
+- d. (SVILUPPATA in locale il 24/12: etichette anche in chat; via le istruzioni che facevano scrivere "knowledge"; controllaCitazioniChat prima di mostrare la risposta, con le fonti di tutta la conversazione; web valido solo se cita un sito ricevuto; "IOC 2018" unificato in "Maughan 2018") Fonti in chat: "scrivi 'secondo le fonti della knowledge'", formula vietata nei piani.
 - e. Citazioni: LIMITAZIONI FISICHE chiede di citare la fonte sull'esercizio, PAROLE DI CURA accetta qualunque citazione (decisione B).
 - f. Peso perso: "dividilo tra massa grassa e magra in modo coerente", senza criterio (decisione E).
-- g. Punto 3 dell'assessment: "obiettivi realistici", ma i vincoli vietano obiettivi numerici in quel punto.
+- g. (VALUTATA il 24/12, NON SI INTERVIENE, decisione di Gianluca: 0 casi su 6 assessment veri; la frase alternativa rischiava di togliere le proteine e di far interpretare il rapporto vita/fianchi) Punto 3 dell'assessment: "obiettivi realistici", ma i vincoli vietano obiettivi numerici in quel punto.
+
+### Ricerca web in chat: due barriere (24/12, sviluppate in locale)
+- **Problema**: la lista dei 18 siti, approvata per gli integratori, controlla il sito e non l'argomento; vale per ogni domanda. "Posso fare lo stacco da terra?" ha portato Fulmini (ISS), Vite percorse (ISS) e un testo su Napoli (Springer), tutti siti ammessi.
+- **Barriera 1, pertinenza**: il proxy scarta i risultati con voto Tavily sotto `SOGLIA_WEB` = 0,4. Valore iniziale prudente, NON misurato. Senza voto la pagina si tiene.
+- **Barriera 2, uso reale**: in fondo alla risposta solo le pagine web citate; se il testo dice "web" senza dire quale, tutte.
+- **Monitoraggio nei test**: riga di console "Ricerca web: ammesse N [voto titolo (sito)]; scartate per pertinenza N [...]". Annotare i voti delle pagine giuste e sbagliate; se si sovrappongono o la soglia non separa, misurare in Colab con una decina di domande.
+- **Da sapere**: nella riscrittura per le parole di cura la ricerca parte sul testo "Riscrivi la tua ultima risposta…" (comportamento già presente, non modificato).

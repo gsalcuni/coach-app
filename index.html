@@ -2680,10 +2680,12 @@ function applicaSezioneIntegratori(testo, p, proteineGiorno) {
 // Regola chat sugli integratori (decisa dall'utente il 19/12/2026): tre casi, stesse dosi della sezione del piano.
 const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
   + '1) Creatina, caffeina e proteine in polvere: se sono nella sezione INTEGRATORI DEL PIANO qui sopra, rispondi con le stesse dosi e condizioni, senza cambiarle, spiega sempre a cosa serve e perché (le prove e le fonti citate lì) e riporta gli avvisi della sezione (per la creatina: il peso che sale di 1-2 kg nel primo mese e la creatinina negli esami del sangue). Se uno di questi non è nella sezione per il profilo dell\'utente (per esempio la caffeina con obiettivo diverso da performance, o la creatina in perdita di peso), spiega che per il suo obiettivo non è proposto e perché; la regola d\'uso della caffeina (3 mg per kg, massimo 200 mg, 60 minuti prima, solo nei giorni di allenamento) indicala solo se l\'utente la chiede. '
-  + '2) Integratori esclusi dal piano: di\' che non sono nel piano e perché. Beta-alanina: utile solo negli sforzi continui di 1-4 minuti, su forza e massa prove limitate (Trexler 2015). BCAA: le proteine complete li contengono già, prove limitate (AIS gruppo C; Kerksick 2018). HMB: effetti piccoli, ottenibili con le proteine (AIS gruppo C; IOC 2018). Glutammina e arginina: nessun beneficio su forza, massa o prestazione (Kerksick 2018; Helms 2014). Carnitina: nessun effetto sulla prestazione, sul peso al massimo una riduzione modesta (NIH). Tribulus, prormoni e booster del testosterone: vietati o ad alto rischio di contaminazione, nessun effetto su forza e ormoni (AIS gruppo D; NIH). "Brucia grassi", yohimbe, efedra, pre-allenamento e miscele: effetti nulli o piccoli, rischi per fegato, cuore e pressione, prodotti spesso contaminati (NIH). Omega-3 in capsule: la fonte migliore è il pesce grasso, per massa e forza benefici deboli (Jäger 2025). Vitamina D, ferro, calcio, zinco, multivitaminici: solo su indicazione del medico dopo un esame. '
+  + '2) Integratori esclusi dal piano: di\' che non sono nel piano e perché. Beta-alanina: utile solo negli sforzi continui di 1-4 minuti, su forza e massa prove limitate (Trexler 2015). BCAA: le proteine complete li contengono già, prove limitate (AIS gruppo C; Kerksick 2018). HMB: effetti piccoli, ottenibili con le proteine (AIS gruppo C; Maughan 2018). Glutammina e arginina: nessun beneficio su forza, massa o prestazione (Kerksick 2018; Helms 2014). Carnitina: nessun effetto sulla prestazione, sul peso al massimo una riduzione modesta (NIH). Tribulus, prormoni e booster del testosterone: vietati o ad alto rischio di contaminazione, nessun effetto su forza e ormoni (AIS gruppo D; NIH). "Brucia grassi", yohimbe, efedra, pre-allenamento e miscele: effetti nulli o piccoli, rischi per fegato, cuore e pressione, prodotti spesso contaminati (NIH). Omega-3 in capsule: la fonte migliore è il pesce grasso, per massa e forza benefici deboli (Jäger 2025). Vitamina D, ferro, calcio, zinco, multivitaminici: solo su indicazione del medico dopo un esame. '
   + '3) Qualunque altro integratore: di\' che non è nel piano. Riporta cosa dice la KNOWLEDGE BASE, se è pertinente; se non lo è, usa i RISULTATI WEB se presenti, citando titolo e sito e dicendo che vengono dal web. Per le citazioni vale la regola FONTI qui sotto. Preferisci revisioni sistematiche, meta-analisi, position stand e linee guida; quello che viene da un singolo studio chiamalo prova preliminare. Riporta quello che trovi (prove a favore, contrastanti, assenti o rischi), senza una formula fissa. Se non trovi fonti, dillo. '
-  + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio: autore e anno solo se compaiono nel testo ricevuto; per i risultati web titolo e sito. Non scrivere mai nomi di file (per esempio ".pdf"): se una fonte della knowledge non ha autore e anno nel testo, scrivi "secondo le fonti della knowledge", perché l\'elenco con i nomi lo aggiunge l\'app in fondo alla risposta. Di\' se l\'informazione viene dalla knowledge o dal web. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
+  + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio, come indicato in CITAZIONI IN CHAT. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
   + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
+// CITAZIONI IN CHAT (24/12/2026): stesse etichette dei piani, per qualunque argomento. L'app controlla ogni citazione prima di mostrare la risposta (controllaCitazioniChat).
+const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta.';
 // Sezione integratori del piano dell'utente, passata alla chat: stessa funzione e stessi dati del piano nutrizionale
 function contestoIntegratoriChat(p, proteineGiorno) {
   if (!p || !p.obiettivo) return '';
@@ -2817,6 +2819,46 @@ function righeFontiGruppi(fonti, semplice) {
   if (w.length) L.push('- Web: ' + w.map(function (x) { return esc(x.titolo || 'senza titolo') + ' (' + esc(x.sito) + ')'; }).join('; '));
   return L;
 }
+// Controllo delle citazioni in chat, prima di mostrare la risposta (24/12/2026). Si toglie solo la citazione, mai la frase.
+// Knowledge: autore e anno di una fonte ricevuta. Web: il sito di una pagina ricevuta, perché le pagine spesso non hanno autore e anno.
+// "fonti" comprende quelle ricevute prima nella stessa conversazione: il coach può riprenderle.
+const SITO_RE = /\b(?:[a-z0-9-]+\.)+(?:it|com|org|gov|eu|net|edu|int|uk|au)\b/gi;
+function sitoDi(url) { const m = /^https?:\/\/(?:www\.)?([^\/:?#\s]+)/i.exec(String(url || '')); return m ? m[1].toLowerCase() : ''; }
+function controllaCitazioniChat(testo, fonti, domanda) {
+  const siti = ((fonti && fonti.web) || []).map(function (w) { return w.sito || sitoDi(w.url); }).filter(Boolean)
+    .concat(String(domanda || '').match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
+  const ricevuto = function (d) { return siti.some(function (x) { return x === d || x.endsWith('.' + d) || d.endsWith('.' + x); }); };
+  const salve = [], tolti = [];
+  const salva = function (m) { salve.push(m); return '\u0001' + (salve.length - 1) + '\u0001'; };
+  let t = String(testo || '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, function (m, etichetta, url) {
+    if (ricevuto(sitoDi(url))) return salva(m);
+    tolti.push(url); return etichetta;
+  });
+  t = t.replace(/\s*\(([^()\n]{3,300})\)/g, function (m, dentro) {
+    const d = (dentro.match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
+    if (!d.length) return m;
+    if (d.every(ricevuto)) return salva(m);
+    tolti.push(dentro); return '';
+  });
+  t = controllaCitazioni(t, { knowledge: (fonti && fonti.knowledge) || [], web: [], chat: true }, 'chat');
+  if (tolti.length && typeof console !== 'undefined') console.info('Citazioni chat: siti mai ricevuti tolti ' + tolti.length + ' [' + tolti.join(' | ') + ']');
+  return t.replace(/\u0001(\d+)\u0001/g, function (m, i) { return salve[i]; });
+}
+// In fondo alla risposta solo le pagine web usate davvero: titolo o sito nel testo. Se il testo dice "web" senza dire quale, si mostrano tutte.
+function fontiWebUsate(risposta, web) {
+  const t = senzaAccenti(risposta), w = (web || []).filter(function (x) { return x && x.sito; });
+  const conTitolo = w.filter(function (x) { const k = senzaAccenti(x.titolo).trim(); return k.length >= 8 && t.indexOf(k) >= 0; });
+  const usate = w.filter(function (x) {
+    return conTitolo.indexOf(x) >= 0 || (t.indexOf(x.sito.toLowerCase()) >= 0 && !conTitolo.some(function (y) { return y.sito === x.sito; }));
+  });
+  return usate.length ? usate : (/\bweb\b/.test(t) ? w : []);
+}
+function logWeb(fonti) {
+  if (!fonti || typeof console === 'undefined') return;
+  const riga = function (x) { return (x.voto != null ? x.voto : 'senza voto') + ' ' + x.titolo + ' (' + x.sito + ')'; };
+  const a = fonti.web || [], b = fonti.web_scartate || [];
+  if (a.length || b.length) console.info('Ricerca web: ammesse ' + a.length + (a.length ? ' [' + a.map(riga).join(' | ') + ']' : '') + '; scartate per pertinenza ' + b.length + (b.length ? ' [' + b.map(riga).join(' | ') + ']' : ''));
+}
 function rigaFontiChat(fonti) {
   const L = righeFontiGruppi(fonti);
   if (!L.length) return '';
@@ -2862,8 +2904,10 @@ const FONTI_FISSE_APP = [
   { chiavi: ['endocrine society'], anni: [2024] }, { chiavi: ['regolamento ue', 'regolamento'], anni: [2017] }
 ];
 function senzaAccenti(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// Solo in chat: fonti scritte in REGOLA_INTEGRATORI_CHAT e assenti dai piani
+const FONTI_FISSE_CHAT = [{ chiavi: ['trexler'], anni: [2015] }, { chiavi: ['maughan'], anni: [2018] }];
 function fontiAmmesse(fonti) {
-  const out = FONTI_FISSE_APP.slice();
+  const out = FONTI_FISSE_APP.concat((fonti && fonti.chat) ? FONTI_FISSE_CHAT : []);
   ((fonti && fonti.knowledge) || []).forEach(function (f) {
     const c = classificaFonte(f);
     if (c.chiavi.length) out.push({ chiavi: c.chiavi, anni: c.anni });
@@ -5244,6 +5288,7 @@ function testoProfiloPerPrompt(profilo) {
 let chatHistory = [];
 let chatAssessmentContext = '';
 let saluteAssessmentChat = [];   // dichiarate nell'assessment attuale
+let fontiConversazioneChat = null;   // tutte le fonti ricevute in questa conversazione
 const saluteSegnalateChat = [];  // segnalate in questa conversazione (decisione A)
 let livelloChat = '';
 
@@ -5361,6 +5406,8 @@ ${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}
 
 ${REGOLA_INTEGRATORI_CHAT}
 
+${REGOLA_CITAZIONI_CHAT}
+
 Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## per titoli, **grassetto**, - per liste).`;
 
     const messages = chatAssessmentContext
@@ -5374,12 +5421,13 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 800,
+        etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
         messages: messages
       })
     });
     const data = await res.json();
     if (!data.content || !data.content[0]) throw new Error('Risposta non valida');
-    if (!extra) fontiChat = data.fonti_coach || null;
+    if (!extra) { fontiChat = data.fonti_coach || null; fontiConversazioneChat = unisciFonti(fontiConversazioneChat, fontiChat); logWeb(fontiChat); }
     return data.content[0].text;
   }
   let fontiChat = null;
@@ -5398,19 +5446,21 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     // Segnale sulla salute (decisione A): si legge e si toglie prima di ogni altro passaggio
     const segnale = estraiSegnaleSalute(risposta, testo);
     risposta = segnale.testo;
+    try { risposta = controllaCitazioniChat(risposta, fontiConversazioneChat, testo); } catch (e) { console.warn('Citazioni in chat:', e); }
 
     // Parole di cura senza fonte: un solo nuovo tentativo, solo se servono (di norma nessuna chiamata in più).
     try {
       const probCura = verificaParoleDiCura(risposta);
       if (probCura.length) {
         const r2 = estraiSegnaleSalute(await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: 'Riscrivi la tua ultima risposta correggendo questo: ' + probCura.join(' ') + ' Mantieni contenuto, tono e lunghezza.' }]), testo).testo;
-        if (verificaParoleDiCura(r2).length < probCura.length) risposta = r2;
+        const r3 = controllaCitazioniChat(r2, fontiConversazioneChat, testo);
+        if (verificaParoleDiCura(r3).length < probCura.length) risposta = r3;
       }
     } catch (e) { console.warn('Controllo parole di cura in chat:', e); }
     risposta = normalizzaAvvisiLimitazione(risposta);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
-    aggiungiMessaggio('assistant', risposta + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat));
+    aggiungiMessaggio('assistant', risposta + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) })));
     registraInMemoria(testo, risposta, tsInvio);
 
   } catch(e) {

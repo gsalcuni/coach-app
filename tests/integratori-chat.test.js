@@ -104,14 +104,15 @@ test('classificazione: nomi reali dell\'indice (spazi doppi, "(1)") e decisioni 
 
 test('regola: caso 3 con citazioni solo delle fonti ricevute; collegamento in chat', () => {
   // 20/12 mattina: citazioni ammesse solo per le fonti ricevute, mai nomi di file, mai a memoria
-  assert.match(ctx.R, /Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio: autore e anno solo se compaiono nel testo ricevuto/);
-  assert.match(ctx.R, /Non scrivere mai nomi di file \(per esempio "\.pdf"\)/);
+  assert.match(ctx.R, /Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio, come indicato in CITAZIONI IN CHAT/);
+  assert.doesNotMatch(ctx.R, /secondo le fonti della knowledge|viene dalla knowledge/, 'niente istruzioni che fanno scrivere "knowledge"');
+  assert.match(html, /const REGOLA_CITAZIONI_CHAT = '[^\n]*Non scrivere mai nomi di file \(per esempio "\.pdf"\)/);
   assert.match(ctx.R, /Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi/);
   assert.doesNotMatch(ctx.R, /non scrivere nomi di autori, anni, riviste/);
   assert.doesNotMatch(ctx.R, /è un errore/);
   assert.doesNotMatch(ctx.R, /se è pertinente, citando la fonte/);
-  assert.match(html, /if \(!extra\) fontiChat = data\.fonti_coach \|\| null;/);
-  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiChat\)\);/);
+  assert.match(html, /if \(!extra\) \{ fontiChat = data\.fonti_coach \|\| null;/);
+  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiChat && Object\.assign\(\{\}, fontiChat, \{ web: fontiWebUsate\(risposta, fontiChat\.web\) \}\)\)\);/);
   assert.match(html, /chatHistory\.push\(\{ role: 'assistant', content: risposta \}\);/);
 });
 
@@ -124,7 +125,7 @@ test('proxy: restituisce le fonti knowledge e web realmente usate', () => {
   assert.match(c.testo, /\[Fonte: A\.pdf\]\na1/);
   assert.strictEqual(proxy.costruisciContesto([{ score: 0.3, metadata: {} }]), null);
   const f = proxy.fontiTavily([{ title: 'T', url: 'https://www.ausport.gov.au/x', content: 'c' }, { title: 'N', url: 'https://negozio.it/x', content: 'c' }]);
-  assert.deepStrictEqual(f, [{ titolo: 'T', sito: 'ausport.gov.au', url: 'https://www.ausport.gov.au/x' }]);
+  assert.deepStrictEqual(f, [{ titolo: 'T', sito: 'ausport.gov.au', url: 'https://www.ausport.gov.au/x', voto: null }]);
   const src = fs.readFileSync(__dirname + '/../netlify/functions/claude-proxy.js', 'utf8');
   assert.match(src, /fonti_coach: fontiCoach/);
 });

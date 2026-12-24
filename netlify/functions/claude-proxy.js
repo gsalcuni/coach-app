@@ -152,12 +152,21 @@ function formattaRisultatiTavily(results) {
 function fontiTavily(results) {
   return (results || [])
     .filter(r => r && r.url && dominioAmmesso(r.url) && r.content)
-    .map(r => ({ titolo: String(r.title || 'senza titolo').slice(0, 200), sito: new URL(r.url).hostname.replace(/^www\./, ''), url: r.url }));
+    .map(r => ({ titolo: String(r.title || 'senza titolo').slice(0, 200), sito: new URL(r.url).hostname.replace(/^www\./, ''), url: r.url, voto: votoWeb(r) }));
+}
+// Pertinenza (24/12/2026): la lista dei siti controlla da dove viene la pagina, non di cosa parla (per "stacco da terra" l'ISS dava una pagina sui fulmini).
+// Tavily dà a ogni risultato un voto da 0 a 1: sotto la soglia la pagina non arriva al modello. Soglia iniziale prudente, da tarare con i voti scritti in console.
+const SOGLIA_WEB = 0.4;
+function votoWeb(r) { const v = r && r.score; return typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : null; }
+function filtraPertinenza(results, soglia = SOGLIA_WEB) {
+  const tenuti = [], scartati = [];
+  (results || []).forEach(r => { const v = r && r.score; (typeof v === 'number' && v < soglia ? scartati : tenuti).push(r); });   // senza voto si tiene: il filtro non deve spegnere la ricerca
+  return { tenuti, scartati };
 }
 async function cercaTavily(domanda) {
   const res = await httpsPost('https://api.tavily.com/search', corpoTavily(domanda, process.env.TAVILY_API_KEY), {});
-  const results = res.body && res.body.results;
-  return { testo: formattaRisultatiTavily(results), fonti: fontiTavily(results) };
+  const { tenuti, scartati } = filtraPertinenza(res.body && res.body.results);
+  return { testo: formattaRisultatiTavily(tenuti), fonti: fontiTavily(tenuti), scartate: fontiTavily(scartati) };
 }
 
 function filtraFontiInterne(matches, escludi) {
@@ -173,7 +182,7 @@ function eFonteInterna(fonte) { return /regole interne/i.test(String(fonte || ''
 const FONTE_INTERNA_ETICHETTA = 'sintesi delle fonti scientifiche (non nominarla: cita le fonti indicate tra parentesi nel testo)';
 
 // Costruisce il contesto dalla knowledge base con diversità forzata
-function costruisciContesto(matches, sogliaMinima = 0.4) {
+function costruisciContesto(matches, sogliaMinima = 0.4, etichette = null) {
   const rilevanti = matches.filter(m => m.score >= sogliaMinima);
   if (rilevanti.length === 0) return null;
 
@@ -190,7 +199,7 @@ function costruisciContesto(matches, sogliaMinima = 0.4) {
     if (diversi.length >= 5) break; // max 5 chunk totali
   }
 
-  return formattaContesto(diversi);
+  return formattaContesto(diversi, etichette);
 }
 // ETICHETTE DELLE FONTI (24/12/2026): l'app manda [parte del nome file, citazione]; il brano arriva al modello come "[Fonte: ACSM 2016]".
 // Stesso confronto di classificaFonte nell'app: minuscole, spazi normalizzati, vale la prima riga che corrisponde.
@@ -289,7 +298,7 @@ exports.handler = async (event) => {
           const trovati = await cercaPinecone(embedding, 10);
           // Le chiamate di assessment e piani escludono il file delle regole interne (escludiFontiInterne); la chat lo usa
           const matches = filtraFontiInterne(trovati, body.escludiFontiInterne === true);
-          const contesto = costruisciContesto(matches, 0.4);
+          const contesto = costruisciContesto(matches, 0.4, etichetteValide(body.etichetteFonti));
 
           if (contesto) {
             // Knowledge base trovata — usa come contesto
@@ -300,8 +309,9 @@ exports.handler = async (event) => {
             const web = await cercaTavily(domanda);
             const webRisultati = web.testo;
             fontiCoach.web = web.fonti;
+            if (web.scartate.length) fontiCoach.web_scartate = web.scartate;
             if (webRisultati) {
-              contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se le usi, cita titolo e sito e di' che vengono dal web, non dalla knowledge dell'app.\n\n`;
+              contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se non rispondono alla domanda ignorale. Se le usi, cita titolo e sito e di' che vengono dal web.\n\n`;
             }
           }
         }
@@ -372,3 +382,5 @@ exports.unisciRicerche = unisciRicerche;
 exports.formattaContesto = formattaContesto;
 exports.etichetteValide = etichetteValide;
 exports.etichettaFonte = etichettaFonte;
+exports.filtraPertinenza = filtraPertinenza;
+exports.SOGLIA_WEB = SOGLIA_WEB;

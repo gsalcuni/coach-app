@@ -96,7 +96,7 @@ test('documenti reali del 20/12 sera: 9 formule tolte su 11, righe e numeri inta
   assert.deepStrictEqual([tolte, rimaste], [9, 2]);
 });
 
-test('collegamento: etichette solo con le ricerche dei piani, nella prima chiamata; prompt senza formula generica; chat invariata', async () => {
+test('collegamento: etichette solo con le ricerche dei piani, nella prima chiamata; prompt senza formula generica; etichette anche in chat', async () => {
   const c = {}; vm.createContext(c); vm.runInContext(b('ASSESSMENT-LIB-START', 'ASSESSMENT-LIB-END') + ';this.cc=callClaudeCompleto;', c);
   const corpi = [], r = [{ content: [{ text: 'a' }], stop_reason: 'max_tokens' }, { content: [{ text: ' b.' }], stop_reason: 'end_turn' }];
   let i = 0;
@@ -104,7 +104,7 @@ test('collegamento: etichette solo con le ricerche dei piani, nella prima chiama
   await c.cc(f, [{ role: 'user', content: 'x' }], { ricercheRAG: ['volume sets per muscle group'], etichetteFonti: [['a', 'B 2020']], sleep: async () => {} });
   assert.deepStrictEqual(corpi[0].etichetteFonti, [['a', 'B 2020']]);
   assert.strictEqual(corpi[1].etichetteFonti, undefined);
-  assert.strictEqual((html.match(/etichetteFonti: etichetteFonti\(\)/g) || []).length, 3, 'scheda, nutrizione, assessment');
+  assert.strictEqual((html.match(/etichetteFonti: etichetteFonti\(\)/g) || []).length, 4, 'scheda, nutrizione, assessment e chat');
   const regola = html.match(/const REGOLA_AFFERMAZIONI = '(.*)';/)[1];
   assert.match(regola, /scrivi tra parentesi tonde solo quell\\'etichetta/);
   assert.match(regola, /Non scrivere mai formule generiche come "secondo le fonti della knowledge"/);
