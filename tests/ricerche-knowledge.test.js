@@ -106,7 +106,7 @@ test('proxy: il file interno non compare nelle fonti per ricerca', () => {
 });
 
 test('collegamento: app manda le ricerche solo nella prima chiamata; proxy senza web per i piani; chat invariata', () => {
-  assert.ok(html.includes("if (!senzaRAG && Array.isArray(o.ricercheRAG) && o.ricercheRAG.length) body.ricercheRAG = o.ricercheRAG;"));
+  assert.match(html, /if \(!senzaRAG && Array\.isArray\(o\.ricercheRAG\) && o\.ricercheRAG\.length\) \{\s+body\.ricercheRAG = o\.ricercheRAG;/);
   assert.ok(html.includes("chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA)"));
   assert.ok(html.includes('const opzDoc = { ricercheRAG: ricercheKnowledge(\'assessment\''));
   assert.ok(html.includes("Documento da correggere:\\n' + doc }], opzDoc);"), 'la riscrittura del documento usa le stesse ricerche');

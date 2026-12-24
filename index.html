@@ -1944,7 +1944,10 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
       // Assessment e piani non usano il file delle regole interne: le sue citazioni sono sugli integratori e finivano fuori contesto (20/12/2026)
       body.escludiFontiInterne = true;
       // Ricerche brevi in inglese per la knowledge (20/12/2026): solo nella prima chiamata, le continuazioni non cercano
-      if (!senzaRAG && Array.isArray(o.ricercheRAG) && o.ricercheRAG.length) body.ricercheRAG = o.ricercheRAG;
+      if (!senzaRAG && Array.isArray(o.ricercheRAG) && o.ricercheRAG.length) {
+        body.ricercheRAG = o.ricercheRAG;
+        if (Array.isArray(o.etichetteFonti)) body.etichetteFonti = o.etichetteFonti;   // il modello riceve "[Fonte: ACSM 2016]", non il nome del file (24/12/2026)
+      }
       const res = await fetchFn('/.netlify/functions/claude-proxy', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
@@ -2010,7 +2013,7 @@ function normalizzaElenchi(testo) {
 const PIANO_CHUNK = { maxTokens: 1100, maxContinuazioni: 6 };
 
 // Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
-const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; autore e anno solo se compaiono nel testo ricevuto; niente numeri di pagina; mai nomi di file (per esempio ".pdf"); se una fonte della knowledge non ha autore e anno nel testo, scrivi "secondo le fonti della knowledge". Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; ogni brano ricevuto inizia con "[Fonte: etichetta]"; per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è, subito dopo la frase che quel brano sostiene; se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'affermazione, scrivi la frase senza attribuzione; niente numeri di pagina; mai nomi di file (per esempio ".pdf"). Non scrivere mai formule generiche come "secondo le fonti della knowledge" e non citare gli autori nominati dentro i brani. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
 
 // Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
 function vincoliAssessmentDocumento(p) {
@@ -2055,7 +2058,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   let deltaDoc;
   try { const nd = calcolaNutrizione(p); if (nd && nd.ok) deltaDoc = nd.delta; } catch (e) {}
-  const opzDoc = { ricercheRAG: ricercheKnowledge('assessment', p, r && r.postura, { delta: deltaDoc }) };
+  const opzDoc = { ricercheRAG: ricercheKnowledge('assessment', p, r && r.postura, { delta: deltaDoc }), etichetteFonti: etichetteFonti() };
   const gen = await chiamaClaude([{ role: 'user', content: prompt }], opzDoc);
   let fontiDoc = gen.fonti;
   logRicerche('documento assessment', gen.fonti);
@@ -2606,87 +2609,89 @@ function contestoIntegratoriChat(p, proteineGiorno) {
 // Classificazione approvata dall'utente il 20/12/2026: parola chiave nel nome del file → nome mostrato e gruppo.
 // S = Studi e linee guida, M = Manuali tecnici, C = Libri di coaching. File non in tabella → "Altre fonti".
 // Quarto e quinto campo (20/12/2026): cognomi o sigle con cui il modello può citare la fonte, e anni ammessi (vuoto = qualsiasi anno).
+// Sesto campo (24/12/2026): etichetta con cui il modello cita la fonte ("ACSM 2016"); vuota = fonte non citabile nel testo
+// (riassunti e appunti scritti da altri, documento interno, file con due testi). Elenco verificato su tutti i 72 file dell'indice.
 // Quando si indicizza un file nuovo con Colab, aggiungere qui la sua riga.
 const CLASSIFICAZIONE_FONTI = [
   // Integratori
-  ['safety and efficacy of creatine', 'ISSN, creatina (Kreider 2017)', 'S', ['kreider'], [2017]],
-  ['Part II. Common questions', 'ISSN, domande comuni sulla creatina parte II (Antonio 2025)', 'S', ['antonio'], [2025]],
-  ['Common questions and misconceptions about creatine', 'ISSN, domande comuni sulla creatina (Antonio 2021)', 'S', ['antonio'], [2021]],
-  ['Creatine in women', 'Creatina e salute della donna (Smith-Ryan 2025)', 'S', ['smith-ryan', 'smith ryan'], [2025]],
-  ['Creatine monohydrate for lean mass', 'Meta-analisi, creatina in postmenopausa (2026)', 'S', ['naddafha'], [2026]],
-  ['High-Performance Athlete', 'IOC, consensus sugli integratori (Maughan 2018)', 'S', ['maughan', 'ioc'], [2018]],
-  ['Exercise and Athletic Performance - Health Professional', 'NIH, integratori per esercizio e prestazione', 'S', ['nih', 'ods'], []],
-  ['Weight Loss - Health Professional', 'NIH, integratori per il dimagrimento', 'S', ['nih', 'ods'], []],
-  ['Dietary Reference Values for protein', 'EFSA 2012, valori di riferimento per le proteine', 'S', ['efsa'], [2012]],
-  ['2015 -  - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sicurezza della caffeina', 'S', ['efsa'], [2015]],
-  ['EFSA Journal - Scientific Opinion on the safety of caffeine', 'EFSA, sintesi sulla caffeina', 'S', ['efsa'], [2015]],
-  ['upper intake level for vitamin D', 'EFSA 2023, limite massimo di vitamina D', 'S', ['efsa'], [2023]],
-  ['Vitamin-d-for-the-prevention', 'Endocrine Society 2024, linea guida sulla vitamina D', 'S', ['endocrine society', 'demay'], [2024]],
-  ['2017_672', 'Regolamento UE 2017/672 (creatina oltre i 55 anni)', 'S', ['regolamento ue', 'regolamento'], [2017]],
-  ['Beta-Alanine', 'ISSN, beta-alanina (Trexler 2015)', 'S', ['trexler'], [2015]],
-  ['caffeine and exercise performance', 'ISSN, caffeina (Guest 2021)', 'S', ['guest'], [2021]],
-  ['Omega3', 'ISSN, omega-3 (2025)', 'S', ['jäger', 'jager'], [2025]],
-  ['review update', 'ISSN, review di nutrizione sportiva (Kerksick 2018)', 'S', ['kerksick'], [2018]],
-  ['Khatri2021', 'Revisione sistematica sul collagene (Khatri 2021)', 'S', ['khatri'], [2021]],
-  ['Impact of Collagen Peptide', 'Meta-analisi sul collagene (Bischof 2024)', 'S', ['bischof'], [2024]],
-  ['Ministero della Salute', 'Ministero della Salute, linee guida "altri nutrienti" (2022)', 'S', ['ministero della salute', 'ministero'], [2022]],
-  ['Nutrition and Athletic Performance', 'ACSM, AND, Dietitians of Canada, nutrizione e prestazione (2016)', 'S', ['acsm', 'thomas', 'joint position', 'dietitians of canada'], [2016]],
-  ['UEFA', 'UEFA, nutrizione nel calcio d\'élite (2020)', 'S', ['uefa'], [2020]],
+  ['safety and efficacy of creatine', 'ISSN, creatina (Kreider 2017)', 'S', ['kreider'], [2017], 'Kreider 2017'],
+  ['Part II. Common questions', 'ISSN, domande comuni sulla creatina parte II (Antonio 2025)', 'S', ['antonio'], [2025], 'Antonio 2025'],
+  ['Common questions and misconceptions about creatine', 'ISSN, domande comuni sulla creatina (Antonio 2021)', 'S', ['antonio'], [2021], 'Antonio 2021'],
+  ['Creatine in women', 'Creatina e salute della donna (Smith-Ryan 2025)', 'S', ['smith-ryan', 'smith ryan'], [2025], 'Smith-Ryan 2025'],
+  ['Creatine monohydrate for lean mass', 'Meta-analisi, creatina in postmenopausa (Naddafha 2026)', 'S', ['naddafha'], [2026], 'Naddafha 2026'],
+  ['High-Performance Athlete', 'IOC, consensus sugli integratori (Maughan 2018)', 'S', ['maughan', 'ioc'], [2018], 'Maughan 2018'],
+  ['Exercise and Athletic Performance - Health Professional', 'NIH, integratori per esercizio e prestazione', 'S', ['nih', 'ods'], [], 'NIH'],
+  ['Weight Loss - Health Professional', 'NIH 2022, integratori per il dimagrimento', 'S', ['nih', 'ods'], [2022], 'NIH 2022'],
+  ['Dietary Reference Values for protein', 'EFSA 2012, valori di riferimento per le proteine', 'S', ['efsa'], [2012], 'EFSA 2012'],
+  ['2015 -  - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sicurezza della caffeina', 'S', ['efsa'], [2015], 'EFSA 2015'],
+  ['EFSA Journal - Scientific Opinion on the safety of caffeine', 'EFSA 2015, sintesi sulla caffeina', 'S', ['efsa'], [2015], 'EFSA 2015'],
+  ['upper intake level for vitamin D', 'EFSA 2023, limite massimo di vitamina D', 'S', ['efsa'], [2023], 'EFSA 2023'],
+  ['Vitamin-d-for-the-prevention', 'Endocrine Society 2024, linea guida sulla vitamina D', 'S', ['endocrine society', 'demay'], [2024], 'Endocrine Society 2024'],
+  ['2017_672', 'Regolamento UE 2017/672 (creatina oltre i 55 anni)', 'S', ['regolamento ue', 'regolamento'], [2017], 'Regolamento UE 2017/672'],
+  ['Beta-Alanine', 'ISSN, beta-alanina (Trexler 2015)', 'S', ['trexler'], [2015], 'Trexler 2015'],
+  ['caffeine and exercise performance', 'ISSN, caffeina (Guest 2021)', 'S', ['guest'], [2021], 'Guest 2021'],
+  ['Omega3', 'ISSN, omega-3 (Jäger 2025)', 'S', ['jäger', 'jager'], [2025], 'Jäger 2025'],
+  ['review update', 'ISSN, review di nutrizione sportiva (Kerksick 2018)', 'S', ['kerksick'], [2018], 'Kerksick 2018'],
+  ['Khatri2021', 'Revisione sistematica sul collagene (Khatri 2021)', 'S', ['khatri'], [2021], 'Khatri 2021'],
+  ['Impact of Collagen Peptide', 'Meta-analisi sul collagene (Bischof 2024)', 'S', ['bischof'], [2024], 'Bischof 2024'],
+  ['Ministero della Salute', 'Ministero della Salute, linee guida "altri nutrienti" (2022)', 'S', ['ministero della salute', 'ministero'], [2022], 'Ministero della Salute 2022'],
+  ['Nutrition and Athletic Performance', 'ACSM, AND, Dietitians of Canada, nutrizione e prestazione (2016)', 'S', ['acsm', 'thomas', 'joint position', 'dietitians of canada'], [2016], 'ACSM 2016'],
+  ['UEFA', 'UEFA, nutrizione nel calcio d\'élite (2020)', 'S', ['uefa'], [2020], 'UEFA 2020'],
   // Nutrizione, calorie, proteine
-  ['protein and exercise', 'ISSN, proteine ed esercizio (Jäger 2017)', 'S', ['jäger', 'jager'], [2017]],
-  ['Diets a', 'ISSN, diete e composizione corporea (Aragon 2017)', 'S', ['aragon'], [2017]],
-  ['nutritional concerns of the female athlete', 'ISSN, nutrizione della donna che si allena (Sims 2023)', 'S', ['sims'], [2023]],
-  ['natural bodybuilding', 'Preparazione natural al bodybuilding (Helms 2014)', 'S', ['helms'], [2014]],
-  ['Human energy requirements', 'FAO/OMS/UNU, fabbisogno energetico umano', 'S', ['fao', 'who', 'oms', 'unu'], []],
-  ['Energy needs', 'Equazioni del metabolismo a riposo (Frankenfield 2005) ed editoriale sulla composizione corporea (Fernandes da Costa 2023)', 'S', ['frankenfield', 'fernandes da costa', 'da costa', 'costa'], [2005, 2023]],
-  ['Nutrition_Periodization', 'Periodizzazione nutrizionale negli sport di resistenza amatoriali', 'S', ['kumstát', 'kumstat', 'hlinský', 'hlinsky'], [2023]],
-  ['fnut0700082', 'Fruttosio e maltodestrine dopo l\'esercizio e prestazione di resistenza (Frontiers in Nutrition 2020)', 'S', ['podlogar', 'wallis'], [2020]],
-  ['fnut-10-1146553', 'Tecniche di valutazione della composizione corporea (editoriale, Frontiers in Nutrition)', 'S', ['fernandes da costa', 'da costa', 'costa'], [2023]],
+  ['protein and exercise', 'ISSN, proteine ed esercizio (Jäger 2017)', 'S', ['jäger', 'jager'], [2017], 'Jäger 2017'],
+  ['Diets a', 'ISSN, diete e composizione corporea (Aragon 2017)', 'S', ['aragon'], [2017], 'Aragon 2017'],
+  ['nutritional concerns of the female athlete', 'ISSN, nutrizione della donna che si allena (Sims 2023)', 'S', ['sims'], [2023], 'Sims 2023'],
+  ['natural bodybuilding', 'Preparazione natural al bodybuilding (Helms 2014)', 'S', ['helms'], [2014], 'Helms 2014'],
+  ['Human energy requirements', 'FAO/OMS/UNU, fabbisogno energetico umano (FAO 2004)', 'S', ['fao', 'who', 'oms', 'unu'], [2004], 'FAO 2004'],
+  ['Energy needs', 'Equazioni del metabolismo a riposo (Frankenfield 2005) ed editoriale sulla composizione corporea (Fernandes da Costa 2023)', 'S', ['frankenfield', 'fernandes da costa', 'da costa', 'costa'], [2005, 2023], ''],
+  ['Nutrition_Periodization', 'Periodizzazione nutrizionale negli sport di resistenza amatoriali (Kumstát 2023)', 'S', ['kumstát', 'kumstat', 'hlinský', 'hlinsky'], [2023], 'Kumstát 2023'],
+  ['fnut0700082', 'Fruttosio e maltodestrine dopo l\'esercizio e prestazione di resistenza (Podlogar 2020)', 'S', ['podlogar', 'wallis'], [2020], 'Podlogar 2020'],
+  ['fnut-10-1146553', 'Tecniche di valutazione della composizione corporea, editoriale (Fernandes da Costa 2023)', 'S', ['fernandes da costa', 'da costa', 'costa'], [2023], 'Fernandes da Costa 2023'],
   // Salute femminile
-  ['menstrual cycle', 'Meta-analisi, ciclo mestruale e forza', 'S', ['colenso-semple', 'colenso semple'], [2023]],
-  ['body composition in postmenopausal', 'Allenamento e composizione corporea in postmenopausa', 'S', ['khalafi'], [2023]],
-  ['cardiorespiratory fitness and markers', 'Attività fisica, capacità cardiorespiratoria e marcatori cardiovascolari', 'S', ['woodward'], [2025]],
-  ['after menopause', 'Tessuto adiposo dopo la menopausa: dieta ed esercizio', 'S', ['vecchiatto'], [2025]],
-  ['Sex differences', 'Differenze tra uomini e donne nella crescita muscolare', 'S', ['refalo'], [2025]],
-  ['women-06-00047', 'Interventi non farmacologici per salute mentale e qualità di vita in perimenopausa (Women 2026)', 'S', ['serna-menor', 'serna menor'], [2026]],
+  ['menstrual cycle', 'Revisione, ciclo mestruale e forza (Colenso-Semple 2023)', 'S', ['colenso-semple', 'colenso semple'], [2023], 'Colenso-Semple 2023'],
+  ['body composition in postmenopausal', 'Allenamento e composizione corporea in postmenopausa (Khalafi 2023)', 'S', ['khalafi'], [2023], 'Khalafi 2023'],
+  ['cardiorespiratory fitness and markers', 'Attività fisica, capacità cardiorespiratoria e marcatori cardiovascolari in menopausa (Woodward 2025)', 'S', ['woodward'], [2025], 'Woodward 2025'],
+  ['after menopause', 'Tessuto adiposo dopo la menopausa: dieta ed esercizio (Vecchiatto 2025)', 'S', ['vecchiatto'], [2025], 'Vecchiatto 2025'],
+  ['Sex differences', 'Differenze tra uomini e donne nella crescita muscolare (Refalo 2025)', 'S', ['refalo'], [2025], 'Refalo 2025'],
+  ['women-06-00047', 'Interventi non farmacologici per salute mentale e qualità di vita in perimenopausa (Serna-Menor 2026)', 'S', ['serna-menor', 'serna menor'], [2026], 'Serna-Menor 2026'],
   // Allenamento, attività fisica, obesità
-  ['Minimalist', 'Minimalist Training, allenamento a basso volume', 'S', ['behm'], []],
-  ['World Health Organization', 'OMS 2020, linee guida su attività fisica e sedentarietà', 'S', ['oms', 'who', 'bull'], [2020]],
-  ['Resistance training effectiveness', 'Allenamento di forza, composizione corporea e obesità nelle diverse età', 'S', ['lopez'], [2022]],
-  ['ijerph-19-11873', 'Somatotipo e prestazione in salto e sprint nei giovani adulti (IJERPH 2022)', 'S', ['cinarli'], [2022]],
+  ['Minimalist', 'Minimalist Training, allenamento a basso volume (Behm 2024)', 'S', ['behm'], [2024, 2023], 'Behm 2024'],
+  ['World Health Organization', 'OMS 2020, linee guida su attività fisica e sedentarietà', 'S', ['oms', 'who', 'bull'], [2020], 'OMS 2020'],
+  ['Resistance training effectiveness', 'Allenamento di forza, composizione corporea e obesità nelle diverse età (Lopez 2022)', 'S', ['lopez'], [2022], 'Lopez 2022'],
+  ['ijerph-19-11873', 'Somatotipo e prestazione in salto e sprint nei giovani adulti (Cinarli 2022)', 'S', ['cinarli'], [2022], 'Cinarli 2022'],
   // Postura, screening, altro
-  ['EOR230025', 'Valutazione posturale della colonna e mal di schiena', 'S', ['du'], [2023]],
-  ['PHOTO_BASED', 'Valutazione posturale da fotografie (Pradhan 2014)', 'S', ['pradhan'], [2014]],
-  ['parq', 'PAR-Q+, questionario prima dell\'attività fisica', 'S', ['par-q', 'parq'], []],
-  ['scoff-questionnaire', 'Questionario SCOFF', 'S', ['morgan', 'scoff'], [1999]],
-  ['assessment of a new screening tool', 'SCOFF, studio di validazione', 'S', ['morgan', 'scoff'], [1999]],
-  ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti', 'S', ['coop'], [2023]],
-  ['cellulite', 'Cellulite: presentazione e trattamento', 'S', ['arora'], [2021]],
-  ['197380376', 'Somatotipo negli atleti di alto livello', 'S', ['baranauskas'], [2024]],
-  ['Konovalchuk', 'Somatotipo negli atleti di savate', 'S', ['konovalchuk'], [2025]],
+  ['EOR230025', 'Valutazione posturale della colonna e mal di schiena (Du 2023)', 'S', ['du'], [2023], 'Du 2023'],
+  ['PHOTO_BASED', 'Valutazione posturale da fotografie (Pradhan 2014)', 'S', ['pradhan'], [2014], 'Pradhan 2014'],
+  ['parq', 'PAR-Q+, questionario prima dell\'attività fisica (Warburton 2011)', 'S', ['warburton', 'par-q', 'parq'], [2011], 'Warburton 2011'],
+  ['scoff-questionnaire', 'Questionario SCOFF (Morgan 1999)', 'S', ['morgan', 'scoff'], [1999], 'Morgan 1999'],
+  ['assessment of a new screening tool', 'SCOFF, studio di validazione (Morgan 1999)', 'S', ['morgan', 'scoff'], [1999], 'Morgan 1999'],
+  ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti (Coop 2024)', 'S', ['coop'], [2024], 'Coop 2024'],
+  ['cellulite', 'Cellulite: presentazione e trattamento (Arora 2021)', 'S', ['arora'], [2021], 'Arora 2021'],
+  ['197380376', 'Somatotipo negli atleti di alto livello (Baranauskas 2024)', 'S', ['baranauskas'], [2024], 'Baranauskas 2024'],
+  ['Konovalchuk', 'Somatotipo negli atleti di savate (Konovalchuk 2025)', 'S', ['konovalchuk'], [2025], 'Konovalchuk 2025'],
   // Manuali tecnici
-  ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (OpenStax)', 'M', ['openstax'], []],
-  ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione (LibreTexts)', 'M', ['libretexts'], []],
-  ['Nutrition-Science-and-Everyday', 'Nutrition Science and Everyday Application', 'M', ['callahan'], [2020]],
-  ['essentials-of-human-nutrition', 'Essentials of Human Nutrition (Mann, Truswell)', 'M', ['mann', 'truswell'], []],
-  ['science-and-development-of-muscle-hypertrophy', 'Schoenfeld, Science and Development of Muscle Hypertrophy', 'M', ['schoenfeld'], []],
-  ['Skip-La-Cour', 'Bodybuilding Nutrition (Skip La Cour)', 'M', ['la cour'], []],
-  ['joeweider', 'Il sistema di bodybuilding di Joe Weider', 'M', ['weider'], []],
-  ['mentzer', 'High Intensity Training (Mike Mentzer)', 'M', ['mentzer'], []],
-  ['doc_1300961180824', 'Manuale operativo di body building (Bruscia)', 'M', ['bruscia'], []],
+  ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (Biga 2025)', 'M', ['biga'], [2025], 'Biga 2025'],
+  ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione, LibreTexts (Draper 2020)', 'M', ['draper', 'fialkowski', 'titchenal', 'libretexts'], [2020], 'Draper 2020'],
+  ['Nutrition-Science-and-Everyday', 'Nutrition Science and Everyday Application (Callahan 2020)', 'M', ['callahan'], [2020], 'Callahan 2020'],
+  ['essentials-of-human-nutrition', 'Essentials of Human Nutrition (Mann e Truswell 2012)', 'M', ['mann', 'truswell'], [2012], 'Mann 2012'],
+  ['science-and-development-of-muscle-hypertrophy', 'Science and Development of Muscle Hypertrophy (Schoenfeld 2021)', 'M', ['schoenfeld'], [2021, 2020], 'Schoenfeld 2021'],
+  ['Skip-La-Cour', 'Bodybuilding Nutrition (Skip La Cour 2000)', 'M', ['la cour'], [2000], 'La Cour 2000'],
+  ['joeweider', 'Il sistema di bodybuilding di Joe Weider (Weider 1988)', 'M', ['weider'], [1988], 'Weider 1988'],
+  ['mentzer', 'Dispensa sull\'alta intensità: Jones, Mentzer, Yates', 'M', [], [], ''],
+  ['doc_1300961180824', 'Manuale di Body Building (Bruscia 2011)', 'M', ['bruscia'], [2011], 'Bruscia 2011'],
   // Libri di coaching
-  ['sport-psychology', 'Sport Psychology: Linking Theory to Practice', 'C', ['si', 'gangyan', 'cruz', 'jaenes'], [2017]],
-  ['Coaching_Methodology', 'Metodologia di coaching, manuale operativo', 'C', [], []],
-  ['Atomic Habits', 'Atomic Habits (James Clear)', 'C', ['clear'], []],
-  ['Relentless', 'Relentless (Tim Grover), note', 'C', ['grover'], []],
-  ['Flow', 'Flow (Mihaly Csikszentmihalyi)', 'C', ['csikszentmihalyi'], []],
-  ['Motivational_Interviewing', 'Colloquio motivazionale, guida breve', 'C', ['powell'], [2010]],
-  ['Peak', 'Peak (Anders Ericsson)', 'C', ['ericsson'], []],
-  ['Stress Proof Brain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C', ['greenberg'], []],
-  ['StressProofBrain', 'The Stress-Proof Brain (Melanie Greenberg)', 'C', ['greenberg'], []],
-  ['Inner Game', 'The Inner Game of Tennis (Timothy Gallwey)', 'C', ['gallwey'], []],
-  ['Think-And-Grow-Rich', 'Think and Grow Rich (Napoleon Hill)', 'C', ['hill'], []],
-  ['You Can Heal Your Life', 'You Can Heal Your Life (Louise Hay)', 'C', ['hay'], []]
+  ['sport-psychology', 'Sport Psychology: Linking Theory to Practice (Si 2017)', 'C', ['si', 'gangyan', 'cruz', 'jaenes'], [2017], 'Si 2017'],
+  ['Coaching_Methodology', 'Metodologia di coaching, manuale operativo', 'C', [], [], ''],
+  ['Atomic Habits', 'Atomic Habits (James Clear 2018)', 'C', ['clear'], [2018], 'Clear 2018'],
+  ['Relentless', 'Appunti dal libro Relentless di Tim Grover', 'C', [], [], ''],
+  ['Flow', 'Riassunto del libro Flow di Csikszentmihalyi (Bookey)', 'C', [], [], ''],
+  ['Motivational_Interviewing', 'Colloquio motivazionale, guida breve (Latchford 2010)', 'C', ['latchford'], [2010], 'Latchford 2010'],
+  ['Peak', 'Peak (Anders Ericsson 2016)', 'C', ['ericsson'], [2016], 'Ericsson 2016'],
+  ['Stress Proof Brain', 'The Stress-Proof Brain (Melanie Greenberg 2016)', 'C', ['greenberg'], [2016, 2017], 'Greenberg 2016'],
+  ['StressProofBrain', 'The Stress-Proof Brain (Melanie Greenberg 2016)', 'C', ['greenberg'], [2016, 2017], 'Greenberg 2016'],
+  ['Inner Game', 'The Inner Game of Tennis (Timothy Gallwey 1974)', 'C', ['gallwey'], [1974, 2008], 'Gallwey 1974'],
+  ['Think-And-Grow-Rich', 'Think and Grow Rich (Napoleon Hill 1937)', 'C', ['hill'], [1937], 'Hill 1937'],
+  ['You Can Heal Your Life', 'You Can Heal Your Life (Louise Hay 1984)', 'C', ['hay'], [1984, 2004], 'Hay 1984']
 ];
 const GRUPPI_FONTI = [['S', 'Studi e linee guida'], ['M', 'Manuali tecnici'], ['C', 'Libri di coaching'], ['A', 'Altre fonti']];
 function nomeFonteLeggibile(f) {
@@ -2698,13 +2703,15 @@ function classificaFonte(file) {
   const n = normFonte(file);
   for (let i = 0; i < CLASSIFICAZIONE_FONTI.length; i++) {
     const c = CLASSIFICAZIONE_FONTI[i];
-    if (n.indexOf(normFonte(c[0])) >= 0) return { nome: c[1], gruppo: c[2], chiavi: c[3] || [], anni: c[4] || [] };
+    if (n.indexOf(normFonte(c[0])) >= 0) return { nome: c[1], gruppo: c[2], chiavi: c[3] || [], anni: c[4] || [], etichetta: c[5] || '' };
   }
-  return { nome: nomeFonteLeggibile(file), gruppo: 'A', chiavi: [], anni: [] };
+  return { nome: nomeFonteLeggibile(file), gruppo: 'A', chiavi: [], anni: [], etichetta: '' };
 }
 function escapeHtmlFonte(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\*/g, '');
 }
+// Etichette per il proxy: [parte del nome file, citazione]. Il proxy scrive "[Fonte: ACSM 2016]" al posto del nome del file.
+function etichetteFonti() { return CLASSIFICAZIONE_FONTI.map(function (c) { return [c[0], c[5] || '']; }); }
 // Righe "- Gruppo: nomi" con le fonti realmente passate al modello; il documento interno dell'app non si mostra mai
 function righeFontiGruppi(fonti, semplice) {
   if (!fonti) return [];
@@ -2759,8 +2766,8 @@ function applicaFontiDocumento(testo, fonti) {
 // CITAZIONI NEI DOCUMENTI (passo B, 20/12/2026): restano solo le citazioni di fonti ricevute in quella generazione o di fonti fisse dell'app.
 // Si toglie solo la citazione, mai la frase. Le pagine si tolgono sempre (non verificabili). Le citazioni narrative ("Rossi et al. (2020)") non si toccano: si registrano.
 const FONTI_FISSE_APP = [
-  { chiavi: ['acsm'], anni: [2009] }, { chiavi: ['weider'], anni: [] }, { chiavi: ['iversen'], anni: [2021] },
-  { chiavi: ['behm'], anni: [] }, { chiavi: ['granacher'], anni: [2019] }, { chiavi: ['helms'], anni: [2014] },
+  { chiavi: ['acsm'], anni: [2009] }, { chiavi: ['weider'], anni: [1988] }, { chiavi: ['iversen'], anni: [2021] },
+  { chiavi: ['behm'], anni: [2024, 2023] }, { chiavi: ['granacher'], anni: [2019] }, { chiavi: ['helms'], anni: [2014] },
   { chiavi: ['sims'], anni: [2023] }, { chiavi: ['oms', 'who'], anni: [2020] },
   // fonti della sezione Supplementazione scritta dall'app
   { chiavi: ['ministero della salute', 'ministero'], anni: [2022] }, { chiavi: ['kreider'], anni: [2017] }, { chiavi: ['nih'], anni: [] },
@@ -2797,6 +2804,18 @@ function citazioneAmmessa(voce, ammesse) {
     return chiave && (!f.anni.length || anni.some(function (a) { return f.anni.indexOf(a) >= 0; }));
   });
 }
+// La voce è ammessa solo grazie a una fonte senza anno verificato (NIH, AIS): l'anno l'ha aggiunto il modello e si toglie
+function annoNonVerificato(voce, ammesse) {
+  return citazioneAmmessa(voce, ammesse) && !citazioneAmmessa(voce, ammesse.filter(function (f) { return f.anni.length; }));
+}
+function togliAnno(voce) { return voce.replace(/,?\s*\b(?:19|20)\d{2}[a-z]?\b/g, ''); }
+// Formula generica (24/12/2026): non dice quale fonte, quindi non è verificabile. Si toglie la forma standard, le altre si contano.
+function togliFormulaGenerica(line) {
+  let n = 0;
+  let r = line.replace(/(^\s*|[.!?:]\s+|\|\s*|\*\*\s*|^\s*[-•]\s+)Secondo le fonti della knowledge,?\s+(\S)/g, function (m, a, c) { n++; return a + c.toUpperCase(); });
+  r = r.replace(/,?\s+secondo le fonti della knowledge(?=[\s.,;:)|]|$)/gi, function () { n++; return ''; });
+  return { testo: r, n: n };
+}
 // Una voce è una citazione se ha una parola con iniziale maiuscola e un anno in posizione di citazione, e non è una data.
 // Non lo sono "(Giorno 1)", "(2,0 g/kg)", "(20/12/2026)", "(OMS)", "(TDEE 2050 kcal)", "(Dicembre 2026)".
 function eCitazione(voce) {
@@ -2825,7 +2844,7 @@ function togliPagine(voce) { return voce.replace(/,?\s*pp?\.\s*\d+(?:\s*[-–]\s
 function controllaCitazioni(testo, fonti, doc) {
   const ammesse = fontiAmmesse(fonti);
   const tolte = [], narrative = [];
-  let paginaTolte = 0;
+  let paginaTolte = 0, anniTolti = 0, formule = 0, formuleRimaste = 0, senzaAnno = 0;
   const out = String(testo || '').split('\n').map(function (line) {
     if (/^\s*#/.test(line) || line.indexOf(TITOLO_FONTI_DOCUMENTO) >= 0) return line;
     let r = line.replace(/\s*\(([^()\n]{3,200})\)/g, function (intero, dentro) {
@@ -2835,8 +2854,9 @@ function controllaCitazioni(testo, fonti, doc) {
       voci.forEach(function (v) {
         if (!eCitazione(v)) { tenute.push(v); return; }
         if (!citazioneAmmessa(v, ammesse)) { tolte.push(v.trim()); return; }
-        const senza = togliPagine(v);
+        let senza = togliPagine(v);
         if (senza !== v) paginaTolte++;
+        if (annoNonVerificato(v, ammesse)) { senza = togliAnno(senza); anniTolti++; }
         tenute.push(senza.trim());
       });
       if (!tenute.length) return '';
@@ -2845,9 +2865,17 @@ function controllaCitazioni(testo, fonti, doc) {
     });
     // citazioni narrative: non si toccano, si registrano se non ammesse
     r.replace(/\b([A-Z][A-Za-zÀ-ÿ'’-]+(?:\s+et al\.?)?)\s*\(((?:19|20)\d{2})\)/g, function (m) { if (!citazioneAmmessa(m, ammesse)) narrative.push(m); return m; });
+    senzaAnno += (r.match(/[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+ et al\.?(?!\s*,?\s*\(?(?:19|20)\d{2})/g) || []).length;
+    const f = togliFormulaGenerica(r);
+    r = f.testo; formule += f.n;
+    formuleRimaste += (r.match(/fonti della knowledge/gi) || []).length;
     if (r !== line) r = r.replace(/ +([.,;:])/g, '$1').replace(/ {2,}/g, ' ');
     return r;
   }).join('\n');
+  if ((formule || formuleRimaste || anniTolti || senzaAnno) && typeof console !== 'undefined') {
+    console.info('Citazioni ' + (doc || '') + ': formula generica tolta ' + formule + ', rimasta in altre forme ' + formuleRimaste +
+      ', anni non verificati tolti ' + anniTolti + ', "et al." senza anno ' + senzaAnno + '.');
+  }
   if ((tolte.length || narrative.length || paginaTolte) && typeof console !== 'undefined') {
     console.info('Citazioni ' + (doc || '') + ': tolte ' + tolte.length + (tolte.length ? ' [' + tolte.join(' | ') + ']' : '') +
       ', pagine tolte ' + paginaTolte + ', narrative non ammesse lasciate ' + narrative.length + (narrative.length ? ' [' + narrative.join(' | ') + ']' : '') +
@@ -4100,8 +4128,8 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     // Ricerche nella knowledge: frasi brevi in inglese per tema, non il prompt intero (20/12/2026)
     const ricScheda = ricercheKnowledge('scheda', parametriSalvati, r1.postura);
     const ricNutrizione = ricercheKnowledge('nutrizione', parametriSalvati, r1.postura, { delta: _nut.delta });
-    const PIANO_SCHEDA = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricScheda });
-    const PIANO_NUTRIZIONE = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricNutrizione });
+    const PIANO_SCHEDA = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricScheda, etichetteFonti: etichetteFonti() });
+    const PIANO_NUTRIZIONE = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricNutrizione, etichetteFonti: etichetteFonti() });
     const [t6, t7] = await Promise.all([
       chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}

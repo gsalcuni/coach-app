@@ -192,10 +192,26 @@ function costruisciContesto(matches, sogliaMinima = 0.4) {
 
   return formattaContesto(diversi);
 }
-function formattaContesto(diversi) {
+// ETICHETTE DELLE FONTI (24/12/2026): l'app manda [parte del nome file, citazione]; il brano arriva al modello come "[Fonte: ACSM 2016]".
+// Stesso confronto di classificaFonte nell'app: minuscole, spazi normalizzati, vale la prima riga che corrisponde.
+const ETICHETTA_GENERICA = 'documento della knowledge';
+function etichetteValide(x) {
+  if (!Array.isArray(x)) return null;
+  const v = x.slice(0, 200).filter(r => Array.isArray(r) && typeof r[0] === 'string' && typeof r[1] === 'string' && r[0].trim() && r[0].length <= 150)
+    .map(r => [r[0], r[1].replace(/[\[\]\r\n]/g, ' ').trim().slice(0, 60)]);
+  return v.length ? v : null;
+}
+function normFonte(t) { return String(t || '').toLowerCase().replace(/[\s_]+/g, ' ').trim(); }
+function etichettaFonte(file, etichette) {
+  const n = normFonte(file);
+  const r = etichette.find(e => n.indexOf(normFonte(e[0])) >= 0);
+  return (r && r[1]) || ETICHETTA_GENERICA;
+}
+function formattaContesto(diversi, etichette) {
   if (!diversi || !diversi.length) return null;
   const testo = diversi.map(m => {
-    const fonte = eFonteInterna(m.metadata?.fonte) ? FONTE_INTERNA_ETICHETTA : (m.metadata?.fonte || 'knowledge base');
+    const fonte = eFonteInterna(m.metadata?.fonte) ? FONTE_INTERNA_ETICHETTA
+      : etichette ? etichettaFonte(m.metadata?.fonte, etichette) : (m.metadata?.fonte || 'knowledge base');
     const testo = m.metadata?.testo || '';
     return `[Fonte: ${fonte}]\n${testo}`;
   }).join('\n\n---\n\n');
@@ -252,7 +268,7 @@ exports.handler = async (event) => {
           const liste = await Promise.all(embeddings.map(e => cercaPinecone(e, RICERCA_TOPK)
             .then(t => filtraFontiInterne(t, body.escludiFontiInterne === true))));
           const unione = unisciRicerche(liste, ricerche, 0.4);
-          const contesto = formattaContesto(unione.matches);
+          const contesto = formattaContesto(unione.matches, etichetteValide(body.etichetteFonti));
           fontiCoach.ricerche = unione.perRicerca;
           if (contesto) {
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
@@ -354,3 +370,5 @@ exports.filtraFontiInterne = filtraFontiInterne;
 exports.ricercheValide = ricercheValide;
 exports.unisciRicerche = unisciRicerche;
 exports.formattaContesto = formattaContesto;
+exports.etichetteValide = etichetteValide;
+exports.etichettaFonte = etichettaFonte;

@@ -1,0 +1,95 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-20
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+- **TUT**: 3-1-0 (3 sec eccentrica, 1 pausa, 0 concentrica)
+- **Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+- **RIR**: 2-3
+- **Deload**: settimana 7-8
+
+---
+
+## 2) CORE
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Lombare a contatto col pavimento, estensione alternata arto sup/inf |
+| 2 | Bird Dog | 2x10 | Colonna neutra, estensione alternata quadrupedia |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o serie x rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Apertura toracica con foam roller (mobilità toracica) | 2x10 | Roller posizionato sul tratto toracico, braccia incrociate sul petto, estensione lenta; può aiutare a lavorare sull'ipercifosi dorsale — Prima dell'allenamento |
+| 2 | Stretching statico pettorale al muro | 1x60 sec per lato | Avambraccio a 90° sul muro, rotazione del tronco; inserito per lavorare sulla protrazione scapolare — Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push (con quadricipiti)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Leg Press 45° | 3x10-15 | Piedi a larghezza spalle, schiena aderente allo schienale; preferito allo squat con bilanciere per lavorare sui quadricipiti riducendo il carico assiale sulla colonna in presenza di ipercifosi dorsale |
+| 2 | Panca inclinata manubri 30-45° | 3x10-15 | Angolo 30-45°; secondo le fonti della knowledge la testa clavicolare del grande pettorale è più attivata con inclinazione a 30-45°; scapole retratte e depresse durante l'esercizio |
+| 3 | Shoulder Press con manubri (seduto) | 2x10-15 | Schiena con supporto, omeri a 90°, non iperestendere il tratto cervicale |
+| 4 | Tricipiti ai cavi (pushdown) | 2x10-15 | Gomiti fissi ai fianchi, busto leggermente inclinato in avanti |
+| 5 | Leg Extension | 1x10-15 | Isolamento quadricipiti, seduta regolata correttamente |
+
+---
+
+## GIORNO 2 — Pull (con posteriori della coscia e glutei)
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat Machine presa larga (pull-down) | 3x10-15 | Presa supina o prona larga, busto leggermente inclinato, retrai le scapole prima di tirare; inserito per lavorare sulla protrazione scapolare |
+| 2 | Rematore con manubrio (un braccio) | 2x10-15 | Appoggio sulla panca, schiena neutra, retrazione scapolare a fine movimento |
+| 3 | Romanian Deadlift con manubri | 3x10-15 | Schiena neutra, cerniera all'anca, ginocchia leggermente flesse; coinvolge femorali e glutei |
+| 4 | Hip Thrust con bilanciere | 2x10-15 | Spalle appoggiate alla panca, bacino neutro, spinta attraverso i talloni; inserito per lavorare su glutei e posteriori della coscia, gruppi muscolari meno sviluppati secondo l'analisi somatotipica |
+| 5 | Curl femorali sdraiato al macchinario | 1x10-15 | Flessione controllata, evitare l'iperestensione lombare durante il movimento |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet Squat con kettlebell | 2x10-15 | Kettlebell al petto, busto eretto, talloni a terra; il carico anteriore può aiutare a mantenere il tronco verticale riducendo la flessione toracica |
+| 2 | Panca piana con manubri | 2x10-15 | Scapole retratte e depresse, range controllato, evitare la protrazione delle spalle in fase concentrica |
+| 3 | Trazioni assistite o lat machine presa neutra | 2x10-15 | Presa a martello su barra neutra, iniziare il movimento dalla retrazione scapolare |
+| 4 | Affondi con manubri (alternati) | 2x10-15 | Passo ampio, ginocchio anteriore non oltre la punta del piede, busto eretto |
+| 5 | Face Pull ai cavi | 3x10-15 | Corda all'altezza degli occhi, gomiti alti, retrazione e extrarotazione delle spalle a fine movimento; inserito per lavorare sulla protrazione scapolare e sul rinforzo dei rotatori esterni |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Limitazioni emerse dall'analisi posturale:**
+
+- **Lieve anteroposizione del capo e ipercifosi dorsale**: sono stati scelti la Leg Press 45° al posto dello squat con bilanciere per ridurre il carico assiale, la panca inclinata a 30-45° con manubri invece della panca piana con bilanciere come esercizio principale, e la shoulder press seduta con supporto dorsale.
+- **Protrazione scapolare bilaterale**: sono stati inseriti lat machine, rematore, face pull e trazioni con presa neutra per lavorare sui muscoli retrattori scapolari; la mobilità toracica con foam roller e lo stretching pettorale sono inseriti per lavorare su questa area.
+
+---
+
+## 5) RAZIONALE
+
+La distribuzione Push/Pull/Full Body garantisce frequenza e recupero adeguati su tutti i distretti in tre sedute settimanali. Il Giorno 1 concentra pettorali, spalle, tricipiti e quadricipiti, gruppo prioritario dato il relativo scarso sviluppo degli arti inferiori. Il Giorno 2 dedica volume a schiena, femorali e glutei, anch'essi identificati come prioritari dall'analisi somatotipica. Il Giorno 3 garantisce una seconda stimolazione ai principali gruppi, utile per l'obiettivo di performance (ACSM 2009). Il core viene eseguito nel riscaldamento con Dead Bug e Bird Dog per la stabilizzazione lombo-pelvica senza caricare la colonna in flessione. Il face pull e gli esercizi di retrazione scapolare sono inseriti per lavorare sulla protrazione scapolare emersa dall'analisi posturale. La mobilità toracica con foam roller precede l'allenamento; lo stretching statico del pettorale segue la seduta, in coerenza con le indicazioni generali sul sequenziamento di mobilità e stretching (ACSM 2009). L'obiettivo di performance è perseguito nel range 10-15 ripetizioni con RIR 2-3 e progressione sistematica del carico (ACSM 2009), compatibilmente con la durata di 45 minuti per seduta.
+
+**Volume per gruppo muscolare:**
+Serie settimanali per gruppo: petto 5, schiena 7, spalle 5, quadricipiti 8, posteriori e glutei 6, braccia 2.
+Con 3 sedute da 45 minuti le braccia (2 serie) restano sotto il minimo di 4 serie settimanali per gruppo muscolare (Iversen 2021). Il tetto di serie per seduta resta quello del piano: se hai più tempo, aggiungi 2 serie per le braccia (per esempio curl o push down).
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Minimalist Training, allenamento a basso volume; Valutazione posturale della colonna e mal di schiena
+- Manuali tecnici: Schoenfeld, Science and Development of Muscle Hypertrophy
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

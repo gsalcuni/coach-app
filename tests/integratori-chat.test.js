@@ -77,7 +77,7 @@ vm.runInContext('this.cl=classificaFonte;', ctx2);
 test('riga fonti: gruppi, nomi leggibili, regole interne nascoste, titoli web neutralizzati', () => {
   const r = ctx2.riga({ knowledge: ['CoachApp regole interne v1.txt', 'Khatri2021_Article_TheEffectsOfCollagenPeptideSup.pdf', 'doc_1300961180824 (1).pdf', 'You Can Heal Your Life - Louise Hay.pdf', 'Nuovo file sconosciuto_2027.pdf', 'Khatri2021_Article_TheEffectsOfCollagenPeptideSup.pdf'],
     web: [{ titolo: 'Ashwagandha <script>x</script> **review**', sito: 'pubmed.ncbi.nlm.nih.gov', url: 'https://pubmed.ncbi.nlm.nih.gov/1/' }] });
-  assert.strictEqual(r, "\n---\n**Fonti consultate dall'app**\n- Studi e linee guida: Revisione sistematica sul collagene (Khatri 2021)\n- Manuali tecnici: Manuale operativo di body building (Bruscia)\n- Libri di coaching: You Can Heal Your Life (Louise Hay)\n- Altre fonti: Nuovo file sconosciuto 2027\n- Web: Ashwagandha &lt;script&gt;x&lt;/script&gt; review (pubmed.ncbi.nlm.nih.gov)");
+  assert.strictEqual(r, "\n---\n**Fonti consultate dall'app**\n- Studi e linee guida: Revisione sistematica sul collagene (Khatri 2021)\n- Manuali tecnici: Manuale di Body Building (Bruscia 2011)\n- Libri di coaching: You Can Heal Your Life (Louise Hay 1984)\n- Altre fonti: Nuovo file sconosciuto 2027\n- Web: Ashwagandha &lt;script&gt;x&lt;/script&gt; review (pubmed.ncbi.nlm.nih.gov)");
   assert.strictEqual(ctx2.riga({ knowledge: ['CoachApp regole interne v1.txt'] }), '');
   assert.strictEqual(ctx2.riga(null), '');
   assert.strictEqual(ctx2.riga({ knowledge: [], web: [] }), '');

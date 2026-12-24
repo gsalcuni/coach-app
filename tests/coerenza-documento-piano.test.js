@@ -166,6 +166,7 @@ function creaGenera(risposte) {
   c.unisciFonti = function () { return null; };
   c.ricercheKnowledge = function () { return ['q1', 'q2']; };
   c.logRicerche = function () {};
+  c.etichetteFonti = function () { return []; };
   c.calcolaNutrizione = function () { return { ok: false }; };
   c.chiamaClaude = async function (msgs) { c.chiamate.push(msgs[0].content); return { testo: risposte[Math.min(c.chiamate.length - 1, risposte.length - 1)] }; };
   return c;

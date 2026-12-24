@@ -11,7 +11,7 @@ const log = [];
 const ctx = { console: { info: function (m) { log.push(m); }, warn() {}, log() {}, error() {} } };
 vm.createContext(ctx);
 vm.runInContext(b('SCHEDA-FLEX-START', 'SCHEDA-FLEX-END') + b('COERENZA-START', 'COERENZA-END') + b('INTEGRATORI-START', 'INTEGRATORI-END') +
-  ';this.X={applicaFontiDocumento,senzaFontiDocumento,citazioniSicure,verificaParoleDiCura,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
+  ';this.X={applicaFontiDocumento,senzaFontiDocumento,citazioniSicure,verificaParoleDiCura,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,etichetteFonti,classificaFonte,togliFormulaGenerica,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
 const X = ctx.X;
 const ctxP = {}; vm.createContext(ctxP);
 vm.runInContext(b('PIANO-PARSE-START', 'PIANO-PARSE-END') + ';this.parse=parsePianoNutrizionale;', ctxP);
@@ -108,7 +108,8 @@ test('regola di ammissione: fonti ricevute o fisse, parola intera, anno coerente
   assert.strictEqual(X.controllaCitazioni('Carboidrati (ACSM 2016).', null), 'Carboidrati.', 'ACSM 2016 solo se ricevuta');
   assert.strictEqual(X.controllaCitazioni('Carboidrati (ACSM 2016).', { knowledge: ['Nutrition and Athletic Performance.pdf'] }), 'Carboidrati (ACSM 2016).');
   assert.strictEqual(X.controllaCitazioni('Forza (Helmsley 2014).', null), 'Forza.', 'parola intera: Helmsley non è Helms');
-  assert.strictEqual(X.controllaCitazioni('Weider (Weider 1989) insegna.', null), 'Weider (Weider 1989) insegna.', 'fonte fissa senza anni');
+  assert.strictEqual(X.controllaCitazioni('Weider (Weider 1988) insegna.', null), 'Weider (Weider 1988) insegna.', 'anno del libro (24/12)');
+  assert.strictEqual(X.controllaCitazioni('Weider (Weider 1989) insegna.', null), 'Weider insegna.', 'anno sbagliato');
 });
 
 test('elenchi con ";": ogni voce valutata da sola; pagine tolte solo nelle citazioni', () => {
@@ -197,7 +198,7 @@ test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della kn
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2014).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura (Pradhan 2014).');
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2016).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura.', 'anno sbagliato');
   const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
-  assert.strictEqual(JSON.stringify(senza), '["Coaching_Methodology"]', 'solo il manuale interno resta senza chiavi');
+  assert.strictEqual(JSON.stringify(senza), '["mentzer","Coaching_Methodology","Relentless","Flow"]', 'senza chiavi solo il manuale interno e i testi scritti da altri (24/12)');
 });
 
 // ---------------- Peer review del 20/12/2026 ----------------
@@ -229,6 +230,6 @@ test('nessun testo perso sui documenti reali: cambiano solo le righe con citazio
     const a = fx(f), o = X.controllaCitazioni(a, { knowledge: [] }, f);
     const A = a.split('\n'), B = o.split('\n');
     assert.strictEqual(A.length, B.length, f);
-    A.forEach((l, i) => { if (l !== B[i]) assert.ok(/\((?:[^()]*)(?:19|20)\d{2}[^()]*\)/.test(l) && B[i].length >= l.length * 0.5, f + ': ' + l.slice(0, 80)); });
+    A.forEach((l, i) => { if (l !== B[i]) assert.ok(/\((?:[^()]*)(?:19|20)\d{2}[^()]*\)|secondo le fonti della knowledge/i.test(l) && B[i].length >= l.length * 0.5, f + ': ' + l.slice(0, 80)); });
   });
 });
