@@ -226,7 +226,10 @@ function formattaContesto(diversi, etichette) {
   }).join('\n\n---\n\n');
   // Il documento interno dell'app non va mostrato all'utente: resta nel contesto del modello ma non nell'elenco delle fonti
   const fonti = [...new Set(diversi.map(m => m.metadata?.fonte || 'knowledge base').filter(f => !eFonteInterna(f)))];
-  return { testo, fonti };
+  // Brani per il controllo delle citazioni nell'app (decisione B): mai le regole interne, che non devono uscire dal server
+  const brani = diversi.filter(m => !eFonteInterna(m.metadata?.fonte)).map(m => ({ fonte: m.metadata?.fonte || 'knowledge base',
+    etichetta: etichette ? etichettaFonte(m.metadata?.fonte, etichette) : (m.metadata?.fonte || 'knowledge base'), testo: m.metadata?.testo || '' }));
+  return { testo, fonti, brani };
 }
 
 exports.handler = async (event) => {
@@ -282,6 +285,7 @@ exports.handler = async (event) => {
           if (contesto) {
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
             fontiCoach.knowledge = contesto.fonti;
+            if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
           }
         } else {
         // Estrai l'ultima domanda dell'utente
@@ -304,6 +308,7 @@ exports.handler = async (event) => {
             // Knowledge base trovata — usa come contesto
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
             fontiCoach.knowledge = contesto.fonti;
+            if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
           } else if (process.env.TAVILY_API_KEY) {
             // Fallback web search
             const web = await cercaTavily(domanda);

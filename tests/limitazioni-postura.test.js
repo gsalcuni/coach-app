@@ -12,7 +12,7 @@ const R = ctx.R, A = ctx.A;
 test('la regola delle limitazioni vale per qualsiasi limitazione e ha l\'ordine di scelta', () => {
   assert.ok(/LIMITAZIONI FISICHE/.test(R));
   assert.ok(/qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale/.test(R), 'dichiarate ed emerse');
-  assert.ok(/esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte/.test(R), 'ordine di scelta');
+  assert.ok(/esercizio a minor rischio oppure uno con beneficio documentato nei brani ricevuti; non aggiungere una citazione per giustificare la scelta di un esercizio/.test(R), 'ordine di scelta');
   assert.ok(/Non presentare mai un esercizio come sicuro/.test(R), 'mai sicuro');
   assert.ok(/Non lasciare mai la scelta vuota/.test(R), 'mai risultato vuoto');
   assert.ok(/in tutti i file e in chat/.test(R), 'coerenza tra i file');

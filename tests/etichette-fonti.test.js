@@ -24,7 +24,7 @@ test('72 file dell\'indice: app e proxy danno la stessa etichetta, e nessun file
     assert.strictEqual(proxy.etichettaFonte(f, et), c.etichetta || 'documento della knowledge', f);
   });
   const senza = FILE.filter(f => !/regole interne/.test(f) && !X.classificaFonte(f).etichetta).length;
-  assert.strictEqual(senza, 2, 'non citabili: dispensa Mentzer e Metodologia di coaching');
+  assert.strictEqual(senza, 4, 'non citabili: dispensa Mentzer, Metodologia di coaching e i due studi su atleti (decisione B)');
   // file nuovi che sostituiscono il riassunto di Flow e "Energy needs"
   [['Flow - The Psychology of Optimal Experience (Csikszentmihalyi 1990).pdf', 'Csikszentmihalyi 1990'], ['Comparison of predictive equations for resting metabolic rate (Frankenfield 2005).pdf', 'Frankenfield 2005']]
     .forEach(p => { assert.strictEqual(proxy.etichettaFonte(p[0], et), p[1]); assert.strictEqual(X.classificaFonte(p[0]).etichetta, p[1]); });

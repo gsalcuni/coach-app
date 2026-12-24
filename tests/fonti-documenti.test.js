@@ -77,7 +77,7 @@ test('i parser del piano danno lo stesso risultato con e senza il blocco fonti',
 });
 
 test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco come ultimo passo', () => {
-  assert.ok(html.includes("if (giro === 0) fonti = d.fonti_coach || null;"));
+  assert.ok(/if \(giro === 0\) \{\s*fonti = d\.fonti_coach \|\| null;/.test(html));
   assert.ok(html.includes('testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);\n    testoScheda = allineaSeparatoriTabella(testoScheda);\n    testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);'));
   assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
   assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);').length === 3);
@@ -198,7 +198,7 @@ test('chiavi delle fonti verificate il 20/12 (tabella di Gianluca e PDF della kn
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2014).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura (Pradhan 2014).');
   assert.strictEqual(X.controllaCitazioni('Postura (Pradhan 2016).', ric('A_CONVENIENT_PHOTO_BASED_APPROACH_FOR_AS.pdf')), 'Postura.', 'anno sbagliato');
   const senza = X.CLASSIFICAZIONE_FONTI.filter(c => !c[3].length).map(c => c[0]);
-  assert.strictEqual(JSON.stringify(senza), '["mentzer","Coaching_Methodology","Flow"]', 'senza chiavi solo il manuale interno e i testi scritti da altri (24/12)');
+  assert.strictEqual(JSON.stringify(senza), '["197380376","Konovalchuk","mentzer","Coaching_Methodology","Flow"]', 'senza chiavi solo il manuale interno e i testi scritti da altri (24/12)');
 });
 
 // ---------------- Peer review del 20/12/2026 ----------------
@@ -220,7 +220,7 @@ test('elenco con virgole: ogni citazione valutata da sola', () => {
 
 test('una parola di cura rimasta senza citazione viene vista dalla validazione della scheda', () => {
   const frase = 'Il face pull corregge la protrazione delle spalle (Barakat 2020).';
-  assert.strictEqual(X.verificaParoleDiCura(frase).length, 0, 'con la citazione a memoria passava');
+  assert.strictEqual(X.verificaParoleDiCura(frase).length, 1, 'una citazione non basta più a superare il controllo (decisione B)');
   assert.strictEqual(X.verificaParoleDiCura(X.citazioniSicure(frase, null, 'prova')).length, 1, 'tolta la citazione, la validazione la segnala');
   assert.strictEqual(X.citazioniSicure(null, null, 'prova'), '', 'testo assente: stringa vuota, nessun errore');
 });

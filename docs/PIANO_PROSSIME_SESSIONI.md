@@ -130,7 +130,7 @@ Aperte:
 - b. Proiezione breve a schermo (chiamata 5): chiede numeri su peso, misure e forza senza passare il deficit calcolato; può contraddire la proiezione del documento.
 - c. (VALUTATA il 24/12, NON SI INTERVIENE, decisione di Gianluca: zero impatti visibili. Nota: le chiamate 2, 3 e 4 producono testi di riserva mai usati nei nuovi assessment; da riprendere con il registro dei costi) Piano breve (chiamata 2): formato fisso Push/Pull/Total Body qualunque sia il numero di sedute, senza regole sulle limitazioni; si usa solo se manca il piano completo.
 - d. (SVILUPPATA in locale il 24/12: etichette anche in chat; via le istruzioni che facevano scrivere "knowledge"; controllaCitazioniChat prima di mostrare la risposta, con le fonti di tutta la conversazione; web valido solo se cita un sito ricevuto; "IOC 2018" unificato in "Maughan 2018") Fonti in chat: "scrivi 'secondo le fonti della knowledge'", formula vietata nei piani.
-- e. Citazioni: LIMITAZIONI FISICHE chiede di citare la fonte sull'esercizio, PAROLE DI CURA accetta qualunque citazione (decisione B).
+- e. (SVILUPPATA in locale il 24/12, vedi Decisione B) Citazioni: LIMITAZIONI FISICHE chiede di citare la fonte sull'esercizio, PAROLE DI CURA accetta qualunque citazione (decisione B).
 - f. Peso perso: "dividilo tra massa grassa e magra in modo coerente", senza criterio (decisione E).
 - g. (VALUTATA il 24/12, NON SI INTERVIENE, decisione di Gianluca: 0 casi su 6 assessment veri; la frase alternativa rischiava di togliere le proteine e di far interpretare il rapporto vita/fianchi) Punto 3 dell'assessment: "obiettivi realistici", ma i vincoli vietano obiettivi numerici in quel punto.
 
@@ -140,3 +140,15 @@ Aperte:
 - **Barriera 2, uso reale**: in fondo alla risposta solo le pagine web citate; se il testo dice "web" senza dire quale, tutte.
 - **Monitoraggio nei test**: riga di console "Ricerca web: ammesse N [voto titolo (sito)]; scartate per pertinenza N [...]". Annotare i voti delle pagine giuste e sbagliate; se si sovrappongono o la soglia non separa, misurare in Colab con una decina di domande.
 - **Da sapere**: nella riscrittura per le parole di cura la ricerca parte sul testo "Riscrivi la tua ultima risposta…" (comportamento già presente, non modificato).
+
+### B. Citazioni che fanno dire alla fonte una cosa che non dice (decisa il 24/12, sviluppata in locale)
+- **Problema**: 6 citazioni su 19 nei documenti del 24/12. La fonte era arrivata, ma non diceva quella cosa.
+- **Soluzione scelta da Gianluca (quella completa)**: il modello indica, il codice verifica.
+  1. Spinte rimosse: niente citazione per giustificare un esercizio; una citazione non fa più passare le parole di cura.
+  2. Divieti: con il nome di un esercizio solo fonti sull'allenamento (o sulla nutrizione, se la frase parla di nutrizione); con il somatotipo solo fonti che ne parlano; studi su atleti (Baranauskas 2024, Konovalchuk 2025) mai.
+  3. Prova: `[[prova: parole esatte del brano]]` dopo ogni citazione; il codice controlla che esistano nel brano ricevuto e che i g/kg coincidano, poi la toglie. Non richiesta per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento o conversazione.
+- **RIPIEGO, se nei test la prova fa perdere citazioni corrette**: una sola costante in index.html, `PROVA_CITAZIONI`. `'osserva'` = non toglie, scrive in console; `'spenta'` = restano solo i divieti.
+- **Scartata**: un argomento per ognuna delle 69 fonti. Su testi mai usati toglieva 2 citazioni corrette (Kerksick 2018, Weider).
+- **Limiti**: una prova vera ma fuori tema passa se non scatta un divieto; i numeri si confrontano solo in g/kg.
+- **Nota tecnica**: il proxy manda i brani all'app (mai le regole interne) e l'app li ripassa al modello nelle continuazioni: più token in ingresso.
+- **Cosa guardare nei test**: riga "Citazioni …: prova valida N; fuori argomento tolte N [...]; prova non valida tolte N [motivo]". Contare le citazioni corrette perse.

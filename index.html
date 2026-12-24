@@ -1649,12 +1649,11 @@ function verificaVarianteUnica(testoPiano, p) {
 function verificaParoleDiCura(testo) {
   const cura = /\b(si correggono|si corregge|si correggerà|correggere|correggono|corregge|correzione (della|dello|dei|delle|del|dell['’])|curare|curano|cura (la|il|lo|l['’]|i|le)|risolvere|risolvono|risolve|eliminare|eliminano|elimina|guarire|guarisce|guariscono)\b/i;
   const oggetto = /postur|lordosi|cifosi|protrazion|scoliosi|bacino|anteroversion|dolor|lombalgi|mal di schiena|infiammazion|disfunzion|squilibr|asimmetri|limitazion|spalle protratte|head forward|ernia|tendin|patolog|difett/i;
-  const conFonte = /\([^)]*\b(19|20)\d\d[^)]*\)|et al\./i;
   const problemi = [];
   frasi(testo).forEach(function (f) {
-    if (!cura.test(f) || !oggetto.test(f) || conFonte.test(f)) return;
+    if (!cura.test(f) || !oggetto.test(f)) return;
     if (/\bnon\b[^.;]{0,50}\b(corregg|cura|curare|risolv|elimin|guar)/i.test(f)) return;
-    problemi.push('Parola di cura senza fonte in "' + f.trim().slice(0, 90) + '": usa una forma attenuata ("può aiutare a migliorare", "è inserito per lavorare su") oppure cita la fonte.');
+    problemi.push('Parola di cura in "' + f.trim().slice(0, 90) + '": usa una forma attenuata ("può aiutare a migliorare", "è inserito per lavorare su"), anche se citi una fonte.');
   });
   return problemi;
 }
@@ -2039,18 +2038,22 @@ async function callClaudeCompleto(fetchFn, messages, opz) {
     }
   }
   let testo = '';
-  let fonti = null;
+  let fonti = null, brani = '';
   let msgs = messages;
   for (let giro = 0; giro <= o.maxContinuazioni; giro++) {
     const d = await unaChiamata(msgs, giro > 0);
     // Le fonti vengono solo dalla prima chiamata: le continuazioni non usano la knowledge (20/12/2026)
-    if (giro === 0) fonti = d.fonti_coach || null;
+    if (giro === 0) {
+      fonti = d.fonti_coach || null;
+      // le parti successive non cercano: senza i brani il modello non potrebbe copiare le prove delle citazioni
+      if (fonti && fonti.brani && fonti.brani.length) brani = 'BRANI GIÀ RICEVUTI (servono solo per le citazioni e le prove):\n' + fonti.brani.map(function (b) { return '[Fonte: ' + b.etichetta + ']\n' + b.testo; }).join('\n\n---\n\n') + '\n\n';
+    }
     testo = giro === 0 ? d.content[0].text : unisciContinuazione(testo, d.content[0].text);
     if (d.stop_reason !== 'max_tokens') return { testo: testo, troncato: false, fonti: fonti };
     testo = tagliaParolaFinale(testo);
     msgs = messages.concat([
       { role: 'assistant', content: testo.replace(/\s+$/, '') },
-      { role: 'user', content: richiestaContinuazione(testo) }
+      { role: 'user', content: brani + richiestaContinuazione(testo) }
     ]);
   }
   return { testo: testo, troncato: true, fonti: fonti };
@@ -2097,7 +2100,7 @@ function nomeObiettivo(v) { return NOMI_OBIETTIVO[v || 'ricomposizione'] || Stri
 const PIANO_CHUNK = { maxTokens: 1100, maxContinuazioni: 6 };
 
 // Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
-const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; ogni brano ricevuto inizia con "[Fonte: etichetta]"; per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è, subito dopo la frase che quel brano sostiene; se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'affermazione, scrivi la frase senza attribuzione; niente numeri di pagina; mai nomi di file (per esempio ".pdf"). Non scrivere mai formule generiche come "secondo le fonti della knowledge" e non citare gli autori nominati dentro i brani. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è. Non scrivere con parole tue inviti a consultare medico, fisioterapista, nutrizionista o altri professionisti: quando servono li aggiunge l\'app. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; ogni brano ricevuto inizia con "[Fonte: etichetta]"; per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è, subito dopo la frase che quel brano sostiene; se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'affermazione, scrivi la frase senza attribuzione; se la frase nomina un esercizio cita solo una fonte sull\'allenamento; niente numeri di pagina; mai nomi di file (per esempio ".pdf"). PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. Non scrivere mai formule generiche come "secondo le fonti della knowledge" e non citare gli autori nominati dentro i brani. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è. Non scrivere con parole tue inviti a consultare medico, fisioterapista, nutrizionista o altri professionisti: quando servono li aggiunge l\'app. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore, neanche con una citazione.';
 
 // Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
 function vincoliAssessmentDocumento(p) {
@@ -2148,7 +2151,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   logRicerche('documento assessment', gen.fonti);
   const rifinisci = function (t, fonti) {
     let x = String(t).trim();
-    try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); }
+    try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); x = x.replace(/\s*\[\[\s*prova\b[^\]\n|]*\]?\]?/gi, ''); }
     x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x))));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
@@ -2685,7 +2688,7 @@ const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
   + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio, come indicato in CITAZIONI IN CHAT. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
   + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
 // CITAZIONI IN CHAT (24/12/2026): stesse etichette dei piani, per qualunque argomento. L'app controlla ogni citazione prima di mostrare la risposta (controllaCitazioniChat).
-const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta.';
+const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. Se la frase nomina un esercizio cita solo una fonte sull\'allenamento. PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta.';
 // Sezione integratori del piano dell'utente, passata alla chat: stessa funzione e stessi dati del piano nutrizionale
 function contestoIntegratoriChat(p, proteineGiorno) {
   if (!p || !p.obiettivo) return '';
@@ -2754,8 +2757,8 @@ const CLASSIFICAZIONE_FONTI = [
   ['assessment of a new screening tool', 'SCOFF, studio di validazione (Morgan 1999)', 'S', ['morgan', 'scoff'], [1999], 'Morgan 1999'],
   ['use and misuse of the SCOFF', 'SCOFF, uso corretto e limiti (Coop 2024)', 'S', ['coop'], [2024], 'Coop 2024'],
   ['cellulite', 'Cellulite: presentazione e trattamento (Arora 2021)', 'S', ['arora'], [2021], 'Arora 2021'],
-  ['197380376', 'Somatotipo negli atleti di alto livello (Baranauskas 2024)', 'S', ['baranauskas'], [2024], 'Baranauskas 2024'],
-  ['Konovalchuk', 'Somatotipo negli atleti di savate (Konovalchuk 2025)', 'S', ['konovalchuk'], [2025], 'Konovalchuk 2025'],
+  ['197380376', 'Somatotipo negli atleti di alto livello (Baranauskas 2024)', 'S', [], [], ''],   // studio su atleti: non sostiene frasi sull'utente (decisione B)
+  ['Konovalchuk', 'Somatotipo negli atleti di savate (Konovalchuk 2025)', 'S', [], [], ''],   // studio su atleti: non citabile (decisione B)
   // Manuali tecnici
   ['Anatomy-amp-Physiology', 'Anatomia e fisiologia (Biga 2025)', 'M', ['biga'], [2025], 'Biga 2025'],
   ['Introduction-to-Nutrition-Science', 'Introduzione alla scienza della nutrizione, LibreTexts (Draper 2020)', 'M', ['draper', 'fialkowski', 'titchenal', 'libretexts'], [2020], 'Draper 2020'],
@@ -2840,7 +2843,9 @@ function controllaCitazioniChat(testo, fonti, domanda) {
     if (d.every(ricevuto)) return salva(m);
     tolti.push(dentro); return '';
   });
-  t = controllaCitazioni(t, { knowledge: (fonti && fonti.knowledge) || [], web: [], chat: true }, 'chat');
+  const fc = { knowledge: (fonti && fonti.knowledge) || [], web: [], chat: true };
+  if (fonti && Array.isArray(fonti.brani)) { fc.brani = fonti.brani; fc.provate = fonti.provate = fonti.provate || []; }
+  t = controllaCitazioni(t, fc, 'chat');
   if (tolti.length && typeof console !== 'undefined') console.info('Citazioni chat: siti mai ricevuti tolti ' + tolti.length + ' [' + tolti.join(' | ') + ']');
   return t.replace(/\u0001(\d+)\u0001/g, function (m, i) { return salve[i]; });
 }
@@ -2867,13 +2872,18 @@ function rigaFontiChat(fonti) {
 
 // FONTI NEI DOCUMENTI (passo A, 20/12/2026): le fonti di tutte le chiamate che hanno prodotto un documento, scritte dal codice in fondo.
 function unisciFonti(a, b) {
-  const k = [], w = [], visti = {};
+  const k = [], w = [], br = [], pr = [], visti = {};
+  let conBrani = false;
   [a, b].forEach(function (f) {
     if (!f) return;
     (f.knowledge || []).forEach(function (x) { if (x && k.indexOf(x) < 0) k.push(x); });
     (f.web || []).forEach(function (x) { if (x && x.url && !visti[x.url]) { visti[x.url] = 1; w.push(x); } });
+    if (Array.isArray(f.brani)) { conBrani = true; f.brani.forEach(function (x) { if (!br.some(function (y) { return y.fonte === x.fonte && y.testo === x.testo; })) br.push(x); }); }
+    (f.provate || []).forEach(function (x) { if (pr.indexOf(x) < 0) pr.push(x); });
   });
-  return { knowledge: k, web: w };
+  const o = { knowledge: k, web: w };
+  if (conBrani) { o.brani = br; o.provate = pr; }
+  return o;
 }
 const TITOLO_FONTI_DOCUMENTO = "## FONTI CONSULTATE DALL'APP";
 function senzaFontiDocumento(testo) {
@@ -2883,7 +2893,7 @@ function senzaFontiDocumento(testo) {
 }
 // Toglie un eventuale blocco precedente (sempre l'ultimo del documento) e aggiunge quello nuovo; senza fonti non aggiunge nulla.
 function applicaFontiDocumento(testo, fonti) {
-  const t = String(testo || '');
+  const t = togliProve(testo);
   const i = t.indexOf(TITOLO_FONTI_DOCUMENTO);
   const base = (i >= 0 ? t.slice(0, i) : t).replace(/(?:\s*\n---\s*)*\s*$/, '');
   const L = righeFontiGruppi(fonti, true);
@@ -2967,23 +2977,93 @@ function vociCitazione(dentro) {
   return out;
 }
 // Controllo con protezione: se qualcosa va storto resta il testo del modello
+// DECISIONE B (24/12/2026): la fonte ricevuta non basta, deve anche dire quella cosa. Due protezioni che si completano.
+// 1) DIVIETI: con il nome di un esercizio si cita solo una fonte sull'allenamento; con il somatotipo solo una fonte che ne parla; studi su atleti mai (non citabili in tabella).
+// 2) PROVA: il modello allega le parole esatte del brano, il codice controlla che esistano e che i g/kg coincidano.
+// Interruttore della prova: 'attiva' toglie le citazioni senza prova valida; 'osserva' scrive in console cosa toglierebbe; 'spenta' lascia solo i divieti (ripiego deciso con Gianluca).
+const PROVA_CITAZIONI = 'attiva';
+const PROVA_RE = /\s*\[\[\s*prova\b\s*:?([^\]\n|]*)(?:\]\]?|(?=[\n|])|$)/gi;
+function togliProve(t) { return String(t || '').replace(PROVA_RE, ''); }
+const ESERCIZIO_RE = /hip thrust|deadlift|\bstacc(?:o|hi)\b|squat|glute bridge|\bpanca\b|shoulder press|military press|lento avanti|\bcurl\b|\bplank\b|dead bug|bird dog|pallof|trazion|lat machine|face pull|rematore|\brow\b|leg press|leg extension|affond|\bcroci\b|\bdip\b|push ?down|alzate laterali|calf raise/i;
+const SOMATOTIPO_RE = /somatotip|mesomorf|ectomorf|endomorf/i;
+const NUTRIZIONE_RE = /protein|proteic|carboidrat|creatin|caffein|integrat|glicogen|\bpast[oi]\b|calori|kcal|nutri/i;
+const FONTI_ALLENAMENTO = [
+  { chiavi: ['acsm'], anni: [2009] }, { chiavi: ['weider'], anni: [1988] }, { chiavi: ['iversen'], anni: [2021] }, { chiavi: ['behm'], anni: [2024, 2023] },
+  { chiavi: ['granacher'], anni: [2019] }, { chiavi: ['oms', 'who', 'bull'], anni: [2020] }, { chiavi: ['lopez'], anni: [2022] }, { chiavi: ['cinarli'], anni: [2022] },
+  { chiavi: ['schoenfeld'], anni: [2021, 2020] }, { chiavi: ['bruscia'], anni: [2011] }, { chiavi: ['refalo'], anni: [2025] }, { chiavi: ['khalafi'], anni: [2023] },
+  { chiavi: ['colenso-semple', 'colenso semple'], anni: [2023] }, { chiavi: ['woodward'], anni: [2025] }, { chiavi: ['serna-menor', 'serna menor'], anni: [2026] }
+];
+const FONTI_SOMATOTIPO = [{ chiavi: ['cinarli'], anni: [2022] }];
+const FONTI_VALUTAZIONE = [{ chiavi: ['du'], anni: [2023] }, { chiavi: ['pradhan'], anni: [2014] }];   // valutano la postura, non gli esercizi
+// Frase che porta la citazione: in una tabella vale tutta la riga (il nome dell'esercizio è in un'altra cella)
+function fraseCitata(riga, fine) {
+  if (/^\s*\|/.test(riga)) return riga;
+  const prima = riga.slice(0, fine);
+  return prima.slice(prima.search(/[^.!?]*$/) >= 0 ? Math.max(prima.lastIndexOf('. '), prima.lastIndexOf('! '), prima.lastIndexOf('? ')) + 1 : 0);
+}
+function divietoCitazione(voce, frase) {
+  if (SOMATOTIPO_RE.test(frase) && !citazioneAmmessa(voce, FONTI_SOMATOTIPO)) return 'somatotipo';
+  if (ESERCIZIO_RE.test(frase) && !citazioneAmmessa(voce, FONTI_ALLENAMENTO) && (citazioneAmmessa(voce, FONTI_VALUTAZIONE) || !NUTRIZIONE_RE.test(frase))) return 'esercizio';
+  return '';
+}
+// Confronto senza spazi, accenti e segni: nei PDF le parole sono spezzate a fine riga ("intensi-\nty")
+function soloLettere(t) { return String(t || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function grammiPerKg(t) {
+  const out = [];
+  String(t || '').replace(/(\d),(\d)/g, '$1.$2').replace(/[–—−]/g, '-')
+    .replace(/(\d+(?:\.\d+)?)(?:\s*(?:-|to|a)\s*(\d+(?:\.\d+)?))?\s*g(?:rammi|rams)?\b[^\d.;]{0,40}?(?:\/|per|·|⋅|\s)\s*kg/gi, function (m, a, b) { out.push([Number(a), Number(b || a)]); return m; });
+  return out;
+}
+function provaValida(prova, frase, brani) {
+  const pezzi = String(prova || '').split(/\s*(?:\.\.\.|…)\s*/).map(function (x) { return x.replace(/^[\s"'“”«»]+|[\s"'“”«»]+$/g, ''); }).filter(Boolean);
+  const tutte = pezzi.join(' ');
+  if (!pezzi.length || tutte.split(/\s+/).length < 4 || soloLettere(tutte).length < 18) return 'prova mancante';
+  const dentro = brani.some(function (b) { const t = soloLettere(b.testo); return pezzi.every(function (x) { return t.indexOf(soloLettere(x)) >= 0; }); });
+  if (!dentro) return 'parole non presenti nel brano';
+  const f = grammiPerKg(frase), q = grammiPerKg(tutte);
+  if (f.length && q.length && !f.every(function (x) { return q.some(function (y) { return x[0] >= y[0] - 1e-9 && x[1] <= y[1] + 1e-9; }); })) return 'g/kg diversi dalla fonte';
+  return '';
+}
+// Motivo per cui la prova non regge, '' se va bene. Non si chiede se il proxy non manda i brani, per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento o conversazione.
+function esitoProva(voce, prove, frase, fonti, fisse) {
+  if (PROVA_CITAZIONI === 'spenta' || !fonti || !Array.isArray(fonti.brani)) return '';
+  const brani = fonti.brani.filter(function (b) { const c = classificaFonte(b.fonte); return c.chiavi.length && citazioneAmmessa(voce, [{ chiavi: c.chiavi, anni: c.anni }]); });
+  if (!prove.length) return citazioneAmmessa(voce, fisse) || (fonti.provate || []).some(function (e) { return voce.indexOf(e) >= 0; }) ? '' : 'prova mancante';
+  if (!brani.length) return citazioneAmmessa(voce, fisse) ? '' : 'nessun brano di questa fonte';
+  let motivo = '';
+  for (let i = 0; i < prove.length; i++) { motivo = provaValida(prove[i], frase, brani); if (!motivo) break; }
+  if (!motivo) { const e = classificaFonte(brani[0].fonte).etichetta; fonti.provate = fonti.provate || []; if (e && fonti.provate.indexOf(e) < 0) fonti.provate.push(e); }
+  return motivo;
+}
 function citazioniSicure(testo, fonti, doc) {
-  try { return controllaCitazioni(testo, fonti, doc); } catch (e) { if (typeof console !== 'undefined') console.warn('Citazioni ' + doc + ':', e); return testo; }
+  try { return controllaCitazioni(testo, fonti, doc); } catch (e) { if (typeof console !== 'undefined') console.warn('Citazioni ' + doc + ':', e); return togliProve(testo); }
 }
 function togliPagine(voce) { return voce.replace(/,?\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?/gi, ''); }
 function controllaCitazioni(testo, fonti, doc) {
   const ammesse = fontiAmmesse(fonti);
-  const tolte = [], narrative = [];
+  const fisse = fontiAmmesse(fonti && fonti.chat ? { chat: true } : null);
+  const tolte = [], narrative = [], vietate = [], senzaProva = [];
+  let conProva = 0, nelleFonti = false;   // dopo il titolo c'è l'elenco scritto dall'app: non si tocca
   let paginaTolte = 0, anniTolti = 0, formule = 0, formuleRimaste = 0, senzaAnno = 0;
   const out = String(testo || '').split('\n').map(function (line) {
-    if (/^\s*#/.test(line) || line.indexOf(TITOLO_FONTI_DOCUMENTO) >= 0) return line;
-    let r = line.replace(/\s*\(([^()\n]{3,200})\)/g, function (intero, dentro) {
+    if (line.indexOf(TITOLO_FONTI_DOCUMENTO) >= 0) nelleFonti = true;
+    if (nelleFonti) return line;
+    if (/^\s*#/.test(line)) return togliProve(line);
+    let r = line.replace(/\s*\(([^()\n]{3,200})\)((?:\s*\[\[\s*prova\b[^\]\n|]*\]?\]?)*)/gi, function (tutto, dentro, coda, pos) {
+      const intero = coda ? tutto.slice(0, tutto.length - coda.length) : tutto;
+      const prove = []; coda.replace(PROVA_RE, function (m, x) { prove.push(x); return ''; });
+      const frase = togliProve(fraseCitata(line, pos));
       const voci = vociCitazione(dentro);
       if (!voci.some(eCitazione)) return intero;
       const tenute = [];
       voci.forEach(function (v) {
         if (!eCitazione(v)) { tenute.push(v); return; }
         if (!citazioneAmmessa(v, ammesse)) { tolte.push(v.trim()); return; }
+        const divieto = divietoCitazione(v, frase);
+        if (divieto) { vietate.push(v.trim() + ' (' + divieto + ')'); return; }
+        const motivo = esitoProva(v, prove, frase, fonti, fisse);
+        if (motivo) { senzaProva.push(v.trim() + ': ' + motivo + ' — "' + frase.trim().slice(-70) + '"'); if (PROVA_CITAZIONI === 'attiva') return; }
+        else if (prove.length) conProva++;
         let senza = togliPagine(v);
         if (senza !== v) paginaTolte++;
         if (annoNonVerificato(v, ammesse)) { senza = togliAnno(senza); anniTolti++; }
@@ -2993,6 +3073,7 @@ function controllaCitazioni(testo, fonti, doc) {
       const spazio = /^\s/.test(intero) ? ' ' : '';
       return spazio + '(' + tenute.join('; ') + ')';
     });
+    if (/\[\[\s*prova/i.test(r)) r = togliProve(r);   // prove rimaste fuori posto: l'utente non le vede mai
     // citazioni narrative: non si toccano, si registrano se non ammesse
     r.replace(/\b([A-Z][A-Za-zÀ-ÿ'’-]+(?:\s+et al\.?)?)\s*\(((?:19|20)\d{2})\)/g, function (m) { if (!citazioneAmmessa(m, ammesse)) narrative.push(m); return m; });
     senzaAnno += (r.match(/[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+ et al\.?(?!\s*,?\s*\(?(?:19|20)\d{2})/g) || []).length;
@@ -3002,6 +3083,10 @@ function controllaCitazioni(testo, fonti, doc) {
     if (r !== line) r = r.replace(/ +([.,;:])/g, '$1').replace(/ {2,}/g, ' ');
     return r;
   }).join('\n');
+  if ((vietate.length || senzaProva.length || conProva) && typeof console !== 'undefined') {
+    console.info('Citazioni ' + (doc || '') + ': prova valida ' + conProva + '; fuori argomento tolte ' + vietate.length + (vietate.length ? ' [' + vietate.join(' | ') + ']' : '') +
+      '; prova non valida ' + (PROVA_CITAZIONI === 'attiva' ? 'tolte ' : 'da togliere (solo osservate) ') + senzaProva.length + (senzaProva.length ? ' [' + senzaProva.join(' | ') + ']' : '') + '.');
+  }
   if ((formule || formuleRimaste || anniTolti || senzaAnno) && typeof console !== 'undefined') {
     console.info('Citazioni ' + (doc || '') + ': formula generica tolta ' + formule + ', rimasta in altre forme ' + formuleRimaste +
       ', anni non verificati tolti ' + anniTolti + ', "et al." senza anno ' + senzaAnno + '.');
@@ -3242,9 +3327,9 @@ function vincoloIAM(r) {
   return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
-- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare una patologia né adattare il piano a una patologia.
+- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nei brani ricevuti; non aggiungere una citazione per giustificare la scelta di un esercizio. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare una patologia né adattare il piano a una patologia.
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
-- PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), a meno di citare nella stessa frase una fonte specifica della knowledge. Senza fonte usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
+- PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), neanche con una citazione. Usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
 - CICLO MESTRUALE: non modulare né l'allenamento né la dieta sulle fasi del ciclo, perché non è supportato da evidenze. Si registrano i sintomi e si adatta il carico solo in base a come l'utente dichiara di stare.
 - PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
@@ -4301,18 +4386,18 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
     let testoNutrizione = t7.trim();
     try {
-      let chk = verificaSommeKcal(testoNutrizione, tdeeAll, tdeeRip);
+      let chk = verificaSommeKcal(togliProve(testoNutrizione), tdeeAll, tdeeRip);
       if (!chk.ok) {
         console.warn('Piano nutrizionale fuori target:', JSON.stringify(chk.dettagli));
         document.getElementById('spinner-msg').textContent = 'Ricalibro il piano nutrizionale sui target...';
         const d = chk.dettagli;
         let fontiTentativo = null;
         const tentativo = await chiamaClaude([{ role: 'user', content: `Riscrivi il piano nutrizionale in modo che rispetti i target. Errore: giorno allenamento somma ${d.allenamento.somma}kcal invece di ${tdeeAll}; giorno riposo somma ${d.riposo.somma}kcal invece di ${tdeeRip}. ${targetNutrizione} Mantieni lo stesso formato, con i cinque pasti per giorno e le kcal di ciascun pasto. Max 600 parole.\n\nPiano da correggere:\n${testoNutrizione}` }], PIANO_NUTRIZIONE).then(function (r) { fontiTentativo = r.fonti; return r.testo; });
-        const chk2 = verificaSommeKcal(tentativo, tdeeAll, tdeeRip);
+        const chk2 = verificaSommeKcal(togliProve(tentativo), tdeeAll, tdeeRip);
         if (chk2.scartoMax < chk.scartoMax) { testoNutrizione = tentativo.trim(); fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo); }
       }
     } catch (e) { console.error('Sanity check piano nutrizionale:', e); }
-    try { testoNutrizione = controllaCitazioni(testoNutrizione, fontiNutrizione, 'piano nutrizionale'); } catch (e) { console.warn('Citazioni piano nutrizionale:', e); }
+    try { testoNutrizione = controllaCitazioni(testoNutrizione, fontiNutrizione, 'piano nutrizionale'); } catch (e) { console.warn('Citazioni piano nutrizionale:', e); testoNutrizione = togliProve(testoNutrizione); }
     testoNutrizione = allineaCifreSurplus(testoNutrizione, _nut.delta);
     try {
       const eq = equilibraOpzioniPasto(testoNutrizione);
@@ -5420,7 +5505,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 800,
+        max_tokens: 1000,   // 800 + spazio per le prove delle citazioni
         etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
         messages: messages
       })
@@ -5446,7 +5531,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     // Segnale sulla salute (decisione A): si legge e si toglie prima di ogni altro passaggio
     const segnale = estraiSegnaleSalute(risposta, testo);
     risposta = segnale.testo;
-    try { risposta = controllaCitazioniChat(risposta, fontiConversazioneChat, testo); } catch (e) { console.warn('Citazioni in chat:', e); }
+    try { risposta = controllaCitazioniChat(risposta, fontiConversazioneChat, testo); } catch (e) { console.warn('Citazioni in chat:', e); risposta = togliProve(risposta); }
 
     // Parole di cura senza fonte: un solo nuovo tentativo, solo se servono (di norma nessuna chiamata in più).
     try {

@@ -265,7 +265,7 @@ test('parole di cura: servono una fonte nella stessa frase, altrimenti forma att
   assert.ok(X.verificaParoleDiCura('Iperlordosi e anteriorizzazione del bacino si correggono con rinforzo degli addominali.').length === 1);
   assert.ok(X.verificaParoleDiCura('Lo stretching risolve la lordosi lombare.').length === 1);
   assert.ok(X.verificaParoleDiCura('Questo esercizio cura il dolore alla spalla.').length === 1);
-  assert.deepStrictEqual([...X.verificaParoleDiCura('Iperlordosi e anteriorizzazione del bacino si correggono con rinforzo (Autore 2019).')], []);
+  assert.strictEqual(X.verificaParoleDiCura('Iperlordosi e anteriorizzazione del bacino si correggono con rinforzo (Autore 2019).').length, 1, 'una citazione qualsiasi non basta più (decisione B)');
   assert.deepStrictEqual([...X.verificaParoleDiCura('La postura può aiutare a migliorare con il rinforzo dei glutei.')], []);
   assert.deepStrictEqual([...X.verificaParoleDiCura('Il piano non corregge la postura: serve il parere medico.')], [], 'negazione');
   assert.deepStrictEqual([...X.verificaParoleDiCura('Correggi la tecnica se perdi la forma.')], [], 'correggere la tecnica non è una cura');
@@ -310,7 +310,7 @@ test('le regole del documento e dell\'affermazione ripetono la frase fissa e il 
   assert.ok(m, 'costante trovata');
   const R = vm.runInNewContext(m[1]);
   assert.ok(R && /Non scrivere con parole tue inviti a consultare medico/.test(R) && !/rinvia al medico/.test(R));
-  assert.ok(/cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica/.test(R));
+  assert.ok(/cura, corregge, risolve o elimina una postura o un dolore, neanche con una citazione/.test(R));
   assert.ok(!/indica prudenza/i.test(R), 'niente istruzione "indica prudenza" che genera forme alternative');
   assert.ok(!/indica prudenza e rinvia/i.test(X.REGOLE_COACH));
 });
