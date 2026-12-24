@@ -1,0 +1,70 @@
+IL TUO COACH — ASSESSMENT COMPLETO
+Data: 2026-12-24
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+# ASSESSMENT CORPOREO PROFESSIONALE
+**Profilo:** 82 kg · 185 cm · 49 anni · M · Obiettivo: definizione
+
+---
+
+## 1 · SOMATOTIPO — Classificazione Heath-Carter e implicazioni
+
+Il profilo ecto-mesomorfo tendente al **3-4-3** (Sheldon) indica una struttura ossea media con discreta muscolatura assiale, arti inferiori poco sviluppati e tendenza a contenere il grasso sottocutaneo, con accumulo preferenziale viscerale-addominale (Baranauskas 2024). Il rapporto vita/fianchi di **0,88** segnala un pattern di distribuzione centrale da monitorare nel tempo. L'ectomorfia residua favorisce la risposta alla restrizione calorica, mentre la mesomorfia sostiene l'adattamento ipertrofico se il carico proteico è adeguato (Jäger 2017). Il punto critico è lo sviluppo carente degli arti inferiori: il piano di allenamento indirizza specificamente questo distretto nelle sedute Gambe e Full Body.
+
+---
+
+## 2 · POSTURA — Analisi nei tre piani e raccomandazioni
+
+**Piano sagittale:** iperlordosi lombare con anteroversione del bacino, coerente con la protrusione L5-S1. I flessori dell'anca accorciati e i glutei sotto-attivati sono i principali fattori posturali. Il blocco mobilità include lo stretching dei flessori dell'anca (psoas/retto femorale) *dopo* l'allenamento e il Glute Bridge per l'attivazione dei glutei *prima*, vedi il blocco Riscaldamento e mobilità.
+
+**Piano frontale:** lieve asimmetria scapolare suggerisce squilibrio tra muscoli protrattori e retrattori. Le sedute Pull (Face pull, Cable row) lavorano sui retrattori scapolari.
+
+**Piano trasversale:** nessuna rotazione pelvica rilevante segnalata.
+
+**Raccomandazioni:** priorità al core anti-estensione (Dead Bug, Bird Dog, Pallof Press, Plank TRX nel riscaldamento) per ridurre il carico sulla cerniera L5-S1. La mobilità toracica con foam roller *prima* dell'allenamento supporta la distribuzione del movimento lungo la colonna. ⚠ Da valutare con un medico specialista prima di eseguire
+
+---
+
+## 3 · COMPOSIZIONE CORPOREA — BMI e obiettivi realistici
+
+**BMI: 24,0 kg/m²** (normopeso, OMS). Il dato è nella norma, ma il BMI non distingue tra massa grassa e massa magra: l'accumulo viscerale addominale e lo scarso sviluppo degli arti inferiori rendono necessaria una lettura integrata con somatotipo e misure antropometriche. L'obiettivo di definizione punta a ridurre la massa grassa preservando la massa magra con un apporto proteico di **180 g/die (2,2 g/kg)**, coerente con le evidenze sul mantenimento della massa muscolare in deficit calorico (Jäger 2017). Per i numeri attesi rimanda alla Proiezione (sezione 6).
+
+---
+
+## 4 · IAM — INDICE DI ADERENZA MENTALE: SOSTENIBILE
+
+**Priorità:** il carico pianificato — 4 sedute settimanali da 60 minuti — risulta sostenibile e rientra nel range raccomandato per il livello intermedio. I dati del diario giornaliero sono insufficienti (meno di 7 voci negli ultimi 30 giorni): compila il diario regolarmente per affinare la valutazione dell'aderenza nel tempo.
+
+---
+
+## 5 · PRIORITÀ — Top 5 azioni
+
+1. Rispetta il deficit calorico: 2.390 kcal nei giorni di allenamento, 2.040 kcal nei giorni di riposo, con 180 g di proteine ogni giorno.
+2. Esegui il blocco di attivazione e mobilità prima di ogni seduta (Glute Bridge per i glutei, mobilità toracica con foam roller) e lo stretching dei flessori dell'anca dopo, senza saltarli.
+3. Applica la progressione di carico in modo sistematico: aggiungi una ripetizione per serie a ogni seduta mantenendo la forma; quando raggiungi il massimo in tutte le serie, aumenta il carico del più piccolo incremento disponibile e riparti dal minimo.
+4. Compila il diario giornaliero dell'app con almeno 7 voci nei prossimi 30 giorni per rendere operativo il monitoraggio dell'aderenza mentale.
+5. Porta il referto della protrusione L5-S1 al medico o al fisioterapista prima di iniziare, per validare gli esercizi delle sedute Gambe e Full Body in relazione alla tua condizione specifica.
+
+---
+
+## 6 · PROIEZIONE — 12 settimane
+
+| Parametro | Oggi | Settimana 12 |
+|---|---|---|
+| Peso corporeo | 82,0 kg | ≈ 77,1 kg |
+| Stima perdita massa grassa | — | ≈ −4,2 kg |
+| Stima perdita massa magra | — | ≈ −0,7 kg |
+| Deficit totale accumulato | — | 37.884 kcal |
+
+**Ritmo atteso:** circa −0,41 kg a settimana. La perdita stimata di **−4,9 kg in 12 settimane** è ripartita indicativamente per circa l'85% a carico della massa grassa (≈ −4,2 kg) e per circa il 15% a carico della massa magra (≈ −0,7 kg), assumendo un apporto proteico costante di 180 g/die e un allenamento di resistenza regolare, condizioni associate al mantenimento della massa muscolare in deficit calorico (Jäger 2017). Le stime sono indicative: il peso effettivo può oscillare per ritenzione idrica, variazioni del glicogeno e altri fattori fisiologici. I valori vanno rivalutati al termine del ciclo.
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Somatotipo negli atleti di alto livello (Baranauskas 2024); Valutazione posturale della colonna e mal di schiena (Du 2023); ISSN, proteine ed esercizio (Jäger 2017)
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

@@ -21,6 +21,8 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Ora dei messaggi in chat | Domanda e risposta salvate con la stessa ora | La domanda prende l'ora di invio |
 | 24/12 | Testi | "Cosa sono fiero di oggi", "perdita_peso", scheda Push/Pull superata nella Nutrizione | Testi corretti; obiettivo con il nome del menu |
 
+| 24/12 | Decisione A: rinvio al medico | Il modello decideva se e come scriverlo; i prompt si contraddicevano | Il modello riconosce e copia le parole dell'utente, il codice le verifica e scrive la frase fissa; gli altri rinvii si tolgono dall'assessment. In chat segnale nascosto e frase una volta per limitazione. 362 test. Solo in locale, da collaudare |
+
 ### Next steps
 
 1. Push, poi collaudo F16-C (formula generica assente, 5 citazioni controllate a mano, "0,88" intero) e F16-E (protrusione L5-S1).

@@ -1,0 +1,64 @@
+IL TUO COACH — ASSESSMENT COMPLETO
+Data: 2026-12-24
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+# ASSESSMENT CORPOREO — 82 kg | 185 cm | 49 anni | M | Obiettivo: Performance
+
+---
+
+## 1 · SOMATOTIPO: Classificazione e implicazioni
+
+La classificazione Heath-Carter colloca il profilo in area **ecto-mesomorfa**, con componente mesomorfa prevalente (sviluppo muscolare del tronco superiore) e componente ectomorfa secondaria (struttura longiliena). La componente endomorfа risulta lieve, coerente con il modesto accumulo adiposo viscerale addominale rilevato (Baranauskas 2024). Il rapporto vita/fianchi di **0,88** segnala una distribuzione adiposa tendenzialmente centripeta, da monitorare nel tempo. Lo squilibrio tra massa muscolare del tronco e degli arti inferiori — scarso sviluppo dei muscoli degli arti inferiori rispetto al tronco — rappresenta il principale target morfologico per l'obiettivo di performance (Baranauskas 2024).
+
+---
+
+## 2 · POSTURA: Analisi e raccomandazioni
+
+**Piano sagittale:** lieve anteroversione del bacino con iperlordosi lombare visibile. Questa configurazione modifica la curvatura lombare e può associarsi a squilibri tra flessori dell'anca e muscolatura posteriore (Du 2023). Il piano include Hip Thrust e Romanian Deadlift (glutei e posteriori coscia) e lo stretching statico del retto femorale/psoas dopo l'allenamento — vedi le sedute Pull e il blocco Riscaldamento e mobilità.
+
+**Piano frontale:** nessuna asimmetria rilevante segnalata.
+
+**Piano trasverso:** spalle in posizione neutra; nessuna rotazione rilevante.
+
+**Raccomandazione prioritaria:** il lavoro sui glutei e sui posteriori della coscia è già integrato nel piano. Per la componente lombare, esercizi McKenzie-based di mobilità lombare possono supportare la gestione della lordosi (Du 2023): rimanda al professionista sanitario per una valutazione individuale.
+
+---
+
+## 3 · COMPOSIZIONE CORPOREA: BMI e obiettivi
+
+**BMI: 24,0 kg/m²** — normopeso (categorie OMS). Il dato antropometrico è nella norma, ma il BMI non distingue massa grassa da massa magra: lo squilibrio tra distretti muscolari (tronco vs arti inferiori) e il lieve accumulo viscerale richiedono un approccio orientato alla **ricomposizione corporea**, non alla variazione di peso. I valori numerici di proiezione sono nel punto 6.
+
+La supplementazione proteica a **164 g/die (2 g/kg)** supporta il mantenimento e lo sviluppo della massa muscolare in combinazione con l'allenamento con i pesi (Jäger 2017).
+
+---
+
+## 4 · IAM — INDICE DI ADERENZA MENTALE: SOSTENIBILE
+
+**Priorità:** Il carico pianificato — 3 sedute settimanali da 45 minuti — è classificato sostenibile e rientra nella fascia raccomandata per il livello intermedio. I dati del diario giornaliero sono insufficienti per integrare la componente soggettiva nell'indice: compila il diario con regolarità (almeno 7 voci negli ultimi 30 giorni) per affinare la valutazione nei prossimi cicli.
+
+---
+
+## 5 · PRIORITÀ: Top 5 azioni concrete
+
+1. Esegui ogni seduta Push con focus sul volume ai quadricipiti (Goblet Squat, Leg Press) per lavorare sullo squilibrio muscolare arti inferiori/tronco.
+2. Nelle sedute Pull, Hip Thrust e Romanian Deadlift sono inseriti per lavorare su glutei e posteriori della coscia, distretti rilevanti in presenza di anteroversione del bacino.
+3. Applica la progressione per sovraccarico progressivo: parti dal minimo delle ripetizioni previste, aggiungi una ripetizione per serie a ogni seduta mantenendo la forma, e aumenta il carico del più piccolo incremento disponibile quando raggiungi il massimo in tutte le serie (ACSM 2009).
+4. Rispetta il blocco Riscaldamento e mobilità: attiva i glutei con il Glute Bridge prima dell'allenamento ed esegui lo stretching statico del retto femorale/psoas dopo ogni seduta.
+5. Registra energia e stato emotivo nel diario giornaliero dell'app con almeno 7 voci ogni 30 giorni per abilitare la componente soggettiva dell'IAM nei cicli successivi.
+
+---
+
+## 6 · PROIEZIONE: 12 settimane
+
+Il surplus/deficit calorico totale nel periodo è **0 kcal**, con una variazione di peso teorica di **circa 0 kg in 12 settimane**. L'obiettivo non è la variazione della bilancia ma la **ricomposizione corporea**: a parità di peso, l'allenamento con sovraccarichi associato a un apporto proteico di 164 g/die può favorire un aumento della massa magra con riduzione proporzionale della massa grassa (Jäger 2017). La proiezione realistica a 12 settimane è quindi: **peso stabile (~82 kg)**, con possibile miglioramento della distribuzione tra massa magra e massa grassa, non quantificabile con precisione in assenza di misurazioni di composizione corporea di partenza. Il miglioramento più atteso e misurabile riguarda la **forza e la simmetria muscolare** tra tronco e arti inferiori, coerente con l'obiettivo di performance dichiarato.
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Somatotipo negli atleti di alto livello (Baranauskas 2024); Valutazione posturale della colonna e mal di schiena (Du 2023); ISSN, proteine ed esercizio (Jäger 2017)
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

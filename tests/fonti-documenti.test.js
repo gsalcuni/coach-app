@@ -80,7 +80,7 @@ test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco co
   assert.ok(html.includes("if (giro === 0) fonti = d.fonti_coach || null;"));
   assert.ok(html.includes('testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);\n    testoScheda = allineaSeparatoriTabella(testoScheda);\n    testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);'));
   assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
-  assert.ok(html.includes('return applicaFontiDocumento(doc, fontiDoc);'));
+  assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);').length === 3);
   assert.ok(html.includes('fontiScheda = unisciFonti(fontiScheda, fontiNuovoS)'));
   assert.ok(html.includes('fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo)'));
   assert.ok(html.includes('testoPiano = senzaFontiDocumento(testoPiano);'), 'il documento non vede il blocco del piano');

@@ -34,12 +34,13 @@ test('assessment del 12/12: tolto "consulta un fisioterapista", la riga resta se
 test('casi limite: elenchi, frasi senza invito, tabelle e titoli non toccati', () => {
   assert.strictEqual(ctx.togli('- Allena i glutei. Rivolgiti a un ortopedico se senti dolore.'), '- Allena i glutei.');
   assert.strictEqual(ctx.togli('1. Prenota una visita dal fisiatra.'), '');
-  assert.strictEqual(ctx.togli('Il medico non è necessario per iniziare.'), 'Il medico non è necessario per iniziare.');
+  // decisione A (24/12): conta la figura, non il verbo; "non serve il medico" è la frase peggiore da lasciare
+  assert.strictEqual(ctx.togli('Il medico non è necessario per iniziare.'), '');
   assert.strictEqual(ctx.togli('| Esercizio | consulta il medico |'), '| Esercizio | consulta il medico |');
   assert.strictEqual(ctx.togli('## Chiedi al medico'), '## Chiedi al medico');
   assert.strictEqual(ctx.togli('*⚠ Da valutare con un medico specialista prima di eseguire.*'), '');
   assert.strictEqual(ctx.togli('Testo finale.\n\n---\n\n*⚠ Da valutare con un medico specialista prima di eseguire.*'), 'Testo finale.\n');
-  assert.strictEqual(ctx.togli('Stacco rumeno con manubri ⚠ Da valutare con un medico specialista prima di eseguire.'), 'Stacco rumeno con manubri ⚠ Da valutare con un medico specialista prima di eseguire.');
+  assert.strictEqual(ctx.togli('Stacco rumeno con manubri ⚠ Da valutare con un medico specialista prima di eseguire.'), 'Stacco rumeno con manubri');
 });
 
 test('collegamento: il documento passa dal nuovo controllo; le chiamate non della chat escludono le fonti interne', () => {
@@ -62,11 +63,9 @@ test('peer review: abbreviazioni, falsi positivi, avviso orfano, elenco rinumera
     'Mobilità buona. Riprendi con gradualità.');
   // non sono inviti: restano
   ['Consulta il piano di allenamento per gli esercizi con la palla medica.',
-   'Dopo la seduta dovresti sentirti stanco ma non esausto; il medico sportivo non è richiesto.',
-   'Non serve il parere del medico per camminare.',
    "L'apporto proteico supporta la massa magra (Kerksick 2018, p. 14)."].forEach(function (f) { assert.strictEqual(ctx.togli(f), f, f); });
-  // sono inviti: si tolgono
-  ['Chiedi al medico di controllare il ferro.', 'Senti il medico prima di iniziare.', 'Prenota una visita specialistica.',
+  // sono inviti o nominano una figura sanitaria: si tolgono
+  ['Non serve il parere del medico per camminare.', 'Chiedi al medico di controllare il ferro.', 'Senti il medico prima di iniziare.', 'Prenota una visita specialistica.',
    'Per il dolore alla spalla fatti vedere da un ortopedico.'].forEach(function (f) { assert.strictEqual(ctx.togli(f), '', f); });
   // l'avviso ⚠ non resta da solo dopo aver tolto la frase prima, e il grassetto non resta aperto
   assert.strictEqual(ctx.togli('**Raccomandazione:** per la postura, consulta un fisioterapista. ⚠ Da valutare con un medico specialista prima di eseguire'), '');

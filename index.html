@@ -1281,7 +1281,7 @@ function istruzioniDocumentoDaPiano(testoPiano, p) {
     'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
     'PROGRESSIONE (stessa regola del piano): ' + regolaPerLivello(REGOLA_PROGRESSIONE, p && p.livello) + ' ' +
-    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere con parole tue inviti a consultare il medico o il fisioterapista: l\'unico avviso ammesso è la frase fissa con ⚠ del piano, e il documento si chiude già con l\'avvertenza generale.';
+    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere inviti a consultare il medico o altri professionisti e non riportare l\'avviso ⚠ del piano: la frase sul medico, quando serve, la aggiunge l\'app.';
 }
 // Esercizi che il documento potrebbe nominare: ogni famiglia trovata nel documento deve trovarsi anche nel piano.
 const ESERCIZI_NOTI = [
@@ -1409,7 +1409,7 @@ function togliRimandiInterni(testo) {
   return String(testo || '').replace(/[ \t]*\((?:vedi|cfr\.?|si veda)[^)\n]*\bvincol[io]\b[^)\n]*\)/gi, '');
 }
 // Documento assessment: niente inviti liberi a consultare medico, fisioterapista o professionisti (decisione del 20/12/2026).
-// Si tolgono le frasi con un invito e le righe con il solo avviso ⚠ non legato a un esercizio; il disclaimer fisso dell'app resta.
+// Il disclaimer fisso dell'app resta.
 // Verbo di invito seguito, nella stessa frase, da una figura sanitaria ("palla medica" e "il medico non è richiesto" non contano).
 const INVITO_CONSULTO = /\b(consult\w*|rivolg\w*|chied(?:i|ere|ete)\b|parla(?:re|ne|te)?\b|prenot\w*|richied(?:i|ere|ete)\b|sent(?:i|ire|ite)\s+(?:il|lo|la|un|uno|una)\b|fatti\s+(?:vedere|visitare)|farsi\s+(?:vedere|visitare)|valut\w+\s+(?:con|da|insieme)\b|confront\w+\s+con\b)[^.!?\n]{0,80}?\b(medic[oi]\b|dottor\w*|fisioterapist\w*|professionist\w*|specialist[aie]\b|ortopedic[oi]\b|fisiatr[aie]\b|cardiolog[oi]\b|osteopat[aie]\b|chinesiolog[oi]\b|visita\s+(?:medica|specialistica))/i;
 const AVVISO_FISSO_RE = /⚠\s*Da valutare con un medico specialista prima di eseguire\.?/gi;
@@ -1432,24 +1432,29 @@ function frasiDocumento(t) {
   if (cur) out.push(cur);
   return out;
 }
+// Decisione A (24/12/2026): nell'assessment ogni frase che nomina una figura sanitaria si toglie, qualunque sia il verbo ("rimanda al…", "porta il referto al…").
+// I verbi possibili sono troppi, le figure sono poche. La frase ammessa la scrive il codice dopo questo passaggio (applicaFraseSalute).
+const FIGURA_SANITARIA = /\b(medic[oi]|dottor(?:e|i|essa|esse)|fisioterapist\w*|ortopedic[oi]|fisiatr[aie]|cardiolog[oi]|neurolog[oi]|osteopat[aie]|chinesiolog[oi]|nutrizionist\w*|dietist\w*|dietolog[oi]|(?:un[oa]?|all[oa]|dall[oa]|l[oa]|gli|degli)\s+specialist[aei]|professionist[aei]\s+(?:sanitar\w+|della salute|abilitat\w+|qualificat\w+))\b|\b(?:parere|consulto|consulenza|valutazione|visita|controllo)\s+(?:medic|clinic|specialistic|fisioterapic|ortopedic)\w*/i;
 function togliRinviiMedicoDocumento(testo) {
-  const senzaAvviso = function (t) { return t.replace(AVVISO_FISSO_RE, ''); };
-  // riga rimasta con il solo avviso ⚠ (più eventuali segni di formato): nel documento non c'è un esercizio a cui legarlo
-  const soloAvviso = function (t) { return /⚠/.test(t) && !senzaAvviso(t).replace(/[*_>\s.:;,-]/g, ''); };
+  const daTogliere = function (t) { return FIGURA_SANITARIA.test(t) || INVITO_CONSULTO.test(t); };
   let tolte = 0;   // voci numerate tolte nell'elenco corrente: le successive si rinumerano
   const righe = String(testo || '').split('\n').map(function (line) {
     if (/^\s*\|/.test(line) || /^\s*#/.test(line)) { tolte = 0; return line; }
+    if (/^\s*I piani sono indicazioni generali per adulti/.test(line)) return line;   // avvertenza fissa dell'app
     const num = /^(\s*)(\d+)([.)]\s+)/.exec(line);
     if (!num && line.trim() && !/^\s*[-*•]\s/.test(line)) tolte = 0;
-    let out = line;
-    if (INVITO_CONSULTO.test(senzaAvviso(line))) {
-      const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)/.exec(line);
+    // l'avviso ⚠ degli esercizi sta solo nel piano; il rinvio scritto tra parentesi si toglie da solo, la frase resta
+    let out = line.replace(AVVISO_FISSO_RE, '').replace(/\s*\([^()]*\)/g, function (par) { return daTogliere(par) ? '' : par; });
+    if (daTogliere(out)) {
+      const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)/.exec(out);
       const pref = m ? m[1] : '';
-      const tenute = frasiDocumento(line.slice(pref.length)).filter(function (f) { return !INVITO_CONSULTO.test(senzaAvviso(f)); }).join('').trim();
-      out = tenute.replace(/[*_\s]/g, '') ? pref + tenute : null;
+      out = pref + frasiDocumento(out.slice(pref.length)).filter(function (f) { return !daTogliere(f); }).join('').trim();
     }
-    if (out !== null && soloAvviso(out)) out = null;
-    if (out === null) { if (num) tolte++; return null; }
+    if (out !== line) {
+      out = out.replace(/\s+$/, '');
+      // rimasti solo segni di formato, numero o etichetta in grassetto senza testo ("**Raccomandazione:**")
+      if (!out.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s*)?/, '').replace(/^\*\*[^*]{1,60}:\*\*/, '').replace(/[*_>\s.:;,-]/g, '')) { if (num) tolte++; return null; }
+    }
     if (num && tolte > 0) out = out.replace(/^(\s*)(\d+)/, function (_, sp, n) { return sp + (parseInt(n, 10) - tolte); });
     // grassetto o corsivo rimasto aperto dopo aver tolto una frase
     if (out !== line && (out.match(/\*\*/g) || []).length % 2 === 1) out = out.replace(/\*\*/g, '');
@@ -1740,6 +1745,70 @@ function applicaAvvisoKcalOpzioni(testo) {
   }
   return t;
 }
+// SALUTE-START
+// Decisione A (24/12/2026). Il modello riconosce e copia le parole dell'utente, il codice le verifica e scrive la frase: il modello può aggiungere voci, mai toglierne.
+const ISTRUZIONE_SALUTE_ASSESSMENT = 'limitazioni fisiche, dolori, infortuni, patologie, farmaci, gravidanza o allattamento che l\'utente ha scritto nei campi Limitazioni e Preferenze alimentari. Copia le sue parole esatte, più voci separate da " | ". Non usare le foto e non aggiungere niente di tuo. Gusti, diete scelte e semplici intolleranze non contano. Se non c\'è niente scrivi NESSUNA';
+const RINVIO_MEDICO_APP = 'L\'app non valuta patologie e non sostituisce il medico: confrontati con lui';
+function normSalute(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim(); }
+function nienteDaDichiarare(t) {
+  return /^(?:(?:no|niente|nulla|nessun[oa]?|non ho|non ne ho|n\/?a|[-–—.]+)(?:\s+(?:di particolare|in particolare|nessun[oa]?|limitazion[ei](?: fisic[ah]e?)?|problem[ai](?: fisic[oi])?|patologi[ae]|dolor[ei]|da segnalare))*|tutto (?:ok|bene|a posto))?[\s.!]*$/.test(normSalute(t));
+}
+function pulisciVoceSalute(t) {
+  const x = String(t || '').replace(/[*_#|<>\[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[\s.;,:]+$/, '');
+  return x.length > 160 ? x.slice(0, 160).replace(/\s+\S*$/, '') + '…' : x;
+}
+// Voci riportate dal modello che si trovano davvero nel testo dell'utente (parola per parola)
+function vociVerificate(risposta, testoUtente) {
+  const u = normSalute(testoUtente), out = [];
+  String(risposta || '').split('|').forEach(function (v) {
+    const x = pulisciVoceSalute(String(v).trim().replace(/^["'«“]+|["'»”]+$/g, '')), n = normSalute(x);
+    if (n.length < 3 || nienteDaDichiarare(x)) return;
+    const i = u.indexOf(n);
+    if (i < 0 || /[a-z0-9]/.test(u.charAt(i - 1)) || /[a-z0-9]/.test(u.charAt(i + n.length))) return;   // non sono parole dell'utente
+    if (!out.some(function (y) { return normSalute(y).indexOf(n) >= 0; })) out.push(x);
+  });
+  return out;
+}
+function dichiarazioniSalute(p, risposta) {
+  const lim = pulisciVoceSalute(p && p.limitazioni), out = [];
+  if (!nienteDaDichiarare(lim)) out.push(lim);   // campo compilato: la frase c'è sempre, qualunque cosa risponda il modello
+  vociVerificate(risposta, String((p && p.limitazioni) || '') + ' \n ' + String((p && p.preferenze_alimentari) || '')).forEach(function (v) {
+    if (!out.some(function (y) { return normSalute(y).indexOf(normSalute(v)) >= 0; })) out.push(v);
+  });
+  return out;
+}
+// Nel documento, prima della prima sezione. Assessment salvati prima del 24/12 non hanno salute_dichiarata: vale il campo Limitazioni.
+function applicaFraseSalute(doc, p, r) {
+  const voci = r && Array.isArray(r.salute_dichiarata) ? r.salute_dichiarata : dichiarazioniSalute(p, '');
+  const t = String(doc || '');
+  if (!voci.length) return t;
+  const frase = '**Nota sulla salute:** Hai dichiarato: ' + voci.join('; ') + '. ' + RINVIO_MEDICO_APP + ' prima di iniziare.';
+  const i = t.search(/^##\s/m);
+  return i < 0 ? frase + '\n\n' + t : t.slice(0, i) + frase + '\n\n---\n\n' + t.slice(i);
+}
+// Chat: legge e toglie il segnale [[SALUTE: …]] (anche se scritto male o rimasto aperto), l'utente non lo vede mai
+function estraiSegnaleSalute(risposta, messaggioUtente) {
+  const trovate = [];
+  const testo = String(risposta || '').replace(/[ \t]*\[\[\s*SALUTE\b\s*:?([^\]\n]*)(?:\]\]?|(?=\n)|$)[ \t]*\n*/gi, function (m, v) { trovate.push(v); return ''; });
+  return { testo: trovate.length ? testo.trim() : String(risposta || ''), voci: vociVerificate(trovate.join('|'), messaggioUtente) };
+}
+// Già nell'assessment solo se una contiene l'altra; nel dubbio è nuova, e l'invito ad aggiungerla resta vero
+function giaDichiarata(voce, dichiarate) {
+  const v = normSalute(voce);
+  return (dichiarate || []).some(function (d) { const x = normSalute(d); return x.indexOf(v) >= 0 || v.indexOf(x) >= 0; });
+}
+// Una volta per limitazione nella conversazione: "segnalate" è l'elenco di quelle già mostrate
+function fraseSaluteChat(voci, segnalate, dichiarate) {
+  const nuove = (voci || []).filter(function (v) { return !giaDichiarata(v, segnalate); });
+  if (!nuove.length) return '';
+  nuove.forEach(function (v) { segnalate.push(v); });
+  return '\n\n---\nHai segnalato: ' + nuove.join('; ') + '. ' + RINVIO_MEDICO_APP + '.' +
+    (nuove.every(function (v) { return giaDichiarata(v, dichiarate); }) ? '' : ' Se vuoi che la scelta degli esercizi la consideri, aggiungila all\'assessment.');
+}
+function contestoSaluteChat(segnalate) {
+  return segnalate && segnalate.length ? '\n\nLIMITAZIONI SEGNALATE DALL\'UTENTE IN QUESTA CONVERSAZIONE (valgono anche se l\'assessment non le riporta): ' + segnalate.join('; ') + '.' : '';
+}
+// SALUTE-END
 // COERENZA-END
 
 // Core in ogni sessione (come nel piano generato dall'assessment).
@@ -2019,7 +2088,7 @@ function nomeObiettivo(v) { return NOMI_OBIETTIVO[v || 'ricomposizione'] || Stri
 const PIANO_CHUNK = { maxTokens: 1100, maxContinuazioni: 6 };
 
 // Regola comune a piano di allenamento, piano nutrizionale e documento assessment: niente righe di controllo, effetti solo se supportati e con fonte.
-const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; ogni brano ricevuto inizia con "[Fonte: etichetta]"; per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è, subito dopo la frase che quel brano sostiene; se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'affermazione, scrivi la frase senza attribuzione; niente numeri di pagina; mai nomi di file (per esempio ".pdf"). Non scrivere mai formule generiche come "secondo le fonti della knowledge" e non citare gli autori nominati dentro i brani. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è e rinvia al medico o al fisioterapista; se serve l\'avviso usa solo la frase fissa indicata nelle regole del coach, senza altre parole. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
+const REGOLA_AFFERMAZIONI = 'Non aggiungere righe di controllo (per esempio "Totale serie ✓" o verifiche di somma). Non attribuire a un esercizio, a un alimento o al piano effetti non dimostrati. Un effetto lo puoi indicare solo se è supportato dalla knowledge: in quel caso scrivi l\'effetto e, se citi una fonte, segui la regola CITAZIONI. CITAZIONI: puoi citare solo le fonti ricevute in questo messaggio e quelle indicate nelle regole del coach; ogni brano ricevuto inizia con "[Fonte: etichetta]"; per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è, subito dopo la frase che quel brano sostiene; se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'affermazione, scrivi la frase senza attribuzione; niente numeri di pagina; mai nomi di file (per esempio ".pdf"). Non scrivere mai formule generiche come "secondo le fonti della knowledge" e non citare gli autori nominati dentro i brani. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi: le citazioni di fonti non ricevute le toglie l\'app. Con problemi alla schiena o alle articolazioni non presentare un esercizio come sicuro: non scrivere che lo è. Non scrivere con parole tue inviti a consultare medico, fisioterapista, nutrizionista o altri professionisti: quando servono li aggiunge l\'app. Non scrivere che un esercizio cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica nella stessa frase.';
 
 // Vincoli per il documento assessment: target nutrizionali e struttura della scheda calcolati dall'app (Master Document 9.7.1 e 9.7.7).
 function vincoliAssessmentDocumento(p) {
@@ -2078,7 +2147,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     return x;
   };
   let doc = rifinisci(gen.testo, fontiDoc);
-  if (!testoPiano) return applicaFontiDocumento(doc, fontiDoc);
+  if (!testoPiano) return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);
   try {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
@@ -2090,7 +2159,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
       if (chk2.ok || chk2.problemi.length < chk.problemi.length) { doc = doc2; fontiDoc = fontiDoc2; }
     }
   } catch (e) { console.error('Controllo coerenza documento:', e); }
-  return applicaFontiDocumento(doc, fontiDoc);
+  return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);
 }
 
 // Banner ambiente di test: mostra le ultime 6 cifre dei bin in uso (restituite dalla funzione).
@@ -3120,16 +3189,22 @@ function vincoloIAM(r) {
   return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
-- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. In chat, se l'utente chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare o adattare il piano a una patologia: il parere medico resta necessario.
+- LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nella knowledge, citando la fonte. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare una patologia né adattare il piano a una patologia.
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
 - PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), a meno di citare nella stessa frase una fonte specifica della knowledge. Senza fonte usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
 - CICLO MESTRUALE: non modulare né l'allenamento né la dieta sulle fasi del ciclo, perché non è supportato da evidenze. Si registrano i sintomi e si adatta il carico solo in base a come l'utente dichiara di stare.
 - PERIMENOPAUSA E MENOPAUSA: applica le raccomandazioni generali su forza, proteine e recupero. Se l'utente chiede indicazioni specifiche per questa fase, di' chiaramente che raccomandazioni specifiche su allenamento e dieta non esistono nella letteratura.
-- CELLULITE: prometti riduzione del grasso e miglioramento del tono, mai l'eliminazione della cellulite; sconsiglia i deficit calorici aggressivi.
-- SALUTE: se l'utente cita patologie, farmaci, gravidanza, allattamento o disturbi alimentari, rimandalo al medico e non adattare il piano da solo.`;
+- CELLULITE: prometti riduzione del grasso e miglioramento del tono, mai l'eliminazione della cellulite; sconsiglia i deficit calorici aggressivi.`;
+// SALUTE (decisione A del 24/12/2026): il modello riconosce ciò che l'utente dichiara, la frase sul medico la scrive il codice.
+// Prima la stessa regola ("rimandalo al medico e non adattare il piano da solo") arrivava anche ai piani, in contrasto con LIMITAZIONI FISICHE.
+const REGOLA_SALUTE_PIANI = `
+- SALUTE: le limitazioni fisiche seguono la regola LIMITAZIONI FISICHE. Patologie, farmaci, gravidanza, allattamento e disturbi alimentari non sono valutati: non adattare il piano a queste condizioni, non scrivere che il piano ne tiene conto e non scrivere inviti a consultare il medico, li aggiunge l'app.`;
+const REGOLA_SALUTE_CHAT = `
+- SALUTE: se l'utente cita patologie, farmaci, gravidanza, allattamento o disturbi alimentari, rimandalo al medico e non adattare il piano da solo. Se chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista. Se descrive sintomi che possono essere un'urgenza (per esempio dolore al petto, svenimento, difficoltà a respirare, perdita di forza improvvisa), di' prima di tutto di fermarsi e chiamare i soccorsi (112).
+- SEGNALE PER L'APP (l'utente non lo vede, non nominarlo mai): se nell'ULTIMO messaggio l'utente dice di avere lui stesso un dolore, un infortunio, una limitazione fisica, una patologia, una gravidanza, un allattamento o di prendere farmaci, la prima riga della risposta è esattamente [[SALUTE: parole esatte dell'utente]], copiate dal suo messaggio senza cambiarle; più voci separate da " | ". Non scriverla se parla di un'altra persona, se fa una domanda generica o se cita solo stanchezza, sonno o umore.`;
 // Chat (F16-C): con uno storico di conversazioni e una memoria che parlano di limitazioni o piani passati, vale l'assessment attuale. Lo storico non si toglie: si dà una priorità.
-const REGOLA_PRIORITA_CHAT = 'PRIORITÀ DELLE FONTI: i dati dell\'assessment attuale scritti qui sopra (profilo, limitazioni, postura, piano di allenamento) prevalgono sulla memoria sul cliente e sui messaggi precedenti della conversazione. La memoria e lo storico servono a conoscere la persona, ma limitazioni, dolori, obiettivi o esercizi di cui si è parlato in passato possono non essere più attuali: se sono diversi da quelli dell\'assessment attuale, vale l\'assessment attuale. Non attribuire all\'utente una limitazione che l\'assessment attuale non riporta: se ti serve saperlo, chiediglielo. Non riprendere una domanda rimasta aperta in una conversazione passata (per esempio se ha un medico o un fisioterapista di riferimento) se oggi non è pertinente. Quando l\'utente chiede di un esercizio, parti dagli esercizi e dalle varianti del piano attuale e nominali.';
+const REGOLA_PRIORITA_CHAT = 'PRIORITÀ DELLE FONTI: i dati dell\'assessment attuale scritti qui sopra (profilo, limitazioni, postura, piano di allenamento) prevalgono sulla memoria sul cliente e sui messaggi precedenti della conversazione. La memoria e lo storico servono a conoscere la persona, ma limitazioni, dolori, obiettivi o esercizi di cui si è parlato in passato possono non essere più attuali: se sono diversi da quelli dell\'assessment attuale, vale l\'assessment attuale. Non attribuire all\'utente una limitazione che l\'assessment attuale non riporta: se ti serve saperlo, chiediglielo. Fa eccezione quella che dichiara lui nell\'ultimo messaggio o che trovi in LIMITAZIONI SEGNALATE DALL\'UTENTE IN QUESTA CONVERSAZIONE: tienine conto. Non riprendere una domanda rimasta aperta in una conversazione passata (per esempio se ha un medico o un fisioterapista di riferimento) se oggi non è pertinente. Quando l\'utente chiede di un esercizio, parti dagli esercizi e dalle varianti del piano attuale e nominali.';
 // COACH-REGOLE-END
 
 // DISCLAIMER-START
@@ -4042,9 +4117,10 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64front }},
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64lat }},
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64post }},
-      { type: 'text', text: `Analizza queste 3 foto corporee. Dati: ${params}. Rispondi con 2 righe numerate ESATTAMENTE cosi senza virgolette nei valori:
+      { type: 'text', text: `Analizza queste 3 foto corporee. Dati: ${params}. Preferenze alimentari:${parametriSalvati.preferenze_alimentari||'nessuna'}. Rispondi con 3 righe numerate ESATTAMENTE cosi senza virgolette nei valori:
 1. SOMATOTIPO: una frase breve sulla classificazione
-2. POSTURA: una frase breve sulla postura` }
+2. POSTURA: una frase breve sulla postura
+3. SALUTE: ${ISTRUZIONE_SALUTE_ASSESSMENT}` }
     ]}]);
     const lines1 = t1.split('\n').filter(l => l.trim());
     const getVal = (lines, prefix) => {
@@ -4058,7 +4134,8 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
       somatotipo: getVal(lines1, 'SOMATOTIPO') || 'Ecto-mesomorfo',
       postura: getVal(lines1, 'POSTURA') || 'Postura da valutare',
       iam: iamCalcolato.esito,
-      iam_desc: iamCalcolato.descrizione
+      iam_desc: iamCalcolato.descrizione,
+      salute_dichiarata: dichiarazioniSalute(parametriSalvati, getVal(lines1, 'SALUTE:'))
     };
 
     // CHIAMATA 2 — Piano allenamento con sessioni separate
@@ -4124,13 +4201,13 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       return _nomiPasti.map(function (n, i) { return n + ' ' + v[i] + 'kcal'; }).join(', ');
     };
     const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, _splitAll)}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, _splitRip)}.`;
-    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}`;
+    const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}${REGOLA_SALUTE_PIANI}`;
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" con numerazione progressiva 1, 2, 3, 4, 5 (le sedute non sono numerate come sezioni: il loro titolo è solo "## GIORNO n — titolo"); per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Non scrivere sotto i titoli delle sedute note sul tetto di serie o sul cardio: il cardio è solo l'ultima riga della tabella. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
 ${istruzioniScheda(parametriSalvati)}
 ${istruzioniMobilita(parametriSalvati)}
 Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PROGRESSIONE indicata sopra (nessun valore in kg), RIR 2-3, deload settimana 7-8 2)CORE (segui la regola sul core indicata sopra; serie: Dead Bug 2x10, Bird Dog 2x10, Pallof Press 2x12, Plank TRX 3x30sec) 3)RISCALDAMENTO E MOBILITÀ (vedi istruzione sopra) poi le sedute della STRUTTURA OBBLIGATORIA, ognuna con esercizi, serie x rip e note tecniche 4)NOTE per limitazioni fisiche: elenca le limitazioni dichiarate e quelle emerse dalla postura e, per ciascuna, gli esercizi scelti o adattati secondo la regola LIMITAZIONI FISICHE; scrivi "Nessuna limitazione" solo se né la dichiarazione né la postura ne indicano 5)RAZIONALE della distribuzione (e gli avvisi richiesti, se presenti). ${formatoAllenamento} ${REGOLA_AFFERMAZIONI}`;
-    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}`;
+    const ctxNutrizione = `Dati: ${params} Obiettivo:${parametriSalvati.obiettivo} Somatotipo:${r1.somatotipo} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}. TDEE allenamento:${tdeeAll}kcal riposo:${tdeeRip}kcal. Variazione calorica media rispetto al mantenimento (${_nut.mantenimento} kcal): ${_nut.delta > 0 ? '+' : (_nut.delta < 0 ? '−' : '')}${Math.abs(_nut.delta)} kcal al giorno, calcolata dall'app: se citi surplus o deficit usa solo questa cifra e non inventarne altre. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}${REGOLA_SALUTE_PIANI}`;
 
     // Una sola chiamata per ogni piano (come in produzione): il modello vede tutto il piano insieme e le kcal dei pasti tornano.
     // Se la risposta supera i token, callClaude continua da dove si è fermata.
@@ -4195,7 +4272,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     const r7 = { piano_nutrizionale_completo: testoNutrizione };
     // Documento assessment: dopo il piano di allenamento, che gli dà gli esercizi scelti (una sola fonte per gli esercizi).
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
-    const t8 = await generaDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam, iam_desc: r1.iam_desc }, testoScheda);
+    const t8 = await generaDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam, iam_desc: r1.iam_desc, salute_dichiarata: r1.salute_dichiarata }, testoScheda);
     const r8 = { documento_assessment: t8 };
 
     const reportCompleto = { ...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...r8 };
@@ -5157,6 +5234,8 @@ function testoProfiloPerPrompt(profilo) {
 
 let chatHistory = [];
 let chatAssessmentContext = '';
+let saluteAssessmentChat = [];   // dichiarate nell'assessment attuale
+const saluteSegnalateChat = [];  // segnalate in questa conversazione (decisione A)
 let livelloChat = '';
 
 let chatDiarioContext = '';
@@ -5204,6 +5283,7 @@ async function caricaContextoAssessment() {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
       livelloChat = p.livello || '';
+      saluteAssessmentChat = Array.isArray(r.salute_dichiarata) ? r.salute_dichiarata : dichiarazioniSalute(p, '');
       chatAssessmentContext = `Sei un AI Personal Trainer e Coach integrale. ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}. Profilo utente: Peso ${p.peso}kg, Altezza ${p.altezza}cm, Età ${p.eta} anni. Obiettivo: ${p.obiettivo}. Livello: ${p.livello||'non indicato'}. Limitazioni: ${p.limitazioni||'nessuna'}. Somatotipo: ${r.somatotipo}. Postura: ${r.postura}. IAM: ${r.iam} — ${r.iam_desc}. Rispondi in italiano, in modo diretto e concreto.` + contestoPianoChat(r.piano_allenamento_completo) + contestoIntegratoriChat(p, (function () { try { const n = calcolaNutrizione(p); return n.ok ? n.allenamento.proteine : 0; } catch (e) { return 0; } })());
     } else {
       livelloChat = '';
@@ -5260,7 +5340,7 @@ Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allename
 
 REGOLA SUI FATTI: quando affermi qualcosa sull'utente, distingui ciò che ha detto lui da ciò che deduci tu. Le deduzioni vanno poste come domanda o ipotesi ("mi sembra che...", "è così?"), mai come fatti. Non contraddire i fatti che l'utente ha dichiarato senza dire su quale base lo fai. Resta diretto e assertivo: sfida le sue interpretazioni, non i suoi dati.
 
-${regolaPerLivello(REGOLE_COACH, livelloChat)}
+${regolaPerLivello(REGOLE_COACH, livelloChat)}${REGOLA_SALUTE_CHAT}
 
 ${chatAssessmentContext}
 
@@ -5268,7 +5348,7 @@ ${testoProfiloPerPrompt(memoria.profilo)}
 
 ${chatDiarioContext}
 
-${REGOLA_PRIORITA_CHAT}
+${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}
 
 ${REGOLA_INTEGRATORI_CHAT}
 
@@ -5306,18 +5386,22 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       risposta = await chiamaProxy(2);
     }
 
+    // Segnale sulla salute (decisione A): si legge e si toglie prima di ogni altro passaggio
+    const segnale = estraiSegnaleSalute(risposta, testo);
+    risposta = segnale.testo;
+
     // Parole di cura senza fonte: un solo nuovo tentativo, solo se servono (di norma nessuna chiamata in più).
     try {
       const probCura = verificaParoleDiCura(risposta);
       if (probCura.length) {
-        const r2 = await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: 'Riscrivi la tua ultima risposta correggendo questo: ' + probCura.join(' ') + ' Mantieni contenuto, tono e lunghezza.' }]);
+        const r2 = estraiSegnaleSalute(await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: 'Riscrivi la tua ultima risposta correggendo questo: ' + probCura.join(' ') + ' Mantieni contenuto, tono e lunghezza.' }]), testo).testo;
         if (verificaParoleDiCura(r2).length < probCura.length) risposta = r2;
       }
     } catch (e) { console.warn('Controllo parole di cura in chat:', e); }
     risposta = normalizzaAvvisiLimitazione(risposta);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
-    aggiungiMessaggio('assistant', risposta + rigaFontiChat(fontiChat));
+    aggiungiMessaggio('assistant', risposta + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat));
     registraInMemoria(testo, risposta, tsInvio);
 
   } catch(e) {

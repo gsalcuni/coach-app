@@ -309,7 +309,7 @@ test('le regole del documento e dell\'affermazione ripetono la frase fissa e il 
   const m = html.match(/const REGOLA_AFFERMAZIONI = ('[^\n]*');/);
   assert.ok(m, 'costante trovata');
   const R = vm.runInNewContext(m[1]);
-  assert.ok(R && /usa solo la frase fissa indicata nelle regole del coach/.test(R));
+  assert.ok(R && /Non scrivere con parole tue inviti a consultare medico/.test(R) && !/rinvia al medico/.test(R));
   assert.ok(/cura, corregge, risolve o elimina una postura o un dolore senza una fonte specifica/.test(R));
   assert.ok(!/indica prudenza/i.test(R), 'niente istruzione "indica prudenza" che genera forme alternative');
   assert.ok(!/indica prudenza e rinvia/i.test(X.REGOLE_COACH));
@@ -916,10 +916,12 @@ test('F16-C razionale: "il tetto di 33 serie complessive" diventa il volume real
 test('F16-C avvertenze: nei piani e nei documenti l\'unico rinvio al medico è la frase fissa con ⚠', () => {
   assert.ok(!X.REGOLE_COACH.includes('non scrivere che lo è e rinvia al medico o al fisioterapista'), 'la vecchia regola faceva scrivere rinvii a parole');
   assert.match(X.REGOLE_COACH, /l'unico rinvio al medico è l'avviso qui sotto/);
-  assert.match(X.REGOLE_COACH, /In chat, se l'utente chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista/);
+  // la parte della chat sta in REGOLA_SALUTE_CHAT, che non arriva ai piani (decisione A)
+  assert.ok(!/rinvia al medico specialista/.test(X.REGOLE_COACH));
+  assert.match(html, /const REGOLA_SALUTE_CHAT = `[\s\S]*?Se chiede se un esercizio è adatto a lui, non dirlo sicuro e rinvia al medico specialista/);
   const istr = X.istruzioniDocumentoDaPiano(PIANO_C, PROFILO_C);
   assert.ok(!/e al medico o al fisioterapista\./.test(istr));
-  assert.match(istr, /Non scrivere con parole tue inviti a consultare il medico o il fisioterapista/);
+  assert.match(istr, /Non scrivere inviti a consultare il medico o altri professionisti e non riportare l'avviso ⚠ del piano/);
 });
 
 test('F16-C chat: l\'assessment attuale prevale su memoria e storico, che restano nel contesto', () => {

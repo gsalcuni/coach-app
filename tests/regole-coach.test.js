@@ -15,7 +15,8 @@ test('le cinque regole sono nel testo', () => {
   assert.ok(/non modulare né l'allenamento né la dieta sulle fasi del ciclo/.test(R), 'ciclo');
   assert.ok(/raccomandazioni specifiche su allenamento e dieta non esistono/.test(R), 'perimenopausa');
   assert.ok(/mai l'eliminazione della cellulite/.test(R) && /deficit calorici aggressivi/.test(R), 'cellulite');
-  assert.ok(/patologie, farmaci, gravidanza, allattamento o disturbi alimentari, rimandalo al medico/.test(R), 'salute');
+  assert.ok(!/rimandalo al medico/.test(R), 'salute: regole separate per piani e chat (decisione A)');
+  assert.match(html, /const REGOLA_SALUTE_CHAT = `[\s\S]*?disturbi alimentari, rimandalo al medico/);
 });
 
 test('le regole sono inserite nel prompt della chat e nei prompt dei piani', () => {
@@ -24,8 +25,8 @@ test('le regole sono inserite nel prompt della chat e nei prompt dei piani', () 
   assert.strictEqual(html.split('${REGOLE_COACH}').length - 1, 0, 'mai le regole grezze nei prompt');
   const i = html.indexOf('REGOLA SUI FATTI'), j = html.indexOf('${chatAssessmentContext}', i);
   assert.ok(html.slice(i, j).includes('${regolaPerLivello(REGOLE_COACH, livelloChat)}'), 'chat');
-  assert.ok(/const ctxAllenamento = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}/.test(html), 'piano allenamento');
-  assert.ok(/const ctxNutrizione = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}/.test(html), 'piano nutrizionale');
+  assert.ok(/const ctxAllenamento = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}\$\{REGOLA_SALUTE_PIANI\}`/.test(html), 'piano allenamento');
+  assert.ok(/const ctxNutrizione = [^\n]*\$\{regolaPerLivello\(REGOLE_COACH, parametriSalvati\.livello\)\}\$\{REGOLA_SALUTE_PIANI\}`/.test(html), 'piano nutrizionale');
 });
 
 test('le regole non contengono promesse vietate né istruzioni sul ciclo', () => {

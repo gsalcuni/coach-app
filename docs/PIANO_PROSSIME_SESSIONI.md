@@ -109,3 +109,27 @@ Regole che valgono per tutte le attività: solo branch v2; una attività alla vo
 - Analisi posturale diversa a parità di foto (task P3): confrontare il significato dei rilievi a ogni collaudo con le stesse foto.
 - Soglia di Tavily: da oggi riguarda solo la chat.
 - Profilo femminile: dopo l'autenticazione multi-utente.
+
+---
+
+## Decisioni del 24/12/2026 dopo i collaudi F16-C, F16-E e chat
+
+### A. Rinvio al medico (confermata da Gianluca il 24/12)
+- **Causa trovata**: l'assessment riceve due istruzioni opposte (REGOLA_AFFERMAZIONI "rinvia al medico o al fisioterapista"; istruzioniDocumentoDaPiano "non scrivere inviti a consultare il medico").
+- **Principio**: il modello riconosce, il codice scrive.
+- **Assessment**: togliere dai prompt di assessment e piani il permesso di rinviare al medico; il modello riporta le parole esatte dell'utente (campi Limitazioni e Preferenze alimentari) nella prima chiamata; il codice verifica che ci siano nel testo inserito e scrive la frase fissa: "Hai dichiarato: [parole]. L'app non valuta patologie e non sostituisce il medico: confrontati con lui prima di iniziare." Campo Limitazioni compilato = frase sempre presente, salvo "nessuna", "no" e simili: il modello può aggiungere casi, non toglierne. Ogni altra frase che nomina una figura sanitaria viene tolta (se il rinvio è tra parentesi, solo la parentesi).
+- **Chat** (secondo passo, collaudo proprio): segnale in testa alla risposta, letto e tolto dal codice; frase "Hai segnalato: [parole]. L'app non valuta patologie e non sostituisce il medico: confrontati con lui.", una volta per limitazione; se manca nell'assessment, invito ad aggiungerla. I rinvii scritti dal modello restano (urgenze).
+- **Non cambiano**: avvertenza finale, casella "Ho letto e capito", avviso ⚠ sugli esercizi.
+- **MVP3**: valore della presa d'atto e conservazione della prova (task verifica legale).
+- **Sviluppata in locale il 24/12** (assessment e chat), da collaudare.
+
+### Incoerenze trovate leggendo tutte le istruzioni passate al modello (24/12)
+Corrette con la decisione A: (1) assessment con permesso e divieto di rinviare al medico; (2) piani con "non adattare il piano da solo" e "adatta gli esercizi alla limitazione"; (3) chat che ignorava una limitazione dichiarata oggi perché assente dall'assessment; (4) documento autorizzato a riportare ⚠ anche senza un esercizio.
+Aperte:
+- a. Core: "solo Dead Bug e Bird Dog" con poco tempo, ma la riga dopo elenca le serie di tutti e quattro gli esercizi.
+- b. Proiezione breve a schermo (chiamata 5): chiede numeri su peso, misure e forza senza passare il deficit calcolato; può contraddire la proiezione del documento.
+- c. Piano breve (chiamata 2): formato fisso Push/Pull/Total Body qualunque sia il numero di sedute, senza regole sulle limitazioni; si usa solo se manca il piano completo.
+- d. Fonti in chat: "scrivi 'secondo le fonti della knowledge'", formula vietata nei piani.
+- e. Citazioni: LIMITAZIONI FISICHE chiede di citare la fonte sull'esercizio, PAROLE DI CURA accetta qualunque citazione (decisione B).
+- f. Peso perso: "dividilo tra massa grassa e magra in modo coerente", senza criterio (decisione E).
+- g. Punto 3 dell'assessment: "obiettivi realistici", ma i vincoli vietano obiettivi numerici in quel punto.
