@@ -78,7 +78,7 @@ test('i parser del piano danno lo stesso risultato con e senza il blocco fonti',
 
 test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco come ultimo passo', () => {
   assert.ok(/if \(giro === 0\) \{\s*fonti = d\.fonti_coach \|\| null;/.test(html));
-  assert.ok(html.includes('testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);\n    testoScheda = allineaSeparatoriTabella(testoScheda);\n    testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);'));
+  assert.match(html, /testoScheda = applicaVolumeGruppi\(testoScheda, parametriSalvati\);\n    testoScheda = allineaSeparatoriTabella\(testoScheda\);\n    try \{\n      testoScheda = await controllaNoteRetroversione\([^\n]*\n    \} catch \(e\) \{[^\n]*\n    testoScheda = applicaFontiDocumento\(testoScheda, fontiScheda\);/);
   assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
   assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);').length === 3);
   assert.ok(html.includes('fontiScheda = unisciFonti(fontiScheda, fontiNuovoS)'));

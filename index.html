@@ -1817,6 +1817,83 @@ function contestoSaluteChat(segnalate) {
   return segnalate && segnalate.length ? '\n\nLIMITAZIONI SEGNALATE DALL\'UTENTE IN QUESTA CONVERSAZIONE (valgono anche se l\'assessment non le riporta): ' + segnalate.join('; ') + '.' : '';
 }
 // SALUTE-END
+// NOTE TECNICHE: retroversione del bacino (24/12/2026). In F16-E lo stacco rumeno diceva "bacino in retroversione attiva; schiena neutra": appiattisce la curva lombare sotto carico.
+// Diviso tra codice e modello: il codice trova la frase e decide da solo sugli esercizi noti; solo se non conosce l'esercizio chiede al modello.
+// Senza una risposta chiara l'indicazione si toglie. Nell'hip thrust, nel ponte, nello stretching e nel core è corretta e non si tocca.
+const RETRO_RE = /retrover|\b(?:curva|incurva|arrotonda|fletti)\w*\s+(?:la|il)\s+(?:schiena|lombare|rachide|colonna)/i;
+const RETRO_NEGATA_RE = /\b(?:evita\w*|non|senza|mai|niente|nessuna)\b/i;
+const RETRO_CORRETTA_RE = /hip thrust|glute bridge|\bponte\b|stretching|dead bug|\bplank\b|bird dog/i;
+const CERNIERA_RE = /\bstacc(?:o|hi)\b|deadlift|\brumen|good morning|\brdl\b/i;
+const RETRO_RISCHIO_RE = new RegExp(CERNIERA_RE.source + '|squat|rematore|\\brow\\b|leg press|\\bpressa\\b', 'i');
+function fraseRetroversione(x) { return RETRO_RE.test(x) && !RETRO_NEGATA_RE.test(x) && !/scapol/i.test(x); }
+function dividiNota(t) { return String(t).split(/(?<=[;,.])\s+/); }
+// Righe di tabella con l'indicazione: { riga, cella, nome, nota, tipo } con tipo 'togli' (esercizio noto) o 'dubbio' (da chiedere)
+function noteConRetroversione(testo) {
+  const out = [];
+  String(testo || '').split('\n').forEach(function (l, riga) {
+    if (l.trim().charAt(0) !== '|' || !RETRO_RE.test(l)) return;
+    const c = l.split('|');
+    let i = 1;
+    while (i < c.length && (!c[i].trim() || /^[\s*#]*\d*[\s*]*$/.test(c[i]))) i++;
+    const nome = (c[i] || '').replace(/\*\*/g, '').trim();
+    if (!nome || RETRO_CORRETTA_RE.test(nome)) return;
+    for (let k = i + 1; k < c.length; k++) {
+      if (dividiNota(c[k]).some(fraseRetroversione)) out.push({ riga: riga, cella: k, nome: nome, nota: c[k].trim(), tipo: RETRO_RISCHIO_RE.test(nome) ? 'togli' : 'dubbio' });
+    }
+  });
+  return out;
+}
+function togliRetroversione(nome, nota) {
+  let n = dividiNota(nota).filter(function (x) { return !fraseRetroversione(x); }).join(' ').trim().replace(/[;,]$/, '');
+  if (CERNIERA_RE.test(nome)) { if (!/neutr/i.test(n)) n += (n ? '; ' : '') + 'schiena neutra, movimento dalle anche'; }
+  else if (/neutr/i.test(nota) && !/neutr/i.test(n)) n += (n ? '; ' : '') + 'schiena neutra';
+  if (!n) n = 'movimento controllato';
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function applicaNoteRetroversione(testo, voci) {
+  const righe = String(testo || '').split('\n');
+  voci.forEach(function (v) {
+    const c = righe[v.riga].split('|');
+    c[v.cella] = ' ' + togliRetroversione(v.nome, v.nota) + ' ';
+    righe[v.riga] = c.join('|');
+  });
+  return righe.join('\n');
+}
+// Piani già salvati, all'apertura e nel download: solo gli esercizi noti, nessuna domanda al modello
+function correggiNoteSalvate(testo) {
+  if (!testo) return testo;
+  return applicaNoteRetroversione(testo, noteConRetroversione(testo).filter(function (v) { return v.tipo === 'togli'; }));
+}
+// "1: SI" / "2) No" → { 1: true, 2: false }. Quello che manca, è scritto due volte in modo diverso o non è chiaro resta fuori, e quindi si toglie.
+function leggiRisposteSiNo(t) {
+  const out = {}, doppie = {};
+  String(t || '').split('\n').forEach(function (l) {
+    const m = l.match(/^[\s*-]*(\d+)\s*[:).·-]*\s*\**\s*(s[iì]|no)(?![a-zà-ù])/i);
+    if (!m) return;
+    const v = !/^no/i.test(m[2]);
+    if (m[1] in out && out[m[1]] !== v) doppie[m[1]] = 1;
+    out[m[1]] = v;
+  });
+  Object.keys(doppie).forEach(function (k) { delete out[k]; });
+  return out;
+}
+// chiedi: funzione che manda il testo al modello e restituisce la risposta
+async function controllaNoteRetroversione(testo, chiedi) {
+  const voci = noteConRetroversione(testo), dubbi = voci.filter(function (v) { return v.tipo === 'dubbio'; });
+  let risposte = {}, esito = dubbi.length ? 'nessuna risposta' : 'nessuna domanda';
+  if (dubbi.length) {
+    try {
+      const t = await chiedi('In queste note tecniche di esercizi con i pesi c\'è l\'indicazione di portare il bacino in retroversione o di curvare la schiena. Per ogni voce rispondi SI solo se in quell\'esercizio l\'indicazione è corretta e non flette la zona lombare sotto carico, altrimenti NO. Nel dubbio rispondi NO. Scrivi solo una riga per voce nel formato "numero: SI" oppure "numero: NO".\n'
+        + dubbi.map(function (v, i) { return (i + 1) + ') ' + v.nome + ' — ' + v.nota; }).join('\n'));
+      risposte = leggiRisposteSiNo(t);
+      esito = String(t || '').trim().replace(/\s*\n\s*/g, ', ').slice(0, 200) || esito;
+    } catch (e) { esito = 'errore: ' + (e && e.message); }
+  }
+  const via = voci.filter(function (v) { return v.tipo === 'togli' || risposte[dubbi.indexOf(v) + 1] !== true; });
+  if (typeof console !== 'undefined') console.info('Note tecniche, retroversione: tolte ' + via.length + (via.length ? ' [' + via.map(function (v) { return v.nome + ': "' + v.nota + '"'; }).join(' | ') + ']' : '')
+    + '; domande al modello ' + dubbi.length + (dubbi.length ? ' [' + dubbi.map(function (v) { return v.nome; }).join(', ') + '], risposta: ' + esito : '') + '.');
+  return applicaNoteRetroversione(testo, via);
+}
 // COERENZA-END
 
 // Core in ogni sessione (come nel piano generato dall'assessment).
@@ -3390,8 +3467,10 @@ function vincoloIAM(r) {
   if (!tit) return '';
   return 'Sezione 4, titolo esatto: "' + tit + '". Esito (non modificabile): ' + String(r.iam).toLowerCase() + '. ' + String(r.iam_desc || '').replace(/\n/g, ' ') + ' Non cambiare l\'esito e non scrivere altri livelli o altri numeri. Il diario è il diario giornaliero dell\'app, dove l\'utente registra energia e stato emotivo: non è un diario alimentare e non riguarda la nutrizione. Nella sezione non scrivere "calcolato dall\'app" né come funziona l\'indice: scrivi solo 2-3 frasi, in un unico paragrafo che inizia con "Priorità:", coerenti con questo esito, con sedute e durata scelte e con i dati del diario se presenti (se sono insufficienti, al massimo invita a compilare il diario giornaliero). Se suggerisci di ridurre le sedute, scrivi che il piano nutrizionale va aggiornato ai nuovi giorni di allenamento.';
 }
+const REGOLA_RETROVERSIONE = 'POSIZIONE DEL BACINO NELLE NOTE TECNICHE: non scrivere mai "retroversione del bacino", né di curvare o appiattire la schiena, negli esercizi con carico in cui il busto si inclina in avanti o il bacino scende (stacchi e varianti, rematori, squat, pressa): lì la schiena resta neutra e negli stacchi il movimento parte dalle anche. La retroversione è ammessa solo dove l\'anca si estende senza inclinare il busto (hip thrust, glute bridge) e nello stretching dei flessori dell\'anca.';
 const REGOLE_COACH =`REGOLE SULLE FONTI E SUL TARGET FEMMINILE (valgono sempre):
 - LIMITAZIONI FISICHE: valgono per qualsiasi limitazione, dichiarata dall'utente o emersa dall'analisi posturale (per esempio iperlordosi, protrazione delle spalle, dolore alla schiena, alle ginocchia o alle spalle). Per ogni esercizio che coinvolge la zona interessata scegli l'esercizio a minor rischio oppure uno con beneficio documentato nei brani ricevuti; non aggiungere una citazione per giustificare la scelta di un esercizio. Non presentare mai un esercizio come sicuro: non scrivere che lo è. Nei piani e nei documenti l'unico rinvio al medico è l'avviso qui sotto, con le sue parole esatte: non scrivere con parole tue altri rinvii al medico o al fisioterapista (per esempio \"rinvia al medico se compare tensione\", \"consulta un fisioterapista\") né nelle note degli esercizi, né nelle note sulle limitazioni, né nel razionale. Se non trovi né un'alternativa a minor rischio né un beneficio documentato, indica comunque l'esercizio e scrivi nelle note tecniche, con queste parole identiche: "${AVVISO_LIMITAZIONE}". L'avviso compare SOLO quando per quell'esercizio non esiste, o non puoi riportare nel piano, una variante a minor rischio: se la variante a minor rischio è nel piano, usala al posto di quella più rischiosa in tutte le sedute e non scrivere l'avviso né sull'una né sull'altra. L'avviso ha sempre queste parole esatte, senza altre parole dopo nella stessa nota (niente "se compare dolore", niente "indica prudenza", niente "valutare con un fisioterapista"). Non lasciare mai la scelta vuota. La scelta è la stessa in tutti i file e in chat. Scegliere l'esercizio a minor rischio non significa curare una patologia né adattare il piano a una patologia.
+- ${REGOLA_RETROVERSIONE}
 - PROGRESSIONE (stessa regola in piano, documento e chat): ${REGOLA_PROGRESSIONE}
 - PAROLE DI CURA: non scrivere che un esercizio, il piano o il coach cura, corregge, risolve o elimina una postura, un dolore o una limitazione (nemmeno "si correggono con"), neanche con una citazione. Usa una forma attenuata, per esempio "può aiutare a migliorare" oppure "è inserito per lavorare su".
 - FONTI: le fonti scientifiche (position stand, review, meta-analisi) prevalgono sempre sui testi divulgativi. I testi divulgativi (rivista Performance luglio 2020, "Bodybuilding e allenamento in palestra") non sono fonte per ciclo, proteine o cellulite: se contraddicono una fonte scientifica, vale la fonte scientifica.
@@ -4450,6 +4529,9 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
     testoScheda = allineaSeparatoriTabella(testoScheda);
+    try {
+      testoScheda = await controllaNoteRetroversione(testoScheda, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 150, maxContinuazioni: 0, tentativi: 1 })).testo; });
+    } catch (e) { console.warn('Note tecniche:', e); }
     testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
@@ -4937,6 +5019,7 @@ function mostraReport(assessment) {
   document.getElementById('profilo-report').style.display = 'block';
 
   const r = assessment.report;
+  r.piano_allenamento_completo = correggiNoteSalvate(r.piano_allenamento_completo);   // anche i piani già salvati
   const f = assessment.foto || {};
 
   document.getElementById('report-somatotipo-title').textContent = r.somatotipo ? r.somatotipo.split('.')[0] : 'Il tuo profilo';
@@ -5244,7 +5327,7 @@ async function scaricaDoc(tipo) {
 
     if (tipo === 'allenamento') {
       nomeFile = 'Piano_Allenamento.txt';
-      const testo = r.piano_allenamento_completo || r.piano_allenamento || '';
+      const testo = correggiNoteSalvate(r.piano_allenamento_completo) || r.piano_allenamento || '';
       contenuto = `IL TUO COACH — PIANO DI ALLENAMENTO\nData: ${a.data}\nGenerato da: Il Tuo Coach AI Personal Trainer\n${'='.repeat(50)}\n\n${testo}`;
       const blob = new Blob([conDisclaimer(contenuto)], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
