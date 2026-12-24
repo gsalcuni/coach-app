@@ -25,6 +25,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | 24/12 | Core in base alla durata | Il prompt diceva "solo 2 esercizi" e poi elencava le serie di 4 (F16-C, 45 minuti: 4 esercizi) | Esercizi e serie in un solo punto, scelti in base alla durata; se con 45 minuti il core ha più di 2 esercizi la scheda si riscrive. 365 test. Solo in locale, da collaudare |
 | 24/12 | Fonti in chat e ricerca web | Riferimenti a "knowledge" e nomi di file (8 in 5 risposte); nessun controllo sulle citazioni; pagine web fuori tema da siti ammessi | Etichette, controllo delle citazioni prima di mostrare la risposta, soglia di pertinenza sul web (0,4, da tarare) e in fondo solo le pagine usate. 372 test. Solo in locale, da collaudare |
 | 24/12 | Decisione B: citazioni verificate | 6 citazioni su 19 attribuivano alla fonte cose che non dice | Tre divieti per argomento e prova allegata dal modello, verificata dal codice; ripiego con un interruttore (solo divieti). 382 test. Solo in locale, da collaudare |
+| 24/12 | Decisione E: proiezione a 12 settimane | Il riquadro a schermo contraddiceva file e piano (79-80 kg contro 77,1; cardio non previsto; misure e forza inventate); nel file grasso e muscolo divisi con percentuali inventate | Riquadro e sezione 6 li scrive il codice con un solo calcolo e frasi fisse con fonte (Helms 2014, Colenso-Semple 2023). Interruttore `PROIEZIONE_MODO` ('app' / 'modello'), provabile dall'indirizzo con `?proiezione=modello`. 390 test. Solo in locale, da collaudare |
 
 ### Next steps
 

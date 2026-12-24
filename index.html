@@ -2081,7 +2081,7 @@ function aggiungiAStorico(archivio, precedente, max) {
 }
 function promptDocumentoAssessment(p, r, vincoli, daPiano) {
   return 'Assessment corporeo professionale. Dati: ' + p.peso + 'kg ' + p.altezza + 'cm ' + p.eta + 'a ' + p.sesso + '. Vita:' + p.vita + ' Fianchi:' + p.fianchi + ' Petto:' + p.petto + ' CosciaDx:' + p.coscia_dx + '. Obiettivo:' + p.obiettivo + '. Limitazioni:' + (p.limitazioni || 'nessuna') + '. Somatotipo:' + r.somatotipo + '. Postura:' + r.postura + '. IAM:' + r.iam + '.\n' +
-    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM — INDICE DI ADERENZA MENTALE: esito calcolato dall\'app e priorità 5)PRIORITA: top 5 azioni concrete 6)PROIEZIONE: 12 settimane con numeri. Max 600 parole totali. Ogni azione numerata del punto 5 va su una riga separata.' + (vincoli ? '\n\nVINCOLI (valori calcolati dall\'app e scelte dell\'utente, da rispettare senza modificarli):\n' + vincoli : '') + (daPiano ? '\n\n' + daPiano : '');
+    'Scrivi queste sezioni (concise ma complete): 1)SOMATOTIPO: classificazione Heath-Carter e implicazioni 2)POSTURA: analisi tre piani e raccomandazioni 3)COMPOSIZIONE CORPOREA: BMI e obiettivi realistici 4)IAM — INDICE DI ADERENZA MENTALE: esito calcolato dall\'app e priorità 5)PRIORITA: top 5 azioni concrete ' + (modoProiezione() === 'app' ? 'Scrivi solo queste 5 sezioni: la 6, PROIEZIONE, la aggiunge l\'app con i valori calcolati.' : '6)PROIEZIONE: 12 settimane con numeri.') + ' Max 600 parole totali. Ogni azione numerata del punto 5 va su una riga separata.' + (vincoli ? '\n\nVINCOLI (valori calcolati dall\'app e scelte dell\'utente, da rispettare senza modificarli):\n' + vincoli : '') + (daPiano ? '\n\n' + daPiano : '');
 }
 // Il modello a volte salta l'a capo prima di un elenco numerato ("...toracica5. **Gestione"): lo ripristina.
 function normalizzaElenchi(testo) {
@@ -2093,6 +2093,70 @@ function normalizzaElenchi(testo) {
 // Obiettivo in forma leggibile (le stesse voci del menu del Profilo)
 const NOMI_OBIETTIVO = { ricomposizione: 'Ricomposizione corporea', massa: 'Aumento massa muscolare', definizione: 'Definizione', perdita_peso: 'Perdita peso', performance: 'Performance atletica' };
 function nomeObiettivo(v) { return NOMI_OBIETTIVO[v || 'ricomposizione'] || String(v).replace(/_/g, ' '); }
+// Decisione E (24/12/2026): proiezione a 12 settimane. Interruttore tra le due modalità, valido insieme per riquadro a schermo e sezione 6 del documento:
+//   'app'     = la scrive il codice (numeri calcolati, frasi fisse con fonte verificata); nessuna chiamata al modello
+//   'modello' = modalità precedente, invariata: riquadro dalla chiamata 5, sezione 6 scritta dal modello
+// Per una prova senza pubblicare: aggiungere ?proiezione=modello (oppure =app) all'indirizzo. Vale solo per quella apertura della pagina.
+const PROIEZIONE_MODO = 'app';
+function modoProiezione() {
+  try {
+    const q = new URLSearchParams(location.search).get('proiezione');
+    if (q === 'app' || q === 'modello') return q;
+  } catch (e) {}
+  return PROIEZIONE_MODO;
+}
+// Unico calcolo della variazione di peso, usato da riquadro, sezione 6 e vincoli del prompt: due arrotondamenti diversi davano 0,1 kg di differenza.
+function variazionePeso12(delta) {
+  const kgSett = Math.round(delta * 7 / 7700 * 100) / 100;
+  return { kgSett: kgSett, kg12: Math.round(kgSett * 12 * 10) / 10 };
+}
+// Righe [etichetta, testo] della proiezione. Le frasi dipendono dal risultato del calcolo, non solo dall'obiettivo:
+// un deficit può essere ridotto o annullato dai limiti di calcolaNutrizione. Niente ";" nei testi: il riquadro divide le righe su quel carattere.
+function righeProiezione(p) {
+  p = p || {};
+  const n = calcolaNutrizione(p);
+  if (!n.ok) return [['Dati insufficienti', 'servono peso, altezza ed età per calcolare la proiezione']];
+  const peso = parseFloat(p.peso), bmi = calcolaBMI(peso, p.altezza);
+  const v = variazionePeso12(n.delta), stabile = Math.abs(v.kg12) < 0.1;
+  const kcal = function (x) { return String(Math.abs(Math.round(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+  const vuoleCalo = n.obiettivo === 'definizione' || n.obiettivo === 'perdita_peso';
+  const cala = vuoleCalo && v.kg12 < 0 && !stabile;
+  const sottopeso = bmi < 18.5;   // nessuna frase rassicurante sul calo a chi è già sottopeso
+  const pct = Math.round(Math.abs(n.delta) * 7 / 7700 / peso * 1000) / 10;
+  const righe = [];
+  if (vuoleCalo && !cala) righe.push(['Peso', 'con questi dati l\'app non prevede un calo di peso']);
+  else if (stabile) righe.push(['Peso', 'stabile, circa ' + formatoDecimale(peso, 1) + ' kg']);
+  else righe.push(['Peso', 'da ' + formatoDecimale(peso, 1) + ' a circa ' + formatoDecimale(peso + v.kg12, 1) + ' kg (' + (v.kg12 < 0 ? '−' : '+') + formatoDecimale(Math.abs(v.kg12), 1) + ' kg), stima teorica']);
+  if (cala) righe.push(['Ritmo', 'circa ' + formatoDecimale(Math.abs(v.kgSett), 2) + ' kg a settimana, lo ' + formatoDecimale(pct, 1) + '% del tuo peso'
+    + (!sottopeso && pct >= 0.5 && pct <= 1 ? ': è nella fascia 0,5-1% che aiuta a conservare la massa magra (Helms 2014)' : '')]);
+  righe.push(['Calorie', stabile && !vuoleCalo ? 'media di ' + kcal(n.media) + ' kcal al giorno, a mantenimento'
+    : 'media di ' + kcal(n.media) + ' kcal al giorno' + (n.delta ? ', ' + kcal(n.delta) + (n.delta < 0 ? ' sotto' : ' sopra') + ' il mantenimento' : ', a mantenimento')
+      + (cala && !sottopeso ? '. Con il calo di peso la perdita può rallentare e le calorie vanno riviste (Helms 2014)' : '')]);
+  righe.push(['Proteine', n.allenamento.proteine + ' g al giorno']);
+  const sc = riepilogoScheda(p);
+  if (sc.ok && sc.durata > 0) righe.push(['Allenamento', sc.n + ' sedute a settimana da ' + sc.durata + ' minuti: ' + sc.strutt.join(', ')
+    + (sc.cardio ? '. Cardio: ' + sc.cardio.minuti + ' minuti di ' + sc.cardio.tipo + ' in ' + sc.cardio.sessioni + (sc.cardio.sessioni === 1 ? ' seduta' : ' sedute') : '')]);
+  righe.push(['Forza', cala ? 'l\'obiettivo è conservarla' + (sottopeso ? '' : ': un calo graduale aiuta (Helms 2014)')
+    : 'con i pesi uomini e donne aumentano la forza (Colenso-Semple 2023). Di quanto non si può prevedere']);
+  righe.push(['Misure', 'non si possono prevedere, si confrontano con il prossimo assessment']);
+  if (n.fallback.length) righe.push(['Nota', 'nel tuo assessment mancano alcuni dati (' + n.fallback.join(', ') + '): per quelli l\'app ha usato valori standard']);
+  return righe;
+}
+function testoProiezione(p) { return righeProiezione(p).map(function (x) { return x[0] + ': ' + x[1]; }).join('; '); }
+function riquadroProiezione(p) { return righeProiezione(p).map(function (x) { return '<strong>' + x[0] + ':</strong> ' + x[1]; }).join('; '); }
+// Sezione 6 del documento: la scrive il codice. Se il modello l'ha scritta lo stesso, viene sostituita; se manca, si aggiunge in fondo. Le altre sezioni non cambiano.
+function applicaSezioneProiezione(doc, p) {
+  if (modoProiezione() !== 'app') return doc;
+  const sezione = '## 6 · PROIEZIONE — 12 settimane\n\n' + righeProiezione(p).map(function (x) { return '- **' + x[0] + ':** ' + x[1] + '.'; }).join('\n');
+  const titolo = function (r) { return /^\s*#{1,3}\s/.test(r) || /^\s*\*\*\s*\d\s*[).·:—-].*\*\*\s*$/.test(r) || /^\s*\d\s*[)·]\s*[A-ZÀ-Ý]{4,}/.test(r); };
+  const righe = String(doc || '').split('\n');
+  const i = righe.findIndex(function (r) { return titolo(r) && /^[\s#*]*(?:(?:punto|sezione)\s*)?(?:\d+\s*[).·:—-]*\s*)?PROIEZIONE/i.test(r); });
+  if (i < 0) return righe.join('\n').replace(/(?:\s*\n-{3,})?\s*$/, '') + '\n\n---\n\n' + sezione;
+  let f = i + 1;
+  while (f < righe.length && !titolo(righe[f]) && !/^={5,}/.test(righe[f])) f++;
+  const dopo = righe.slice(f).join('\n').trim();
+  return righe.slice(0, i).join('\n').trimEnd() + '\n\n' + sezione + (dopo ? '\n\n---\n\n' + dopo : '');
+}
 // ASSESSMENT-LIB-END
 
 // Le funzioni Netlify si fermano dopo 30 secondi (errori 502/504, "Task timed out after 30.00 seconds"): ogni richiesta ai piani lunghi
@@ -2109,11 +2173,11 @@ function vincoliAssessmentDocumento(p) {
     const n = calcolaNutrizione(p);
     if (n && n.ok) {
       const gKg = Math.round(n.allenamento.proteine / p.peso * 10) / 10;
-      const kgSett = Math.round(n.delta * 7 / 7700 * 100) / 100;
+      const v12 = variazionePeso12(n.delta);
       righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; media settimanale ' + n.media + ' kcal (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal al giorno rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
       righe.push('Proteine: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg).');
       righe.push('Surplus o deficit totale in 12 settimane (84 giorni): ' + String(Math.abs(Math.round(n.delta)) * 84).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kcal (' + Math.abs(n.delta) + ' kcal al giorno × 84 giorni). Se scrivi il totale usa esattamente questa cifra e non rifare la moltiplicazione.');
-      righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + kgSett + ' kg a settimana, circa ' + Math.round(kgSett * 12 * 10) / 10 + ' kg in 12 settimane (stima: 7.700 kcal per kg). Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.');
+      righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + v12.kgSett + ' kg a settimana, circa ' + v12.kg12 + ' kg in 12 settimane (stima: 7.700 kcal per kg). ' + (modoProiezione() === 'app' ? 'Non dividerla tra massa grassa e massa magra: non si può prevedere.' : 'Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.'));
     }
   } catch (e) { console.warn('Vincoli nutrizione:', e); }
   try {
@@ -2159,7 +2223,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     return x;
   };
   let doc = rifinisci(gen.testo, fontiDoc);
-  if (!testoPiano) return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);
+  if (!testoPiano) return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);
   try {
     const chk = verificaCoerenzaDocumentoPiano(doc, testoPiano);
     if (!chk.ok) {
@@ -2171,7 +2235,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
       if (chk2.ok || chk2.problemi.length < chk.problemi.length) { doc = doc2; fontiDoc = fontiDoc2; }
     }
   } catch (e) { console.error('Controllo coerenza documento:', e); }
-  return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);
+  return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);
 }
 
 // Banner ambiente di test: mostra le ultime 6 cifre dei bin in uso (restituite dalla funzione).
@@ -4316,11 +4380,16 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
     console.log('Distribuzione pasti raw:', t4);
     const r4 = { distribuzione_pasti: t4.trim() };
 
-    // CHIAMATA 5 — Proiezione
-    document.getElementById('spinner-msg').textContent = 'Calcolo la proiezione 12 settimane...';
-    const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }]);
-    const proiLine = t5.split('\n').find(l => l.toUpperCase().includes('PROIEZIONE:')) || t5.split('\n')[0];
-    const r5 = { proiezione: proiLine.replace(/^PROIEZIONE:/i,'').trim() || t5.trim() };
+    // CHIAMATA 5 — Proiezione: solo nella modalità 'modello' (interruttore PROIEZIONE_MODO); nella modalità 'app' la scrive il codice
+    let r5;
+    if (modoProiezione() === 'app') {
+      r5 = { proiezione: testoProiezione(parametriSalvati) };
+    } else {
+      document.getElementById('spinner-msg').textContent = 'Calcolo la proiezione 12 settimane...';
+      const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }]);
+      const proiLine = t5.split('\n').find(l => l.toUpperCase().includes('PROIEZIONE:')) || t5.split('\n')[0];
+      r5 = { proiezione: proiLine.replace(/^PROIEZIONE:/i,'').trim() || t5.trim() };
+    }
 
     const report = { ...r1, ...r2, ...r3, ...r4, ...r5 };
 
@@ -4883,7 +4952,7 @@ function mostraReport(assessment) {
   document.getElementById('r-dieta').innerHTML = r.piano_nutrizionale_completo
     ? formatMarkdownLibero(r.piano_nutrizionale_completo)
     : formatDieta(r.piano_dieta, r.distribuzione_pasti, assessment.parametri);
-  document.getElementById('r-proiezione').innerHTML = formatTesto(r.proiezione);
+  document.getElementById('r-proiezione').innerHTML = formatTesto(modoProiezione() === 'app' ? riquadroProiezione(assessment.parametri) : r.proiezione);
 
   // Link foto — dopo il banner verde "Assessment Completato"
   const fotoDiv = document.getElementById('foto-assessment-links');

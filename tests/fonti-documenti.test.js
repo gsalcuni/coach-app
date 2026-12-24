@@ -80,7 +80,7 @@ test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco co
   assert.ok(/if \(giro === 0\) \{\s*fonti = d\.fonti_coach \|\| null;/.test(html));
   assert.ok(html.includes('testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);\n    testoScheda = allineaSeparatoriTabella(testoScheda);\n    testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);'));
   assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
-  assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(doc, p, r), fontiDoc);').length === 3);
+  assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(doc, p), p, r), fontiDoc);').length === 3);
   assert.ok(html.includes('fontiScheda = unisciFonti(fontiScheda, fontiNuovoS)'));
   assert.ok(html.includes('fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo)'));
   assert.ok(html.includes('testoPiano = senzaFontiDocumento(testoPiano);'), 'il documento non vede il blocco del piano');
@@ -169,6 +169,8 @@ test('ogni citazione scritta nei prompt e nei testi dell\'app è tra le fonti fi
     (l.match(/\(([^()\n]{3,200})\)/g) || []).forEach(p => p.slice(1, -1).split(/\s*;\s*/).forEach(v => {
       // eccezione: la regola FONTI nomina la rivista divulgativa per dire che non è fonte
       if (/rivista Performance luglio 2020/.test(v)) return;
+      // eccezione: frase fissa della proiezione, inserita dopo il controllo; la fonte non va aggiunta a quelle che il modello può sempre citare
+      if (v === 'Colenso-Semple 2023' && /uomini e donne aumentano la forza/.test(l)) return;
       if (X.eCitazione(v) && !X.citazioneAmmessa(v, X.FONTI_FISSE_APP)) fuori.push((i + 1) + ': ' + v);
     }));
   });

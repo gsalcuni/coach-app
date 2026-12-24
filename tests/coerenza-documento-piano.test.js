@@ -158,6 +158,7 @@ function creaGenera(risposte) {
   vm.runInContext(blocco('SCHEDA-FLEX') + blocco('COACH-REGOLE') + blocco('COERENZA') + '\n' + fnDoc[0] +
     '\nthis.chiamate = []; this.G = generaDocumentoAssessment;', c);
   c.vincoliAssessmentDocumento = function () { return 'VINCOLI'; };
+  c.applicaSezioneProiezione = function (d) { return d; };   // provata in decisione-e-proiezione.test.js
   c.promptDocumentoAssessment = function (p, r, v, d) { return 'PROMPT|' + v + '|' + d; };
   c.normalizzaElenchi = function (t) { return t; };
   // fonti e citazioni (20/12/2026): qui identità, il comportamento è provato in tests/fonti-documenti.test.js
