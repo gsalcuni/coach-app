@@ -1,0 +1,126 @@
+IL TUO COACH — PIANO DI ALLENAMENTO
+Data: 2026-12-24
+Generato da: Il Tuo Coach AI Personal Trainer
+==================================================
+
+## 1) PRINCIPI DI ALLENAMENTO
+
+- **TUT**: 3-1-0 (3 sec eccentrica, 1 pausa, 0 concentrica)
+- **RIR**: 2-3 ripetizioni in riserva
+- **Progressione:** Parti dal minimo delle ripetizioni previste. A ogni seduta aggiungi una ripetizione per serie, se mantieni la forma. Quando in tutte le serie raggiungi il massimo previsto, aumenta il carico del più piccolo incremento disponibile (di norma 2-10%, ACSM 2009) e riparti dal minimo (metodo di Weider). Con ripetizioni fisse (per esempio 3x8), aumenta il carico quando riesci a fare 1-2 ripetizioni oltre il target in tutte le serie (ACSM 2009).
+- **Deload**: settimana 7-8, riduci il volume del 40-50%
+
+---
+
+## 2) CORE
+
+Da eseguire nel riscaldamento, prima dell'allenamento, in ogni seduta. Non conta nel tetto di serie.
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Dead Bug | 2x10 | Schiena neutra a terra, estendi il braccio e la gamba opposta senza abbassare la zona lombare; espira durante il movimento |
+| 2 | Bird Dog | 2x10 | In quadrupedia, estendi il braccio e la gamba opposta; mantieni il bacino stabile senza rotazione |
+
+---
+
+## 3) RISCALDAMENTO E MOBILITÀ
+
+| # | Esercizio | Durata o serie x rip | Note Tecniche |
+|---|-----------|----------------------|---------------|
+| 1 | Glute Bridge (attivazione glutei) | 2x12 | Supino, piedi a larghezza anche; spingi i talloni a terra, porta i fianchi verso l'alto con controllo; mantieni la posizione 2 secondi in cima — Prima dell'allenamento |
+| 2 | Stretching flessori dell'anca (psoas in affondo) | 1x40 sec per lato | Affondo basso, ginocchio posteriore a terra; porta il bacino leggermente avanti senza iperestendere la zona lombare — Dopo l'allenamento |
+
+---
+
+## GIORNO 1 — Push
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Panca piana con manubri | 3x10-12 | Scapole retratte e depresse sul banco; abbassa i manubri con controllo fino ad altezza petto, premi verso l'alto |
+| 2 | Shoulder press con manubri (seduto, busto eretto) | 2x10-12 | Schiena neutra contro lo schienale; premi i manubri verticalmente; non iperestendere il collo |
+| 3 | Croci ai cavi (crossover basso) | 2x12-15 | Piedi divaricati, busto leggermente inclinato in avanti; archi verso il centro con gomiti semi-flessi |
+| 4 | Lateral raise ai cavi (un braccio per volta) | 2x12-15 | Stazione eretta; alza il braccio fino all'altezza della spalla; non elevare il trapezio |
+| 5 | Tricipiti ai cavi (pushdown con corda) | 2x12-15 | Busto eretto, gomiti fissi ai fianchi; spingi la corda verso il basso fino a completa estensione |
+
+---
+
+## GIORNO 2 — Pull
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Lat machine presa larga (davanti) | 3x10-12 | Petto in fuori, tira verso il petto; non iperestendere il rachide in basso |
+| 2 | Rematore con manubrio (un braccio, appoggiato alla panca) | 2x10-12 | Appoggiarsi con una mano e il ginocchio omolaterale; schiena neutra; tira il gomito verso il fianco |
+| 3 | Face Pull ai cavi | 2x12-15 | Cavo all'altezza del viso; gomiti alti; tira verso il volto aprendo le mani verso l'esterno |
+| 4 | Curl con manubri alternati (in piedi) | 2x10-12 | Busto eretto, gomiti fissi ai fianchi; supina il polso durante la salita; non dondolare il busto |
+| 5 | Curl al cavo basso (con barra EZ) | 2x12-15 | Stazione eretta, schiena neutra; tira verso le spalle con controllo; non proiettare i gomiti in avanti |
+
+---
+
+## GIORNO 3 — Full Body
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Goblet squat con kettlebell | 2x10-12 | Piedi a larghezza spalle, punte leggermente aperte; tieni il kettlebell al petto; schiena neutra, petto alto, ginocchia in direzione delle punte dei piedi |
+| 2 | Chest press ai cavi (presa neutra) | 2x10-12 | Scapole retratte; spingi in avanti senza protrudere le spalle a fine movimento |
+| 3 | Lat machine presa stretta (neutra) | 2x10-12 | Petto in fuori; tira verso il petto con i gomiti che scendono ai fianchi; non iperestendere il rachide |
+| 4 | Romanian deadlift con manubri | 3x10-12 | Piedi a larghezza anche; schiena neutra, movimento che parte dall'anca; fai scorrere i manubri lungo le gambe; fermati quando senti tensione ai femorali |
+
+---
+
+## GIORNO 4 — Gambe
+
+| # | Esercizio | Serie x Rip | Note Tecniche |
+|---|-----------|-------------|---------------|
+| 1 | Leg press (piedi a larghezza media, posizione alta sulla pedana) | 3x10-12 | Schiena neutra contro lo schienale; non portare le ginocchia oltre le punte; non bloccare le ginocchia in estensione |
+| 2 | Leg curl sdraiato | 3x10-12 | Bacino stabile sul piano; fletti con controllo; non sollevare il bacino durante il movimento |
+| 3 | Abductor machine (seduto) | 2x12-15 | Schiena neutra contro lo schienale; apri le gambe con controllo; non usare lo slancio |
+| 4 | Calf raise in piedi al multipower | 3x12-15 | ⚠ Da valutare con un medico specialista prima di eseguire |
+
+---
+
+## 4) NOTE PER LIMITAZIONI FISICHE
+
+**Protrusione L5-S1 (dichiarata)**
+Gli esercizi che caricano il rachide in flessione o compressione assiale diretta sono stati sostituiti con varianti a minor sollecitazione del tratto lombare: il Romanian deadlift con manubri è preferito allo stacco da terra convenzionale con bilanciere; il goblet squat sostituisce il back squat; la leg press sostituisce esercizi con carico assiale in piedi. Il calf raise in piedi al multipower prevede un carico sul rachide lombare per il quale non è disponibile nel piano una variante a minor rischio: vedi avviso nella tabella.
+
+**Antiversione del bacino e lordosi lombare accentuata (emerse dall'analisi posturale)**
+Il glute bridge nel riscaldamento e il Dead Bug e Bird Dog nel core sono inseriti per lavorare su attivazione dei glutei e stabilità lombo-pelvica. Lo stretching dei flessori dell'anca è inserito per lavorare sulla mobilità di psoas e retto femorale.
+
+**Protrazione delle spalle (emersa dall'analisi posturale)**
+I Face Pull ai cavi sono inseriti per lavorare sulla muscolatura della retrazione scapolare. Le croci ai cavi in crossover basso e il chest press ai cavi sono preferiti alla panca con bilanciere per consentire un maggiore controllo del movimento scapolare.
+
+---
+
+## protrazione delle spalle (emersa dall'analisi posturale)**
+I Face Pull ai cavi sono inseriti per lavorare sulla muscolatura della retrazione scapolare. Le croci ai cavi in crossover basso e il chest press ai cavi sono preferiti alla panca con bilanciere per consentire un maggiore controllo del movimento scapolare.
+
+---
+
+## 5) RAZIONALE
+
+Il piano è strutturato in Push, Pull, Full Body e Gambe per distribuire il carico sui gruppi muscolari principali in quattro sedute settimanali, limitando la sovrapposizione di stimoli tra sessioni consecutive.
+
+Nel **Giorno 1 (Push)** si concentrano pettorali, spalle anteriori e tricipiti. I cavi sono preferiti al bilanciere per mantenere tensione costante lungo tutto il movimento (Schoenfeld 2021).
+
+Nel **Giorno 2 (Pull)** si stimolano gran dorsale, romboidi, trapezio medio-inferiore e bicipiti. I Face Pull sono inseriti per lavorare su retrazione scapolare e rotatori esterni, utile in presenza di protrazione delle spalle emersa dall'analisi posturale.
+
+Nel **Giorno 3 (Full Body)** si riprendono con volume ridotto i pattern di spinta e trazione, aggiungendo il Romanian deadlift con manubri per il pattern di cerniera dell'anca, scelto in presenza di protrusione L5-S1 perché mantiene il rachide neutro con sollecitazione lombare inferiore rispetto allo stacco convenzionale con bilanciere.
+
+Nel **Giorno 4 (Gambe)** si concentra il lavoro su quadricipiti, femorali e glutei. La leg press è preferita al back squat per ridurre il carico assiale sul rachide lombare. Il goblet squat nel Giorno 3 è inserito come pattern di accosciata con carico anteriore, che favorisce una postura del busto più verticale rispetto al back squat.
+
+Il core con Dead Bug e Bird Dog è inserito in ogni riscaldamento per lavorare sulla stabilità lombo-pelvica. Il glute bridge nel riscaldamento è inserito per lavorare sull'attivazione dei glutei in presenza di antiversione del bacino emersa dall'analisi posturale. Lo stretching dei flessori dell'anca è collocato dopo l'allenamento, quando il tessuto muscolare è caldo.
+
+**Volume per gruppo muscolare:**
+Serie settimanali per gruppo: petto 7, schiena 7, spalle 6, quadricipiti 5, posteriori e glutei 6, braccia 6.
+Tutti i gruppi raggiungono il minimo di 4 serie settimanali (Iversen 2021).
+
+---
+
+## FONTI CONSULTATE DALL'APP
+
+- Studi e linee guida: Valutazione posturale della colonna e mal di schiena (Du 2023); Minimalist Training, allenamento a basso volume (Behm 2024)
+- Manuali tecnici: Science and Development of Muscle Hypertrophy (Schoenfeld 2021)
+
+
+==================================================
+I piani sono indicazioni generali per adulti in buona salute e non sostituiscono il parere del medico. Non tengono conto di patologie, farmaci, gravidanza o disturbi alimentari.

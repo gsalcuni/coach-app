@@ -2172,8 +2172,14 @@ const CONTINUA_TESTO = 'Continua il testo: riscrivi esattamente le ultime 8 paro
 function tagliaParolaFinale(testo) {
   const t = String(testo || '');
   const m = /\s\S{1,40}$/.exec(t);
-  return m ? t.slice(0, m.index + 1) : t;
+  const o = m ? t.slice(0, m.index + 1) : t;
+  // Risposta tagliata su un titolo, una riga di separazione o un'etichetta aperta (25/12/2026: "## " e il modello ripartiva dal paragrafo prima):
+  // il pezzo incompleto si scarta, così la continuazione riparte da una frase vera e il modello riscrive il titolo per intero.
+  const r = o.replace(/(?:\n[ \t]*(?:#{1,6}[^\n]*|-{3,}|\*\*[^*\n]*|\d+[.)])?[ \t]*)+$/, '\n');
+  return r.trim() ? r : o;
 }
+// Lunghezza massima della parte ripetuta che si riconosce: il modello a volte riscrive un paragrafo intero, non solo le ultime 8 parole.
+const RIPRESA_MAX = 2500;
 function richiestaContinuazione(testo) {
   const parole = String(testo || '').replace(/\s+$/, '').split('\n').pop().split(/\s+/).filter(Boolean).slice(-8);
   if (parole.filter(function (w) { return /[a-z0-9àèéìòù]/i.test(w); }).length < 3) return CONTINUA_TESTO;
@@ -2182,14 +2188,14 @@ function richiestaContinuazione(testo) {
 function unisciContinuazione(testo, parte) {
   const base = String(testo).replace(/\s+$/, '');
   const p = String(parte);
-  const max = Math.min(base.length, p.length, 200);
+  const max = Math.min(base.length, p.length, RIPRESA_MAX);
   for (let k = max; k >= 8; k--) {
     if (base.endsWith(p.slice(0, k))) return base + p.slice(k);
   }
   // Il modello a volte cambia la punteggiatura nella parte ripetuta ("+ 200 ml" diventa "-200 ml"): si confrontano solo lettere e cifre.
   const norm = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]/g, ''); };
-  const coda = norm(base.slice(-300));
-  for (let k = Math.min(p.length, 200); k >= 8; k--) {
+  const coda = norm(base.slice(-RIPRESA_MAX - 1000));
+  for (let k = Math.min(p.length, RIPRESA_MAX); k >= 8; k--) {
     const np = norm(p.slice(0, k));
     if (np.length >= 8 && coda.endsWith(np)) {
       let kk = k;
