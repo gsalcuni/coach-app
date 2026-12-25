@@ -1260,6 +1260,9 @@ function momentoMobilita(nome) {
   return /stretch|allungament/i.test(String(nome || '')) ? 'dopo' : 'prima';
 }
 function diceDopoAllenamento(t) { return /dopo (?:ogni |l['’]|la )?(?:l['’])?(?:allenamento|seduta)|a fine (?:allenamento|seduta)|defaticamento|post-?allenamento/i.test(String(t || '')); }
+// Nelle frasi del documento "lo stretching … dopo:" basta (25/12/2026: falso allarme e documento riscritto per niente). "Non dopo" non conta.
+// Solo per il documento: nelle note del blocco mobilità "dopo" da solo può voler dire altro.
+function diceDopoNelDocumento(t) { return diceDopoAllenamento(t) || /\bdopo(?=\s*(?:[:;,.()]|$))/i.test(String(t || '').replace(/\bnon dopo\b/gi, '').trim()); }
 function dicePrimaAllenamento(t) { return /prima (?:di ogni |di |dell['’]|della |d['’]ogni )?(?:l['’])?(?:allenamento|seduta)|pre-?allenamento/i.test(String(t || '')); }
 // Controlla che il blocco esista e copra le alterazioni posturali segnalate. Con poco tempo basta coprirne almeno una.
 function validaBloccoMobilita(testo, postura, p) {
@@ -1523,8 +1526,8 @@ function verificaCoerenzaDocumentoPiano(doc, piano) {
   const haStretching = mob.some(function (x) { return x.quando === 'dopo'; });
   frasi(doc).forEach(function (f) {
     const l = f.toLowerCase();
-    if (haStretching && /stretch|allungament/.test(l) && dicePrimaAllenamento(l) && !diceDopoAllenamento(l)) problemi.push('Lo stretching si fa dopo l\'allenamento, come nel piano: correggi "' + f.trim().slice(0, 80) + '".');
-    if (haStretching && /riscaldamento e mobilit/.test(l) && /prima di ogni (seduta|allenamento)/.test(l) && !diceDopoAllenamento(l)) problemi.push('Il blocco Riscaldamento e mobilità ha due momenti (attivazione prima, stretching dopo): non scrivere che tutto il blocco si fa prima.');
+    if (haStretching && /stretch|allungament/.test(l) && dicePrimaAllenamento(l) && !diceDopoNelDocumento(l)) problemi.push('Lo stretching si fa dopo l\'allenamento, come nel piano: correggi "' + f.trim().slice(0, 80) + '".');
+    if (haStretching && /riscaldamento e mobilit/.test(l) && /prima di ogni (seduta|allenamento)/.test(l) && !diceDopoNelDocumento(l)) problemi.push('Il blocco Riscaldamento e mobilità ha due momenti (attivazione prima, stretching dopo): non scrivere che tutto il blocco si fa prima.');
   });
   // Il blocco Riscaldamento e mobilità va descritto per gli esercizi che contiene (il Glute Bridge attiva i glutei, non il core).
   const mobHaCore = righePiano(piano).some(function (r) { return r.sezione === 'MOBILITÀ' && /dead bug|bird dog|plank|pallof|crunch|addomin|\bcore\b/i.test(r.nome); });
@@ -2006,7 +2009,8 @@ function togliMetodiFuoriPiano(doc, piano) {
 }
 // Nesso tra postura e disco (F16-E: "iperlordosi lombare con anteroversione del bacino, coerente con la protrusione L5-S1"): nessuna fonte della knowledge lo sostiene.
 // Finché la decisione C non porta una fonte, il codice toglie il collegamento e lascia le due informazioni separate. Le frasi sulla scelta degli esercizi non si toccano.
-const DISCO_SRC = '(?:protrusion\\w*|erni[ae]\\b|discopat\\w*|bulging)', POSTURA_SRC = '(?:iperlordos|lordos|anteroversion|cifos|postur|curva lombare)';
+// "Protrusione addominale" (la pancia), "del capo" e "delle spalle" sono rilievi posturali, non il disco (25/12/2026: "la protrusione addominale è legata alla lordosi" spariva)
+const DISCO_SRC = '(?:protrusion(?!\\w*\\s+(?:anteriore\\s+|visibile\\s+|in\\s+avanti\\s+)?(?:addom|ventr|visceral|scapol|(?:del|dell[ae]|dell[\'’])\\s*(?:addom|ventr|pancia|capo|collo|testa|spall|scapol|mento)))\\w*|erni[ae]\\b|discopat\\w*|bulging)', POSTURA_SRC = '(?:iperlordos|lordos|anteroversion|cifos|postur|curva lombare)';
 const NESSO_AGG = '(?:(?:\\w+mente|spesso|anche)\\s+)?(?:in\\s+modo\\s+)?(?:coerent[ei]|compatibil[ei]|in\\s+linea|correlat[aeio]|associat[aeio]|collegat[aeio]|legat[aeio]|dovut[aeio]|riconducibil[ei]|causat[aeio])';
 const NESSO_VERBO = '(?:(?:può|possono)\\s+)?(?:aver\\s+)?(?:spieg|aggrav|peggior|favor|caus|contribui)\\w+';
 // Tra il nesso e il disco solo parole di collegamento: "legata alla postura sedentaria e protrusione dichiarata" non è un nesso
@@ -3056,7 +3060,12 @@ const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
   + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio, come indicato in CITAZIONI IN CHAT. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
   + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
 // CITAZIONI IN CHAT (24/12/2026): stesse etichette dei piani, per qualunque argomento. L'app controlla ogni citazione prima di mostrare la risposta (controllaCitazioniChat).
-const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. Se la frase nomina un esercizio cita solo una fonte sull\'allenamento. PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta.';
+const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. Se la frase nomina un esercizio cita solo una fonte sull\'allenamento. PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta. Con l\'utente, se parli delle fonti, chiamale "gli studi che ho consultato" o "le fonti consultate": mai "ricevute" o "brani". Puoi dire che le fonti consultate non rispondono alla domanda.';
+// Se il modello scrive comunque "le fonti ricevute ora" (parole del nostro prompt, collaudo del 25/12/2026) il codice le sostituisce. "Ricevute dal medico" non si tocca.
+function fontiConsultate(testo) {
+  return String(testo || '').replace(/\b(font[ei]|bran[io]|letteratura|stud[io]|materiale)\s+(?:(che (?:ho|mi sono|sono))\s+(?:stat[aeio]\s+)?ricevut[aeio]|ricevut([aeio]))\b(?!\s+(?:da|dal|dallo|dalla|dai|dagli|dalle)\b|\s+dall['’])(?:\s+(?:ora|adesso|qui|oggi|in questo messaggio|in questa conversazione))?/gi,
+    function (m, nome, che, fine) { return nome + (che ? ' che ho consultato' : ' consultat' + fine); });
+}
 // Sezione integratori del piano dell'utente, passata alla chat: stessa funzione e stessi dati del piano nutrizionale
 function contestoIntegratoriChat(p, proteineGiorno) {
   if (!p || !p.obiettivo) return '';
@@ -3215,7 +3224,7 @@ function controllaCitazioniChat(testo, fonti, domanda) {
   if (fonti && Array.isArray(fonti.brani)) { fc.brani = fonti.brani; fc.provate = fonti.provate = fonti.provate || []; }
   t = controllaCitazioni(t, fc, 'chat');
   if (tolti.length && typeof console !== 'undefined') console.info('Citazioni chat: siti mai ricevuti tolti ' + tolti.length + ' [' + tolti.join(' | ') + ']');
-  return t.replace(/\u0001(\d+)\u0001/g, function (m, i) { return salve[i]; });
+  return fontiConsultate(t).replace(/\u0001(\d+)\u0001/g, function (m, i) { return salve[i]; });
 }
 // In fondo alla risposta solo le pagine web usate davvero: titolo o sito nel testo. Se il testo dice "web" senza dire quale, si mostrano tutte.
 function fontiWebUsate(risposta, web) {
