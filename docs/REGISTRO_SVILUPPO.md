@@ -6,6 +6,36 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 25 dicembre 2026
+
+**Versione:** commit `a32561d`, `d762dce`, `dabfc5d`, `4770942`, `da59738`, `6b27d3d`, `8c61d00` su branch `v2` (solo in locale, non pubblicati).
+
+**Test:** 426 (tutti superati sull'ultimo commit).
+
+### Collaudo F16-E a 4x45 sul deploy `3a604ab`
+
+Superato nelle parti previste (calorie, proteine, proiezione, core, serie, ricerche in due lingue, dati del piano in chat). Trovati 17 difetti, nessuno critico: elenco e cause in `docs/PIANO_PROSSIME_SESSIONI.md`.
+
+### Sviluppato in locale, da collaudare dopo il push
+
+| N. | Cosa | Causa | Soluzione |
+|---|---|---|---|
+| 1 | Calf raise con problemi alla schiena | L'esercizio non aveva una variante: il modello metteva ⚠ e scriveva che non ne esistono | In palestra calf raise da seduto alla macchina (seated calf machine), a casa su una gamba a corpo libero. Il modello riceve la regola, il codice sostituisce se serve. I polpacci non contano più in nessun gruppo |
+| 2 | Piano vecchio in chat | L'assessment si leggeva solo con la conversazione vuota | Si rilegge a ogni apertura (una lettura in più); se fallisce restano i dati di prima. Un messaggio inviato durante l'apertura aspetta la lettura: prima non arrivava al modello |
+| 4 | Blocco ripetuto | Risposta interrotta su un titolo, modello ripartito dal paragrafo prima | Il titolo a metà si scarta e si riconoscono ripetizioni fino a 2.500 caratteri. 11.759 interruzioni simulate: nessun testo perso |
+| 5 | Carboidrati per pasto | Tabella fissa senza fonte (cena a riposo 40%): kcal e macro del pasto non tornavano | Carboidrati calcolati dalle kcal rimaste, passati al piano e alla chat. La tabella a schermo compare solo se manca il piano nutrizionale |
+| 8 | Abductor machine | Non riconosciuta | Contata in posteriori e glutei |
+| 11 | Antiversione | Sinonimo mancante | Riconosciuta (esclusa l'antiversione del femore) |
+| 14 | "Media settimanale", "Rimanda al piano" | Parole del nostro prompt finite nel testo | Prompt riformulato e correzione automatica |
+| 16, 17 | Console delle citazioni | Non mostrava la prova tolta né le citazioni passate senza prova | Ora le mostra. Per l'utente non cambia nulla |
+
+### Decisioni
+
+- 7, 9, 12: non si toccano. 6: non era un errore (Helms 2014 indica almeno 30-40 g a pasto).
+- 3, 6, 10, 13, 15: simulati, in attesa di decisione.
+
+---
+
 ## Sessione del 24 dicembre 2026
 
 **Versione:** commit `227bf7c`, `1f4fbe4`, `eda5c98`, `ac19a36`, `8db1539`, `95b7aaf`, `f6ac719`, `ef114ba`, `582b435`, `7d5930f`, `5aa94c4`, `6a33dc7`, `3a604ab` su branch `v2` (pubblicati).
