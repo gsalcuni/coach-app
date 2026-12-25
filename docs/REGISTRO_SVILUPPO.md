@@ -8,31 +8,43 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 25 dicembre 2026
 
-**Versione:** commit `a32561d`, `d762dce`, `dabfc5d`, `4770942`, `da59738`, `6b27d3d`, `8c61d00` su branch `v2` (solo in locale, non pubblicati).
+**Versione:** commit `3d1e1c0`, `249e400`, `5cd683e`, `8159441`, `5dc9234`, `2ce80f3`, `254c098`, `212db75`, `dceabf5`, `d8a607d` su branch `v2` (pubblicati).
 
-**Test:** 426 (tutti superati sull'ultimo commit).
+**Test:** 434 (tutti superati sull'ultimo commit).
 
 ### Collaudo F16-E a 4x45 sul deploy `3a604ab`
 
 Superato nelle parti previste (calorie, proteine, proiezione, core, serie, ricerche in due lingue, dati del piano in chat). Trovati 17 difetti, nessuno critico: elenco e cause in `docs/PIANO_PROSSIME_SESSIONI.md`.
 
-### Sviluppato in locale, da collaudare dopo il push
+### Sviluppato, da collaudare dopo il push
 
 | N. | Cosa | Causa | Soluzione |
 |---|---|---|---|
 | 1 | Calf raise con problemi alla schiena | L'esercizio non aveva una variante: il modello metteva ⚠ e scriveva che non ne esistono | In palestra calf raise da seduto alla macchina (seated calf machine), a casa su una gamba a corpo libero. Il modello riceve la regola, il codice sostituisce se serve. I polpacci non contano più in nessun gruppo |
 | 2 | Piano vecchio in chat | L'assessment si leggeva solo con la conversazione vuota | Si rilegge a ogni apertura (una lettura in più); se fallisce restano i dati di prima. Un messaggio inviato durante l'apertura aspetta la lettura: prima non arrivava al modello |
+| 3 | Dosi di integratori fuori dal piano in chat | Il divieto era una frase in fondo a una regola lunga e l'ultima istruzione letta era "rispondi in modo preciso e scientifico" | Divieto spostato e ripetuto dopo i brani; il codice trova la dose, il modello riscrive una volta senza cercare nella knowledge, se la dose resta la frase si toglie. Una chiamata in più solo quando scatta |
 | 4 | Blocco ripetuto | Risposta interrotta su un titolo, modello ripartito dal paragrafo prima | Il titolo a metà si scarta e si riconoscono ripetizioni fino a 2.500 caratteri. 11.759 interruzioni simulate: nessun testo perso |
 | 5 | Carboidrati per pasto | Tabella fissa senza fonte (cena a riposo 40%): kcal e macro del pasto non tornavano | Carboidrati calcolati dalle kcal rimaste, passati al piano e alla chat. La tabella a schermo compare solo se manca il piano nutrizionale |
+| 6 | Proteine per pasto | Non era un errore: miglioria | Il codice indica al modello i pasti sotto 0,25 g per kg (almeno 20 g, Jäger 2017); il modello lo dice solo se si chiede come distribuire le proteine |
 | 8 | Abductor machine | Non riconosciuta | Contata in posteriori e glutei |
+| 10 | "Protrusione addominale" | Il filtro del nesso postura-disco la scambiava per il disco | Esclusi addome, capo e spalle. Nessuna differenza su 27 documenti veri |
 | 11 | Antiversione | Sinonimo mancante | Riconosciuta (esclusa l'antiversione del femore) |
+| 13 | "Fonti ricevute ora" | Parole del nostro prompt | Il modello dice "fonti consultate"; se sbaglia lo corregge il codice |
 | 14 | "Media settimanale", "Rimanda al piano" | Parole del nostro prompt finite nel testo | Prompt riformulato e correzione automatica |
+| 15 | Falso allarme sullo stretching | "… dopo:" non era riconosciuto e l'Assessment si riscriveva per niente | Riconosciuto; gli errori veri si segnalano ancora. Una chiamata in meno nella generazione |
 | 16, 17 | Console delle citazioni | Non mostrava la prova tolta né le citazioni passate senza prova | Ora le mostra. Per l'utente non cambia nulla |
 
 ### Decisioni
 
 - 7, 9, 12: non si toccano. 6: non era un errore (Helms 2014 indica almeno 30-40 g a pasto).
-- 3, 6, 10, 13, 15: simulati, in attesa di decisione.
+- 3, 6, 10, 13, 15: approvati dall'utente e sviluppati.
+- Il repository è pubblico: chat e assessment del 25/12 nei test sono versioni ridotte, senza parti personali.
+
+### Next steps
+
+1. Collaudo sul deploy v2: rigenerare F16-E, poi domanda sul collagene e sulle proteine per pasto.
+2. Peer review di Fable sui commit del 24 e 25 dicembre.
+3. Collaudo finale F16-D.
 
 ---
 

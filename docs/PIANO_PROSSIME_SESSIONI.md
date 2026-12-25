@@ -192,17 +192,17 @@ Profilo: F16-E con 4 sedute da 45 minuti. Superati: numeri, proiezione a schermo
 
 | N. | Causa trovata | Stato |
 |---|---|---|
-| 1 | Il calf raise non è nella tabella delle varianti: l'avviso lo decide il modello, volta per volta | Sviluppato in locale (`da59738`) |
-| 2 | L'assessment si legge solo se la conversazione è vuota | Sviluppato in locale (`8c61d00`) |
-| 3 | Il divieto (20/12, commit 178c0b8) c'è, ma è una frase in fondo a una regola lunga e nessun controllo lo verifica. Secondo caso dopo il ribosio | Simulato, da decidere. Il server aggiunge "rispondi in modo preciso e scientifico" dopo i brani: è l'ultima istruzione letta |
-| 4 | Testo interrotto su un titolo, il modello riparte dal paragrafo prima; l'unione riconosce solo ripetizioni fino a 200 caratteri | Sviluppato in locale (`dabfc5d`) |
-| 5 | Il 40% viene dalla tabella fissa RIPARTIZIONE_PASTI, senza fonte annotata, non dal modello. Kcal e macro dei pasti non tornano tra loro | Sviluppato in locale (`4770942`) |
-| 6 | Non è un errore: Helms 2014 indica almeno 30-40 g a pasto. I grammi dei pasti arrivano già alla chat | Simulato, da decidere (soglia proposta: 0,25 g/kg, almeno 20 g, Jäger 2017) |
+| 1 | Il calf raise non è nella tabella delle varianti: l'avviso lo decide il modello, volta per volta | Sviluppato (`5dc9234`) |
+| 2 | L'assessment si legge solo se la conversazione è vuota | Sviluppato (`254c098`) |
+| 3 | Il divieto (20/12, commit 178c0b8) c'è, ma è una frase in fondo a una regola lunga e nessun controllo lo verifica. Secondo caso dopo il ribosio | Sviluppato (`d8a607d`) |
+| 4 | Testo interrotto su un titolo, il modello riparte dal paragrafo prima; l'unione riconosce solo ripetizioni fino a 200 caratteri | Sviluppato (`5cd683e`) |
+| 5 | Il 40% viene dalla tabella fissa RIPARTIZIONE_PASTI, senza fonte annotata, non dal modello. Kcal e macro dei pasti non tornano tra loro | Sviluppato (`8159441`) |
+| 6 | Non è un errore: Helms 2014 indica almeno 30-40 g a pasto. I grammi dei pasti arrivano già alla chat | Sviluppato (`d8a607d`) |
 | 7, 9, 12 | Decisione dell'utente: non toccare | Chiusi |
-| 8 | Abductor machine non riconosciuta | Sviluppato in locale (`4770942`) |
-| 10 | Nel collaudo la frase non è stata tagliata. Rischio solo con un nesso esplicito | Simulato, da decidere |
-| 11 | Sinonimo mancante | Sviluppato in locale |
-| 13 | "fonti ricevute" sono parole del nostro prompt; "ti ho già risposto" è memoria, normale | Simulato, da decidere |
-| 14 | "media settimanale" e "rimanda al piano" sono parole del nostro prompt | Sviluppato in locale (`6b27d3d`) |
-| 15 | Il codice riconosce "dopo l'allenamento" ma non "dopo:" | Simulato, da decidere (anche F16-B era un falso allarme) |
-| 16, 17 | Regola nostra: niente prova per fonti fisse o già provate. Nessuna citazione sbagliata trovata | Sviluppato in locale (`6b27d3d`): solo console |
+| 8 | Abductor machine non riconosciuta | Sviluppato (`8159441`) |
+| 10 | Nel collaudo la frase non è stata tagliata. Rischio solo con un nesso esplicito | Sviluppato (`dceabf5`) |
+| 11 | Sinonimo mancante | Sviluppato (`249e400`) |
+| 13 | "fonti ricevute" sono parole del nostro prompt; "ti ho già risposto" è memoria, normale | Sviluppato (`dceabf5`) |
+| 14 | "media settimanale" e "rimanda al piano" sono parole del nostro prompt | Sviluppato (`2ce80f3`) |
+| 15 | Il codice riconosce "dopo l'allenamento" ma non "dopo:" | Sviluppato (`dceabf5`) |
+| 16, 17 | Regola nostra: niente prova per fonti fisse o già provate. Nessuna citazione sbagliata trovata | Sviluppato (`2ce80f3`): solo console |
