@@ -1087,6 +1087,24 @@ function regolaCore(p) {
   return (schiena ? 'CORE OBBLIGATORIO in ogni seduta, senza eccezioni: l\'utente ha problemi o dolori alla schiena. ' : 'CORE: ') +
     'si fa nel riscaldamento e non conta nel tetto di serie; ' + (poco ? 'poiché il tempo è poco, ' : '') + 'inserisci ' + quali + '.';
 }
+// Polpacci con problemi alla schiena (25/12/2026): in piedi il carico (multipower, bilanciere, manubri, "standing calf machine" con i cuscini sulle spalle)
+// passa dalla schiena e il modello, senza una variante indicata, metteva l'avviso ⚠ e scriveva che non ne esistono. Due varianti decise dall'utente:
+// macchina da seduto ("calf machine da seduto", in inglese seated calf machine: il carico poggia sulle cosce) e una gamba a corpo libero.
+const CALF_SEDUTO = { nome: 'Calf raise da seduto alla macchina', note: 'Cuscino sopra le ginocchia, avampiedi sulla pedana; scendi con i talloni in modo controllato e spingi fino in cima. Se in palestra non c\'è la calf machine da seduto: calf raise su una gamba a corpo libero, con la mano in appoggio' };
+const CALF_UNA_GAMBA = { nome: 'Calf raise su una gamba a corpo libero', note: 'Ripetizioni per ogni gamba; avampiede su un gradino, mano in appoggio per l\'equilibrio, busto dritto; scendi con il tallone in modo controllato e spingi fino in cima' };
+function calfInPiediConCarico(nome) {
+  const n = String(nome || '');
+  if (!/calf|polpacc/i.test(n) || /stretch|allungament|mobilit/i.test(n)) return false;
+  if (/sedut|seated|leg press|pressa|calf press/i.test(n)) return false;
+  if (/multipower|smith|bilanciere|manubri|macchina|machine|standing|zavorr|kettlebell/i.test(n)) return true;
+  return !/corpo libero|una gamba|monopodal|singola gamba/i.test(n);
+}
+function regolaPolpacci(p) {
+  if (!haProblemiSchiena(p && p.limitazioni)) return '';
+  const casa = p.attrezzatura === 'casa_pesi' || p.attrezzatura === 'corpo_libero';
+  return 'POLPACCI: l\'utente ha problemi alla schiena. Non inserire calf raise in piedi con un carico (multipower, bilanciere, manubri, macchina in piedi). Se inserisci un esercizio per i polpacci usa ' +
+    (casa ? '"' + CALF_UNA_GAMBA.nome + '"' : '"' + CALF_SEDUTO.nome + '" oppure "' + CALF_UNA_GAMBA.nome + '"') + ', senza l\'avviso ⚠.';
+}
 function ripetizioniPerObiettivo(ob) {
   if (ob === 'massa' || ob === 'ricomposizione') return 'Ripetizioni 6-8: dentro l\'intervallo alterna serie da 6 e da 8 e fai salire il carico secondo la regola PROGRESSIONE, senza indicare kg.';
   if (ob === 'perdita_peso' || ob === 'definizione') return 'Ripetizioni fino a 15, con carichi gestibili in deficit calorico. Non dire che più ripetizioni bruciano più grasso: la perdita di grasso dipende dal deficit calorico.';
@@ -1107,6 +1125,7 @@ function istruzioniScheda(p) {
     righe.push('CARDIO: non inserirlo, a meno che l\'utente lo chieda in chat.');
   }
   righe.push(regolaCore(p));
+  if (regolaPolpacci(p)) righe.push(regolaPolpacci(p));
   righe.push(ripetizioniPerObiettivo(p.obiettivo));
   righe.push('VOLUME: nel razionale non citare il tetto di serie come volume del piano e non scrivere totali settimanali di serie: il volume reale lo aggiunge l\'app. Il minimo di riferimento è ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per gruppo muscolare (Iversen 2021); con più tempo 8-12. Non scrivere che il minimo per gruppo è rispettato: il conteggio per gruppo e l\'eventuale avviso li aggiunge l\'app.');
   if (r.sottoSoglia) righe.push('AVVISO DA DARE: il tempo a disposizione non permette ' + SCHEDA_SOGLIA_SERIE + ' serie settimanali per ogni gruppo muscolare. Scrivilo apertamente all\'utente nel razionale e privilegia i multiarticolari (almeno una spinta, una trazione e un esercizio per le gambe). Non usare il simbolo ⚠ per questo avviso.');
@@ -1347,6 +1366,7 @@ const GRUPPI_VOLUME = [
 const FUORI_GRUPPI = /calf|polpacc|plank|dead bug|bird dog|pallof|crunch|addominal|tapis|cyclette|ellittica|cardio|camminata|corsa/i;
 const ORDINE_GRUPPI = ['petto', 'schiena', 'spalle', 'quadricipiti', 'posteriori e glutei', 'braccia'];
 function gruppoEsercizio(nome) {
+  if (/calf|polpacc/i.test(String(nome || ''))) return null;   // "Calf raise alla leg press" finiva nei quadricipiti (25/12/2026)
   for (let i = 0; i < GRUPPI_VOLUME.length; i++) if (GRUPPI_VOLUME[i].re.test(String(nome || ''))) return GRUPPI_VOLUME[i].nome;
   return null;
 }
@@ -1612,6 +1632,45 @@ function verificaAvvisiPiano(testoPiano) {
     });
   });
   return problemi;
+}
+// Garanzia sui polpacci: se il modello scrive comunque un calf raise in piedi con carico, l'app lo sostituisce (nome, nota, avviso) e allinea le frasi che lo nominano.
+function applicaVariantePolpacci(testo, p) {
+  const t = String(testo || '');
+  if (!haProblemiSchiena(p && p.limitazioni)) return t;
+  const casa = p.attrezzatura === 'casa_pesi' || p.attrezzatura === 'corpo_libero';
+  let sez = '', usati = {}, scelta = null;
+  const nomeCella = function (l) { const c = l.split('|'); return (c.length > 5 ? c[2] : c[1]) || ''; };
+  // le varianti già scritte dal modello nella stessa seduta non si ripetono
+  t.split('\n').forEach(function (l) {
+    if (/^\s*#/.test(l)) sez = l;
+    else if (/^\s*\|/.test(l) && /calf|polpacc/i.test(nomeCella(l)) && !calfInPiediConCarico(nomeCella(l))) usati[sez] = /sedut|seated/i.test(nomeCella(l)) ? 'seduto' : 'gamba';
+  });
+  sez = '';
+  let righe = t.split('\n').map(function (l) {
+    if (/^\s*#/.test(l)) { sez = l; return l; }
+    if (!/^\s*\|/.test(l) || !calfInPiediConCarico(nomeCella(l))) return l;
+    const v = casa ? CALF_UNA_GAMBA : usati[sez] === 'seduto' ? CALF_UNA_GAMBA : CALF_SEDUTO;
+    usati[sez] = v === CALF_SEDUTO ? 'seduto' : 'gamba';
+    scelta = scelta || v;
+    const c = l.split('|'), i = c.length > 5 ? 2 : 1;
+    c[i] = ' ' + v.nome + ' '; c[i + 2] = ' ' + v.note + ' ';
+    return c.join('|');
+  });
+  if (!scelta) return t;
+  const frase = scelta === CALF_SEDUTO ? 'Per i polpacci il piano usa il calf raise da seduto alla macchina: il carico poggia sulle cosce e non sulle spalle.' : 'Per i polpacci il piano usa il calf raise su una gamba a corpo libero, senza un carico sulle spalle.';
+  let scritta = false;
+  righe = righe.map(function (l) {
+    if (/^\s*(?:\||#)/.test(l) || !/calf|polpacc/i.test(l)) return l;
+    const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)([\s\S]*)$/.exec(l);
+    const out = frasiDocumento(m[2]).map(function (f) {
+      if (!/calf|polpacc/i.test(f) || !/in piedi|multipower|smith|bilanciere|manubri|standing|avviso|variante a minor/i.test(f) || /leg press|squat|stacc|deadlift|femoral/i.test(f)) return f;
+      if (scritta) return '';
+      scritta = true;
+      return /^\s*/.exec(f)[0] + frase + /\s*$/.exec(f)[0];
+    }).join('');
+    return m[1] + out;
+  });
+  return righe.join('\n');
 }
 // Parole di cura: "curare, correggere, risolvere, eliminare" una postura o un dolore solo con una fonte specifica nella stessa frase.
 // Riga "Progressione" del piano: la scrive l'app dalla regola unica (il modello la abbreviava e perdeva la frase sulle ripetizioni fisse).
@@ -4685,6 +4744,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
         if (!probS2.length || probS2.length < probS.length) { testoScheda = nuovoSN; fontiScheda = unisciFonti(fontiScheda, fontiNuovoS); }
       }
     } catch (e) { console.error('Controllo scheda:', e); }
+    testoScheda = applicaVariantePolpacci(testoScheda, parametriSalvati);
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
