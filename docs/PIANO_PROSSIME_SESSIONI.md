@@ -187,3 +187,21 @@ Profilo: F16-E con 4 sedute da 45 minuti. Superati: numeri, proiezione a schermo
 14. Assessment: "media settimanale" invece di giornaliera; "Rimanda al piano".
 15. Falso allarme sullo stretching ("... dopo"): riscrittura inutile del documento.
 16. Console: manca la prova scritta dal modello per le citazioni tolte.
+
+### Esito dell'analisi delle cause (25/12/2026, notte)
+
+| N. | Causa trovata | Stato |
+|---|---|---|
+| 1 | Il calf raise non è nella tabella delle varianti: l'avviso lo decide il modello, volta per volta | Da decidere (proposta: su una gamba, senza bilanciere) |
+| 2 | L'assessment si legge solo se la conversazione è vuota | Da decidere (proposta: rileggere a ogni apertura della chat) |
+| 3 | Il divieto (20/12, commit 178c0b8) c'è, ma è una frase in fondo a una regola lunga e nessun controllo lo verifica. Secondo caso dopo il ribosio | Da decidere |
+| 4 | Testo interrotto su un titolo, il modello riparte dal paragrafo prima; l'unione riconosce solo ripetizioni fino a 200 caratteri | Da decidere |
+| 5 | Il 40% viene dalla tabella fissa RIPARTIZIONE_PASTI, senza fonte annotata, non dal modello. Kcal e macro dei pasti non tornano tra loro | Da decidere (proposta: carboidrati per differenza) |
+| 6 | Non è un errore: Helms 2014 indica almeno 30-40 g a pasto. I grammi dei pasti arrivano già alla chat | Miglioria facoltativa |
+| 7, 8, 9, 12 | Decisione dell'utente: non toccare | Chiusi |
+| 10 | Nel collaudo la frase non è stata tagliata. Rischio solo con un nesso esplicito | Da decidere |
+| 11 | Sinonimo mancante | Sviluppato in locale |
+| 13 | "fonti ricevute" sono parole del nostro prompt; "ti ho già risposto" è memoria, normale | Da decidere |
+| 14 | "media settimanale" e "rimanda al piano" sono parole del nostro prompt | Da decidere |
+| 15 | Il codice riconosce "dopo l'allenamento" ma non "dopo:" | Da decidere |
+| 16, 17 | Regola nostra: niente prova per fonti fisse o già provate. Nessuna citazione sbagliata trovata | Proposta: solo registrarle in console e osservare in F16-D |

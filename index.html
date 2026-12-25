@@ -1210,7 +1210,7 @@ function validaPianoSedute(parsed, p) {
 function bisognoPosturale(postura) {
   const t = String(postura || '').toLowerCase();
   return {
-    iperlordosi: /iperlordos|anteroversion|lordosi (lombare )?(accentuata|marcata|eccessiva)/.test(t),
+    iperlordosi: /iperlordos|anteroversion|antiversion[ei]?\b(?!\s+(?:del(?:la)?\s+)?(?:femor|collo|testa))|lordosi (lombare )?(accentuata|marcata|eccessiva)/.test(t),
     protrazione: /protrazion|protratt|spalle (in avanti|anteriorizzat|arrotondat)|ipercifosi|cifosi/.test(t)
   };
 }
@@ -3393,7 +3393,7 @@ const KB_LIVELLO = { principiante: 'untrained beginners', intermedio: 'trained a
 // Postura (scritta dal modello) e limitazioni (scritte dall'utente): solo parole chiave riconosciute, tradotte da tabella
 const KB_POSTURA = [
   [/iperlordos|lordosi (lombare )?accentuat/, 'lumbar hyperlordosis'],
-  [/anteroversion/, 'anterior pelvic tilt'],
+  [/anteroversion|antiversion[ei]?\b(?!\s+(?:del(?:la)?\s+)?(?:femor|collo|testa))/, 'anterior pelvic tilt'],
   [/retroversion/, 'posterior pelvic tilt'],
   [/ipercifos|cifosi (dorsale |toracica )?accentuat|\bcifosi\b/, 'thoracic hyperkyphosis'],
   [/protrazion|spalle (protratte|in avanti|anteriorizzate|arrotondate)/, 'shoulder protraction'],
