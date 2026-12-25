@@ -1335,7 +1335,7 @@ function applicaVolumeReale(testo, p) {
 // Ogni esercizio conta solo per il gruppo principale; gli esercizi non riconosciuti non si contano. Il tetto per seduta non cambia:
 // se un gruppo è sotto il minimo, l'app lo dice e suggerisce cosa aggiungere con più tempo. L'ordine conta (leg curl prima di curl, alzate posteriori prima di petto).
 const GRUPPI_VOLUME = [
-  { nome: 'posteriori e glutei', re: /leg curl|curl femoral|femorali|stacc[oh]i?|deadlift|romanian|\brdl\b|hip thrust|glute bridge|ponte (?:per i )?glute|good morning|kickback[^|]*glute|abduzion|iperestension|hyperextension|nordic|pull-?through/i, esempio: 'leg curl o hip thrust' },
+  { nome: 'posteriori e glutei', re: /leg curl|curl femoral|femorali|stacc[oh]i?|deadlift|romanian|\brdl\b|hip thrust|glute bridge|ponte (?:per i )?glute|good morning|kickback[^|]*glute|abduzion|abductor|hip abduction|iperestension|hyperextension|nordic|pull-?through/i, esempio: 'leg curl o hip thrust' },
   { nome: 'braccia', re: /\bcurl|push[- ]?down|french press|estension[ei][^|]*tricip|tricip|bicip|hammer|\bdip\b|skull ?crusher|kickback/i, esempio: 'curl o push down' },
   { nome: 'quadricipiti', re: /squat|leg press|pressa|leg extension|affond|lunge|bulgar|step-?up|hack/i, esempio: 'leg press o affondi' },
   { nome: 'spalle', re: /lento|military|shoulder press|overhead press|arnold|alzate|lateral raise|face pull|croci inverse|reverse fly|deltoid|upright row|tirate al mento/i, esempio: 'alzate laterali o lento con manubri' },
@@ -1700,13 +1700,12 @@ function datiCalcolatiChat(testoPiano, p) {
   try {
     const n = calcolaNutrizione(p);
     if (n.ok) {
-      const pasti = function (g, kcal, prot) {
-        const k = kcalPerPasto(g.kcal, kcal);
-        return g.kcal + ' kcal, carboidrati ' + g.carbs + ' g, grassi ' + g.grassi + ' g. Pasti: ' + RIPARTIZIONE_PASTI.map(function (x, i) { return x.nome + ' ' + k[i] + ' kcal e circa ' + Math.round(g.proteine * x[prot]) + ' g di proteine'; }).join('; ');
+      const pasti = function (g, tipo) {
+        return g.kcal + ' kcal, carboidrati ' + g.carbs + ' g, grassi ' + g.grassi + ' g. Pasti: ' + macroPerPasto(g, tipo).map(function (x) { return x.nome + ' ' + x.kcal + ' kcal e circa ' + x.proteine + ' g di proteine, ' + x.carbs + ' g di carboidrati'; }).join('; ');
       };
       righe.push('Proteine totali: ' + n.allenamento.proteine + ' g al giorno (' + formatoDecimale(n.allenamento.proteine / parseFloat(p.peso), 1) + ' g/kg), in ' + RIPARTIZIONE_PASTI.length + ' pasti.');
-      righe.push('Giorno di allenamento: ' + pasti(n.allenamento, 'pctAll', 'pPctAll') + '.');
-      righe.push('Giorno di riposo: ' + pasti(n.riposo, 'pctRip', 'pPctRip') + '.');
+      righe.push('Giorno di allenamento: ' + pasti(n.allenamento, 'All') + '.');
+      righe.push('Giorno di riposo: ' + pasti(n.riposo, 'Rip') + '.');
     }
   } catch (e) { console.warn('Dati nutrizione per la chat:', e); }
   if (!righe.length) return '';
@@ -2856,18 +2855,30 @@ function calcolaNutrizione(p) {
   out.avvisi = out.avvisi.filter(function (a, i, arr) { return arr.indexOf(a) === i; });
   return out;
 }
-// Ripartizione unica di kcal e macro nei 5 pasti: tab Nutrizione, piano nutrizionale e chat (24/12/2026: prima era scritta in due punti)
+// Ripartizione unica di kcal, proteine e grassi nei 5 pasti: tab Nutrizione, piano nutrizionale e chat (24/12/2026: prima era scritta in due punti).
+// I carboidrati non hanno più una percentuale propria (25/12/2026): con la vecchia tabella la cena a riposo ne aveva il 40% e kcal e macro
+// dello stesso pasto non tornavano (fino al 25% di scarto). Ora sono quelli che restano: kcal del pasto meno proteine e grassi.
 const RIPARTIZIONE_PASTI = [
-  { nome: 'Colazione', icona: 'sole',      pctAll: 0.22, pctRip: 0.22, pPctAll: 0.22, pPctRip: 0.22, cPctAll: 0.28, cPctRip: 0.18, gPct: 0.20 },
-  { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
-  { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.32, pPctAll: 0.30, pPctRip: 0.30, cPctAll: 0.32, cPctRip: 0.30, gPct: 0.28 },
-  { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, cPctAll: 0.10, cPctRip: 0.06, gPct: 0.10 },
-  { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.30, pPctAll: 0.24, pPctRip: 0.28, cPctAll: 0.20, cPctRip: 0.40, gPct: 0.32 },
+  { nome: 'Colazione', icona: 'sole',      pctAll: 0.22, pctRip: 0.22, pPctAll: 0.22, pPctRip: 0.22, gPct: 0.20 },
+  { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.10 },
+  { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.32, pPctAll: 0.30, pPctRip: 0.30, gPct: 0.28 },
+  { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.10 },
+  { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.30, pPctAll: 0.24, pPctRip: 0.28, gPct: 0.32 },
 ];
 function kcalPerPasto(totale, campo) {
   const v = RIPARTIZIONE_PASTI.map(function (x) { return Math.round(totale * x[campo]); });
   v[v.length - 1] += totale - v.reduce(function (a, b) { return a + b; }, 0);
   return v;
+}
+// g = giorno calcolato (kcal, proteine, grassi, carbs), tipo = 'All' (allenamento) o 'Rip' (riposo). La somma dei carboidrati è quella del giorno.
+function macroPerPasto(g, tipo) {
+  const kcal = kcalPerPasto(g.kcal, 'pct' + tipo);
+  const out = RIPARTIZIONE_PASTI.map(function (x, i) {
+    const pro = g.proteine * x['pPct' + tipo], gra = g.grassi * x.gPct;
+    return { nome: x.nome, icona: x.icona, kcal: kcal[i], proteine: Math.round(pro), grassi: Math.round(gra), carbs: Math.max(0, Math.round((g.kcal * x['pct' + tipo] - 4 * pro - 9 * gra) / 4)) };
+  });
+  out[out.length - 1].carbs = Math.max(0, out[out.length - 1].carbs + g.carbs - out.reduce(function (a, x) { return a + x.carbs; }, 0));
+  return out;
 }
 // NUTRI-CALC-END
 // INTEGRATORI-START
@@ -4634,7 +4645,9 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       const v = kcalPerPasto(tot, campo);
       return RIPARTIZIONE_PASTI.map(function (x, i) { return x.nome + ' ' + v[i] + 'kcal'; }).join(', ');
     };
-    const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, 'pctAll')}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, 'pctRip')}.`;
+    // Carboidrati per pasto calcolati dall'app: servono a descrivere la distribuzione senza contraddire i pasti ("ridotti la sera" con la cena al 40%)
+    const _carbPasti = function (g, tipo) { return macroPerPasto(g, tipo).map(function (x) { return x.nome + ' ' + x.carbs + 'g'; }).join(', '); };
+    const targetNutrizione = `TARGET OBBLIGATORI (non modificarli). Giorno allenamento: ${tdeeAll}kcal, proteine ${_prot}g, carboidrati ${_cAll}g, grassi ${_gAll}g; kcal per pasto: ${_kcalPasti(tdeeAll, 'pctAll')}. Giorno riposo: ${tdeeRip}kcal, proteine ${_prot}g, carboidrati ${_cRip}g, grassi ${_gRip}g; kcal per pasto: ${_kcalPasti(tdeeRip, 'pctRip')}. Carboidrati indicativi per pasto: allenamento ${_carbPasti(_nut.allenamento, 'All')}; riposo ${_carbPasti(_nut.riposo, 'Rip')}. Nel TIMING e nelle NOTE ogni frase su dove concentrare o ridurre i carboidrati deve essere vera con questi grammi.`;
     const ctxAllenamento = `Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}. Somatotipo:${r1.somatotipo}. Postura (dall'analisi delle foto):${r1.postura}. ${regolaPerLivello(REGOLE_COACH, parametriSalvati.livello)}${REGOLA_SALUTE_PIANI}`;
     const formatoAllenamento = `Formato: titoli markdown "## N) NOME SEZIONE" con numerazione progressiva 1, 2, 3, 4, 5 (le sedute non sono numerate come sezioni: il loro titolo è solo "## GIORNO n — titolo"); per ogni seduta il titolo deve essere esattamente "## GIORNO n — titolo" (n da 1) seguito da una tabella con colonne # | Esercizio | Serie x Rip | Note Tecniche; il core in una sola tabella a parte. Non scrivere sotto i titoli delle sedute note sul tetto di serie o sul cardio: il cardio è solo l'ultima riga della tabella. Max 900 parole.`;
     const promptSchedaCompleta = `Scheda allenamento professionale. ${ctxAllenamento}
@@ -5265,7 +5278,8 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
   const carbsAll = _n.ok ? _n.allenamento.carbs : 0, carbsRip = _n.ok ? _n.riposo.carbs : 0;
 
   // Distribuzione pasti con percentuali differenziate
-  const pastiDef = RIPARTIZIONE_PASTI;
+  const pastiAll = macroPerPasto({ kcal: tdeeAll, proteine: prot, grassi: grassiAll, carbs: carbsAll }, 'All');
+  const pastiRip = macroPerPasto({ kcal: tdeeRip, proteine: prot, grassi: grassiRip, carbs: carbsRip }, 'Rip');
 
   // Rimuovi eventuale precedente
   const esistente = document.getElementById('distribuzione-pasti-nutrizione');
@@ -5303,20 +5317,13 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
       <!-- Distribuzione pasti -->
       <div style="font-size:10px;font-weight:700;color:#8a7355;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;">Distribuzione Pasti</div>
       <div class="pasti-list">
-        ${pastiDef.map((p, i) => {
-          const kcalA = Math.round(tdeeAll * p.pctAll);
-          const kcalR = Math.round(tdeeRip * p.pctRip);
-          const pA = Math.round(prot * p.pPctAll);
-          const pR = Math.round(prot * p.pPctRip);
-          const cA = Math.round(carbsAll * p.cPctAll);
-          const cR = Math.round(carbsRip * p.cPctRip);
-          const gA = Math.round(grassiAll * p.gPct);
-          const gR = Math.round(grassiRip * p.gPct);
+        ${pastiAll.map((p, i) => {
+          const a = pastiAll[i], r = pastiRip[i];
           return `<details class="piano-acc"${i === 0 ? ' open' : ''}>
             <summary><span class="piano-acc-t">${icona(ICONE[p.icona],15)}${p.nome}</span><span class="piano-acc-ch">${CHEVRON_SVG}</span></summary>
             <div class="piano-acc-b pasto-cols">
-              <div class="pasto-col"><div class="pasto-col-h">${icona(ICONE.allenamento,13)}Allen.</div><b>${kcalA}kcal</b><span>P${pA} C${cA} G${gA}</span></div>
-              <div class="pasto-col"><div class="pasto-col-h">${icona(ICONE.riposo,13)}Riposo</div><b>${kcalR}kcal</b><span>P${pR} C${cR} G${gR}</span></div>
+              <div class="pasto-col"><div class="pasto-col-h">${icona(ICONE.allenamento,13)}Allen.</div><b>${a.kcal}kcal</b><span>P${a.proteine} C${a.carbs} G${a.grassi}</span></div>
+              <div class="pasto-col"><div class="pasto-col-h">${icona(ICONE.riposo,13)}Riposo</div><b>${r.kcal}kcal</b><span>P${r.proteine} C${r.carbs} G${r.grassi}</span></div>
             </div>
           </details>`;
         }).join('')}
