@@ -1,4 +1,6 @@
 const https = require('https');
+// Ultima istruzione letta dal modello, subito dopo i brani: qui "in modo preciso" lo portava a riportare le dosi degli studi (collagene, 25/12/2026)
+const SENZA_DOSI = " Se un testo qui sopra riporta la dose di un integratore che non è nel piano dell'utente, non scriverla: di' solo quale effetto è stato trovato.";
 
 // Funzione per fare fetch HTTPS senza dipendenze esterne
 function httpsPost(url, data, headers) {
@@ -316,7 +318,7 @@ exports.handler = async (event) => {
 
           if (contesto) {
             // Knowledge base trovata — usa come contesto
-            contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.\n\n`;
+            contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.${SENZA_DOSI}\n\n`;
             fontiCoach.knowledge = contesto.fonti;
             if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
           } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true) {
@@ -326,7 +328,7 @@ exports.handler = async (event) => {
             fontiCoach.web = web.fonti;
             if (web.scartate.length) fontiCoach.web_scartate = web.scartate;
             if (webRisultati) {
-              contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se non rispondono alla domanda ignorale. Se le usi, cita titolo e sito e di' che vengono dal web.\n\n`;
+              contextoPrepend = `RISULTATI WEB (solo da siti attendibili):\n${webRisultati}\n\nUSA queste informazioni come riferimento aggiuntivo. Se non rispondono alla domanda ignorale. Se le usi, cita titolo e sito e di' che vengono dal web.${SENZA_DOSI}\n\n`;
             }
           }
         }

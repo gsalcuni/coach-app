@@ -294,7 +294,7 @@ test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', ()
   assert.ok(html.includes('risposta = normalizzaAvvisiLimitazione(risposta);'));
   assert.ok(html.includes('const probCura = verificaParoleDiCura(risposta);'));
   assert.strictEqual((html.match(/Riscrivi la tua ultima risposta correggendo questo/g) || []).length, 1, 'un solo nuovo tentativo');
-  assert.ok(html.includes('async function chiamaProxy(tentativo, extra)'));
+  assert.ok(html.includes('async function chiamaProxy(tentativo, extra, senzaRicerca)'));
 });
 
 test('piano e documento: controlli e normalizzazione collegati al flusso di generazione', () => {

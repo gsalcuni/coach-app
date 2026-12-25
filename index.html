@@ -1776,11 +1776,23 @@ function datiCalcolatiChat(testoPiano, p) {
       righe.push('Proteine totali: ' + n.allenamento.proteine + ' g al giorno (' + formatoDecimale(n.allenamento.proteine / parseFloat(p.peso), 1) + ' g/kg), in ' + RIPARTIZIONE_PASTI.length + ' pasti.');
       righe.push('Giorno di allenamento: ' + pasti(n.allenamento, 'All') + '.');
       righe.push('Giorno di riposo: ' + pasti(n.riposo, 'Rip') + '.');
+      const poche = pastiPocheProteine(n, p.peso);
+      if (poche) righe.push(poche);
     }
   } catch (e) { console.warn('Dati nutrizione per la chat:', e); }
   if (!righe.length) return '';
   return '\n\nDATI DEL PIANO GIÀ CALCOLATI DALL\'APP (non ricalcolarli e non stimarli):\n' + righe.join('\n') +
     '\nQuando parli di serie, giorni, kcal, proteine o pasti del piano usa solo questi valori. Se una fonte indica valori diversi puoi riportarli, ma di\' che il piano ne prevede altri e quali: non presentare come consiglio per l\'utente un numero diverso da quello del piano.';
+}
+// Pasti sotto la quota utile di proteine (Jäger 2017: 0,25 g per kg, almeno 20 g): il codice li trova, il modello lo dice solo se la domanda riguarda la distribuzione (25/12/2026).
+function pastiPocheProteine(n, peso) {
+  const soglia = Math.max(20, 0.25 * (parseFloat(peso) || 0));
+  const giorno = function (g, tipo) { return macroPerPasto(g, tipo).filter(function (x) { return x.proteine < soglia; }).map(function (x) { return x.nome + ' ' + x.proteine + ' g'; }); };
+  const a = giorno(n.allenamento, 'All'), r = giorno(n.riposo, 'Rip');
+  if (!a.length && !r.length) return '';
+  return 'Pasti sotto ' + formatoDecimale(soglia, 1) + ' g di proteine (quota utile per pasto: 0,25 g per kg, almeno 20 g): ' +
+    [a.length ? 'nei giorni di allenamento ' + elencoItaliano(a) : '', r.length ? 'nei giorni di riposo ' + elencoItaliano(r) : ''].filter(Boolean).join('; ') +
+    '. Dillo solo se l\'utente chiede come distribuire le proteine o quante metterne in un pasto, e precisa che conta di più il totale del giorno, che il piano rispetta. Non è un errore del piano: non proporre di cambiarlo.';
 }
 // Tabelle del piano: la riga dei trattini sotto l'intestazione deve avere lo stesso numero di colonne dell'intestazione.
 // Se il modello ne scrive di meno o di più, la tabella può non essere resa: il codice la riscrive (nessuna chiamata al modello).
@@ -3056,9 +3068,77 @@ function applicaSezioneIntegratori(testo, p, proteineGiorno) {
 const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
   + '1) Creatina, caffeina e proteine in polvere: se sono nella sezione INTEGRATORI DEL PIANO qui sopra, rispondi con le stesse dosi e condizioni, senza cambiarle, spiega sempre a cosa serve e perché (le prove e le fonti citate lì) e riporta gli avvisi della sezione (per la creatina: il peso che sale di 1-2 kg nel primo mese e la creatinina negli esami del sangue). Se uno di questi non è nella sezione per il profilo dell\'utente (per esempio la caffeina con obiettivo diverso da performance, o la creatina in perdita di peso), spiega che per il suo obiettivo non è proposto e perché; la regola d\'uso della caffeina (3 mg per kg, massimo 200 mg, 60 minuti prima, solo nei giorni di allenamento) indicala solo se l\'utente la chiede. '
   + '2) Integratori esclusi dal piano: di\' che non sono nel piano e perché. Beta-alanina: utile solo negli sforzi continui di 1-4 minuti, su forza e massa prove limitate (Trexler 2015). BCAA: le proteine complete li contengono già, prove limitate (AIS gruppo C; Kerksick 2018). HMB: effetti piccoli, ottenibili con le proteine (AIS gruppo C; Maughan 2018). Glutammina e arginina: nessun beneficio su forza, massa o prestazione (Kerksick 2018; Helms 2014). Carnitina: nessun effetto sulla prestazione, sul peso al massimo una riduzione modesta (NIH). Tribulus, prormoni e booster del testosterone: vietati o ad alto rischio di contaminazione, nessun effetto su forza e ormoni (AIS gruppo D; NIH). "Brucia grassi", yohimbe, efedra, pre-allenamento e miscele: effetti nulli o piccoli, rischi per fegato, cuore e pressione, prodotti spesso contaminati (NIH). Omega-3 in capsule: la fonte migliore è il pesce grasso, per massa e forza benefici deboli (Jäger 2025). Vitamina D, ferro, calcio, zinco, multivitaminici: solo su indicazione del medico dopo un esame. '
-  + '3) Qualunque altro integratore: di\' che non è nel piano. Riporta cosa dice la KNOWLEDGE BASE, se è pertinente; se non lo è, usa i RISULTATI WEB se presenti, citando titolo e sito e dicendo che vengono dal web. Per le citazioni vale la regola FONTI qui sotto. Preferisci revisioni sistematiche, meta-analisi, position stand e linee guida; quello che viene da un singolo studio chiamalo prova preliminare. Riporta quello che trovi (prove a favore, contrastanti, assenti o rischi), senza una formula fissa. Se non trovi fonti, dillo. '
+  + '3) Qualunque altro integratore: di\' che non è nel piano. Riporta cosa dice la KNOWLEDGE BASE, se è pertinente; se non lo è, usa i RISULTATI WEB se presenti, citando titolo e sito e dicendo che vengono dal web. Per le citazioni vale la regola FONTI qui sotto. Preferisci revisioni sistematiche, meta-analisi, position stand e linee guida; quello che viene da un singolo studio chiamalo prova preliminare. Riporta quello che trovi (prove a favore, contrastanti, assenti o rischi), senza una formula fissa, ma mai la dose o la quantità usata negli studi, neanche come esempio: scrivi solo quale effetto hanno trovato. Se non trovi fonti, dillo. '
   + 'FONTI: per gli integratori dei casi 1 e 2 puoi citare le fonti scritte qui sopra (nella sezione INTEGRATORI DEL PIANO e in questa regola). Per il caso 3 puoi citare nel testo solo le fonti ricevute in questo messaggio, come indicato in CITAZIONI IN CHAT. Non citare mai studi, autori o riviste a memoria, nemmeno se li ricordi. Non parlare mai di regole interne, decisioni o documenti interni dell\'app: per l\'utente le indicazioni vengono dalle fonti scientifiche citate. Se una fonte riporta una dose di un integratore che non è nella sezione, non riportarla. '
   + 'In tutti i casi: non indicare dosi diverse da quelle della sezione, non prescrivere e non aggiungere al piano integratori che non ci sono. Se la domanda nasce da un dolore o da un infortunio, rinvia al medico specialista. Se pertinente, ricorda di chiedere al medico in caso di malattie, farmaci, gravidanza o allattamento.';
+// DOSI FUORI DAL PIANO (25/12/2026): il divieto nel prompt non basta (ribosio il 20/12, collagene 15 g il 25/12). Il codice trova la dose, il modello riscrive una volta
+// senza quantità; se la dose resta o la chiamata non riesce, la frase si toglie. Non contano: creatina, caffeina e proteine in polvere, i grammi di cibo e
+// macronutrienti, le quantità scritte dall'utente.
+const INTEGRATORI_FUORI_RE = /collagen\w*|ribosio|melatonin\w*|magnesi\w*|beta-?\s?alanin\w*|\bbcaa\b|\beaa\b|\bhmb\b|glutammin\w*|arginin\w*|citrullin\w*|carnitin\w*|omega-?\s?3|\bepa\b|\bdha\b|vitamin[ae]\w*|zinco|\bferro\b|\bcalcio\b|ashwagandha|curcum\w*|probiotic\w*|bicarbonat\w*|\bzma\b|taurin\w*|tirosin\w*|teanin\w*|glucosamin\w*|condroitin\w*|tribulus|yohimb\w*|ginseng|rodiola|nitrat[oi]|sodio fosfato/gi;
+const INTEGRATORI_PIANO_RE = /creatin\w*|caffein\w*|caffè|proteine in polvere|siero(?: di latte| del latte)?|whey|caseina/gi;
+const DOSE_RE = /\d+(?:[.,]\d+)*(?:\s*(?:-|–|a|e)\s*\d+(?:[.,]\d+)*)?\s*(?:mg|mcg|µg|μg|g|gr|grammi|milligrammi|microgrammi|ui)(?![a-zà-ù])(?!\s*\/\s*(?:d?l|ml)\b)/gi;
+const DOSE_CIBO_RE = /protein|carboidrat|grass[io]|fibre|kcal|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|alimenti|\/\s*kg|per kg/i;
+const NUTRIENTI_CIBO_RE = /omega-?\s?3|\bepa\b|\bdha\b|vitamin[ae]|zinco|\bferro\b|\bcalcio\b|magnesi|nitrat/i;
+const CIBO_RE = /yogurt|latte|formaggi|parmigiano|pollo|pesce|salmone|sgombro|sardine|uova|pasta|riso|pane|frutta|mandorle|noci|semi|legumi|lenticchie|carne|verdur|spinaci|broccoli|alimenti|cibo|dieta/i;
+function posizioni(re, t) { const out = []; t.replace(re, function (m) { out.push([arguments[arguments.length - 2], m.length]); return m; }); return out; }
+function distanza(a, lista) { return lista.reduce(function (min, b) { return Math.min(min, b[0] >= a[0] ? b[0] - (a[0] + a[1]) : a[0] - (b[0] + b[1])); }, Infinity); }
+// domande = messaggi dell'utente, dal più vecchio all'ultimo. Restituisce le frasi con una dose di un integratore che non è nel piano.
+function dosiFuoriPiano(risposta, domande) {
+  const dette = [].concat(domande || []).map(String), ultima = dette[dette.length - 1] || '', prima = dette[dette.length - 2] || '';
+  const parla = function (t) { return posizioni(INTEGRATORI_FUORI_RE, t).length > 0 && posizioni(INTEGRATORI_PIANO_RE, t).length === 0; };
+  const nominaPiano = posizioni(INTEGRATORI_PIANO_RE, ultima).length > 0;
+  // "E quanto ne prendo?" dopo una domanda sul collagene parla ancora del collagene
+  const tema = parla(ultima) || (!nominaPiano && ultima.length < 60 && /quant|dos[ei]|\bne\b/i.test(ultima) && parla(prima));
+  const compatta = function (x) { return x.toLowerCase().replace(/\s+/g, '').replace('grammi', 'g').replace('milligrammi', 'mg'); };
+  const scritte = dette.reduce(function (o, d) { return o.concat((d.match(DOSE_RE) || []).map(compatta)); }, []);
+  let titolo = '';
+  const out = [];
+  String(risposta || '').split('\n').forEach(function (l) {
+    if (/^\s*#/.test(l) || (/^\s*\*\*[^*]+\*\*:?\s*$/.test(l))) titolo = l;
+    frasiDocumento(l).forEach(function (f) {
+      const fuori = posizioni(INTEGRATORI_FUORI_RE, f), piano = posizioni(INTEGRATORI_PIANO_RE, f);
+      const trovata = posizioni(DOSE_RE, f).some(function (d) {
+        const q = f.substr(d[0], d[1]), dopo = f.slice(d[0] + d[1]);
+        if (scritte.indexOf(compatta(q)) >= 0) return false;
+        if (/^\s*(?:al giorno\s+|totali\s+)?(?:di|d['’])\s*(?:proteine(?! di collagene)|carboidrat|grass|fibre|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|latte|spinaci)/i.test(dopo)) return false;
+        // calcio, ferro, vitamine, omega-3 presenti negli alimenti non sono una dose di integratore
+        if (fuori.length && NUTRIENTI_CIBO_RE.test(f) && CIBO_RE.test(f) && !/integrator|supplement|capsul|compress|polvere/i.test(f)) return false;
+        if (fuori.length || piano.length) return fuori.length > 0 && distanza(d, fuori) < distanza(d, piano);
+        return (tema || parla(titolo)) && !DOSE_CIBO_RE.test(f);
+      });
+      if (trovata) out.push(f.trim());
+    });
+  });
+  return out;
+}
+function togliDosiFuoriPiano(risposta, frasi) {
+  let tolta = false;   // la frase subito dopo che riprende "questo dato" o "questa dose" resterebbe senza senso
+  return String(risposta || '').split('\n').map(function (l) {
+    if (!l.trim()) return l;
+    const pezzi = frasiDocumento(l), resto = pezzi.filter(function (f) {
+      if (frasi.indexOf(f.trim()) >= 0) { tolta = true; return false; }
+      if (tolta && /\b(?:quest[oa]|tale|quel(?:la)?)\s+(?:dato|dose|dosaggio|quantità|soglia)\b/i.test(f)) return false;
+      tolta = false; return true;
+    });
+    if (resto.length === pezzi.length) return l;
+    const x = resto.join('').replace(/\s+$/, '');
+    return x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/[*_\s]/g, '') ? x : null;
+  }).filter(function (l) { return l !== null; }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// riscrivi(richiesta) = nuova risposta del modello, già controllata. Senza dosi non parte nessuna chiamata.
+async function correggiDosi(risposta, domande, riscrivi) {
+  const frasi = dosiFuoriPiano(risposta, domande);
+  if (!frasi.length) return risposta;
+  let nuova = '';
+  try {
+    nuova = String(await riscrivi('Riscrivi la tua ultima risposta senza le quantità di integratori che non sono nel piano. Frasi da cambiare: ' + frasi.map(function (f) { return '«' + f + '»'; }).join(' ') +
+      ' Di\' solo quale effetto hanno trovato gli studi, senza dosi e senza spiegare che le hai tolte. Lascia identico tutto il resto, comprese le citazioni tra parentesi. Rispondi solo con la risposta riscritta.') || '');
+  } catch (e) { console.warn('Dosi fuori dal piano, riscrittura non riuscita:', e); }
+  const buona = nuova.trim().length >= String(risposta).length * 0.4 && !dosiFuoriPiano(nuova, domande).length;
+  if (typeof console !== 'undefined') console.info('Dosi fuori dal piano: ' + frasi.length + (buona ? ', risposta riscritta dal modello' : ', frase tolta dal codice') + ' [' + frasi.map(function (f) { return f.slice(0, 120); }).join(' | ') + ']');
+  if (buona) return nuova;
+  return togliDosiFuoriPiano(risposta, frasi) || 'Questo integratore non è nel tuo piano, quindi non ti indico una dose.';
+}
 // CITAZIONI IN CHAT (24/12/2026): stesse etichette dei piani, per qualunque argomento. L'app controlla ogni citazione prima di mostrare la risposta (controllaCitazioniChat).
 const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. Se la frase nomina un esercizio cita solo una fonte sull\'allenamento. PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta. Con l\'utente, se parli delle fonti, chiamale "gli studi che ho consultato" o "le fonti consultate": mai "ricevute" o "brani". Puoi dire che le fonti consultate non rispondono alla domanda.';
 // Se il modello scrive comunque "le fonti ricevute ora" (parole del nostro prompt, collaudo del 25/12/2026) il codice le sostituisce. "Ricevute dal medico" non si tocca.
@@ -5904,7 +5984,7 @@ async function inviaMessaggioChat() {
 
   const thinking = aggiungiMessaggio('thinking', 'Il coach sta scrivendo...');
 
-  async function chiamaProxy(tentativo, extra) {
+  async function chiamaProxy(tentativo, extra, senzaRicerca) {
     const systemPrompt = `Sei un AI Personal Trainer e Coach integrale. Il tuo stile è diretto, assertivo, energico — ispirato a Napoleon Hill, Tim Grover, Louise Hay. Mai conciliante, mai circolare, mai morbido. Sfida prima di confortare. Una domanda scomoda vale più di dieci risposte confortanti. Accountability senza cedimenti.
 
 Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allenamento fisico e nutrizione. Prima di rispondere chiediti: il problema è tattico o identitario? Il coaching vero si fa sempre sul livello identitario.
@@ -5940,6 +6020,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
         max_tokens: 1000,   // 800 + spazio per le prove delle citazioni
         etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
         ricercaChat: ricerca.frase || undefined, senzaWeb: ricerca.nessuna || undefined,
+        useRAG: senzaRicerca ? false : undefined,
         messages: messages
       })
     });
@@ -5977,6 +6058,11 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
         if (verificaParoleDiCura(r3).length < probCura.length) risposta = r3;
       }
     } catch (e) { console.warn('Controllo parole di cura in chat:', e); }
+    // Dosi di integratori fuori dal piano: di norma nessuna chiamata in più; la riscrittura non cerca nella knowledge, che contiene le dosi
+    risposta = await correggiDosi(risposta, chatHistory.filter(function (m) { return m.role === 'user'; }).map(function (m) { return m.content; }), async function (richiesta) {
+      const r = await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: richiesta }], true);
+      return controllaCitazioniChat(estraiSegnaleSalute(r, testo).testo, fontiConversazioneChat, testo);
+    });
     risposta = normalizzaAvvisiLimitazione(risposta);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
