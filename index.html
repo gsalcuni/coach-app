@@ -1305,11 +1305,11 @@ function pianoPerDocumento(testoPiano) {
 }
 function istruzioniDocumentoDaPiano(testoPiano, p) {
   return 'PIANO DI ALLENAMENTO GIÀ GENERATO (unica fonte per gli esercizi):\n' + pianoPerDocumento(testoPiano) + '\n' +
-    'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio rimandare al piano ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
+    'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio un rinvio al lettore ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
     'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
     'PROGRESSIONE (stessa regola del piano): ' + regolaPerLivello(REGOLA_PROGRESSIONE, p && p.livello) + ' ' +
-    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura rimanda al piano, dove l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere inviti a consultare il medico o altri professionisti e non riportare l\'avviso ⚠ del piano: la frase sul medico, quando serve, la aggiunge l\'app.';
+    'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura scrivi "vedi le note del piano di allenamento": lì l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere inviti a consultare il medico o altri professionisti e non riportare l\'avviso ⚠ del piano: la frase sul medico, quando serve, la aggiunge l\'app.';
 }
 // Esercizi che il documento potrebbe nominare: ogni famiglia trovata nel documento deve trovarsi anche nel piano.
 const ESERCIZI_NOTI = [
@@ -1437,7 +1437,15 @@ function applicaVolumeGruppi(testo, p) {
 }
 // Il modello a volte rimanda a parti del prompt che nel documento non esistono (per esempio "vedi valori al punto Vincoli"): si tolgono.
 function togliRimandiInterni(testo) {
-  return String(testo || '').replace(/[ \t]*\((?:vedi|cfr\.?|si veda)[^)\n]*\bvincol[io]\b[^)\n]*\)/gi, '');
+  return istruzioniRimaste(String(testo || '').replace(/[ \t]*\((?:vedi|cfr\.?|si veda)[^)\n]*\bvincol[io]\b[^)\n]*\)/gi, ''));
+}
+// Istruzioni nostre finite nel testo (25/12/2026): "Rimanda al piano per le scelte…", "Per i numeri attesi rimanda alla Proiezione", "media settimanale di 2.240 kcal".
+// Solo a inizio frase o dopo "Per …": "il documento rimanda al piano" è una frase corretta e non si tocca.
+function istruzioniRimaste(testo) {
+  return String(testo || '')
+    .replace(/(^|[.!?:;]\s+|\*\*\s*|\n[ \t]*(?:[-*•][ \t]+|\d+[.)][ \t]+)?)Rimanda (al|alla|alle|ai) (piano|proiezione|sezion[ei]|note|sedute)\b/g, function (m, prima, art, cosa) { return prima + 'Vedi ' + { al: 'il', alla: 'la', alle: 'le', ai: 'i' }[art] + ' ' + cosa; })
+    .replace(/((?:^|[.!?]\s+|\n[ \t]*(?:[-*•][ \t]+|\d+[.)][ \t]+)?)Per [^.,;:!?\n]{3,60},? )rimanda (al|alla|alle|ai) (piano|proiezione|sezion[ei]|note|sedute)\b/gi, function (m, prima, art, cosa) { return prima + 'vedi ' + { al: 'il', alla: 'la', alle: 'le', ai: 'i' }[art.toLowerCase()] + ' ' + cosa; })
+    .replace(/\bmedia settimanale (?:di |è di |pari a )?(\d{1,2}[.,]?\d{3}) kcal(?!\s*(?:al giorno|\/\s*(?:giorno|die)))/gi, 'media di $1 kcal al giorno');
 }
 // Documento assessment: niente inviti liberi a consultare medico, fisioterapista o professionisti (decisione del 20/12/2026).
 // Il disclaimer fisso dell'app resta.
@@ -1500,7 +1508,7 @@ function verificaCoerenzaDocumentoPiano(doc, piano) {
   const d = String(doc || '').toLowerCase(), pi = String(piano || '').toLowerCase();
   const problemi = [];
   ESERCIZI_NOTI.forEach(function (e) {
-    if (e[1].test(d) && !e[1].test(pi)) problemi.push('Il documento nomina "' + e[0] + '", che non è nel piano: toglilo o rimanda al piano.');
+    if (e[1].test(d) && !e[1].test(pi)) problemi.push('Il documento nomina "' + e[0] + '", che non è nel piano: toglilo oppure scrivi "vedi il piano".');
   });
   if (/\b\d+\s*[x×]\s*\d+/.test(d)) problemi.push('Il documento riporta serie x ripetizioni: sono solo nel piano, rimuovile.');
   const criteri = [
@@ -2439,7 +2447,7 @@ function vincoliAssessmentDocumento(p) {
     if (n && n.ok) {
       const gKg = Math.round(n.allenamento.proteine / p.peso * 10) / 10;
       const v12 = variazionePeso12(n.delta);
-      righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; media settimanale ' + n.media + ' kcal (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal al giorno rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
+      righe.push('Calorie: mantenimento ' + n.mantenimento + ' kcal; in media ' + n.media + ' kcal al giorno (' + (n.delta < 0 ? 'deficit' : 'variazione') + ' di ' + Math.abs(n.delta) + ' kcal rispetto al mantenimento); giorno di allenamento ' + n.allenamento.kcal + ' kcal, giorno di riposo ' + n.riposo.kcal + ' kcal.');
       righe.push('Proteine totali della giornata: ' + n.allenamento.proteine + ' g al giorno (' + gKg + ' g/kg), dal cibo. È il fabbisogno complessivo, non un integratore: scrivi "apporto proteico totale", mai "supplementazione".');
       righe.push('Surplus o deficit totale in 12 settimane (84 giorni): ' + String(Math.abs(Math.round(n.delta)) * 84).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kcal (' + Math.abs(n.delta) + ' kcal al giorno × 84 giorni). Se scrivi il totale usa esattamente questa cifra e non rifare la moltiplicazione.');
       righe.push('Variazione di peso teorica da questo deficit o surplus: circa ' + v12.kgSett + ' kg a settimana, circa ' + v12.kg12 + ' kg in 12 settimane (stima: 7.700 kcal per kg). ' + (modoProiezione() === 'app' ? 'Non dividerla tra massa grassa e massa magra: non si può prevedere.' : 'Usa questa cifra per la proiezione del punto 6 e dividila tra massa grassa e massa magra in modo coerente.'));
@@ -2455,7 +2463,7 @@ function vincoliAssessmentDocumento(p) {
   if (!righe.length) return '';
   righe.push(REGOLA_AFFERMAZIONI);
   righe.push('Non rimandare a punti o sezioni che non esistono nel documento (per esempio "punto Vincoli"): queste indicazioni non fanno parte del testo.');
-  righe.push('Non scrivere calorie, proteine, deficit o numero di sedute diversi da questi. Nel punto 3 non dare obiettivi numerici di peso o massa grassa: rimanda alla proiezione del punto 6, che è l\'unico punto con i numeri. Non proporre sessioni di cardio non indicate sopra.');
+  righe.push('Non scrivere calorie, proteine, deficit o numero di sedute diversi da questi. Nel punto 3 non dare obiettivi numerici di peso o massa grassa: scrivi "vedi la sezione 6", l\'unica con i numeri. Non proporre sessioni di cardio non indicate sopra.');
   return righe.join('\n');
 }
 
@@ -3402,7 +3410,7 @@ function togliPagine(voce) { return voce.replace(/,?\s*pp?\.\s*\d+(?:\s*[-–]\s
 function controllaCitazioni(testo, fonti, doc) {
   const ammesse = fontiAmmesse(fonti);
   const fisse = fontiAmmesse(fonti && fonti.chat ? { chat: true } : null);
-  const tolte = [], narrative = [], vietate = [], senzaProva = [];
+  const tolte = [], narrative = [], vietate = [], senzaProva = [], passate = [];
   let conProva = 0, nelleFonti = false;   // dopo il titolo c'è l'elenco scritto dall'app: non si tocca
   let paginaTolte = 0, anniTolti = 0, formule = 0, formuleRimaste = 0, senzaAnno = 0;
   const out = String(testo || '').split('\n').map(function (line) {
@@ -3422,8 +3430,9 @@ function controllaCitazioni(testo, fonti, doc) {
         const divieto = divietoCitazione(v, frase);
         if (divieto) { vietate.push(v.trim() + ' (' + divieto + ')'); return; }
         const motivo = esitoProva(v, prove, frase, fonti, fisse);
-        if (motivo) { senzaProva.push(v.trim() + ': ' + motivo + ' — "' + frase.trim().slice(-70) + '"'); if (PROVA_CITAZIONI === 'attiva') return; }
+        if (motivo) { senzaProva.push(v.trim() + ': ' + motivo + ' — frase: "' + frase.trim().slice(-70) + '"' + (prove.length ? ' — prova scritta dal modello: "' + prove.join(' / ').trim().slice(0, 200) + '"' : '')); if (PROVA_CITAZIONI === 'attiva') return; }
         else if (prove.length) conProva++;
+        else if (PROVA_CITAZIONI !== 'spenta' && fonti && Array.isArray(fonti.brani)) passate.push(v.trim() + ' — frase: "' + frase.trim().slice(-70) + '"');   // fonte delle regole o già provata: solo per i collaudi
         let senza = togliPagine(v);
         if (senza !== v) paginaTolte++;
         if (annoNonVerificato(v, ammesse)) { senza = togliAnno(senza); anniTolti++; }
@@ -3443,9 +3452,10 @@ function controllaCitazioni(testo, fonti, doc) {
     if (r !== line) r = r.replace(/ +([.,;:])/g, '$1').replace(/ {2,}/g, ' ');
     return r;
   }).join('\n');
-  if ((vietate.length || senzaProva.length || conProva) && typeof console !== 'undefined') {
+  if ((vietate.length || senzaProva.length || conProva || passate.length) && typeof console !== 'undefined') {
     console.info('Citazioni ' + (doc || '') + ': prova valida ' + conProva + '; fuori argomento tolte ' + vietate.length + (vietate.length ? ' [' + vietate.join(' | ') + ']' : '') +
-      '; prova non valida ' + (PROVA_CITAZIONI === 'attiva' ? 'tolte ' : 'da togliere (solo osservate) ') + senzaProva.length + (senzaProva.length ? ' [' + senzaProva.join(' | ') + ']' : '') + '.');
+      '; prova non valida ' + (PROVA_CITAZIONI === 'attiva' ? 'tolte ' : 'da togliere (solo osservate) ') + senzaProva.length + (senzaProva.length ? ' [' + senzaProva.join(' | ') + ']' : '') +
+      '; passate senza prova ' + passate.length + (passate.length ? ' [' + passate.join(' | ') + ']' : '') + '.');
   }
   if ((formule || formuleRimaste || anniTolti || senzaAnno) && typeof console !== 'undefined') {
     console.info('Citazioni ' + (doc || '') + ': formula generica tolta ' + formule + ', rimasta in altre forme ' + formuleRimaste +
