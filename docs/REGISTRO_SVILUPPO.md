@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 25 dicembre 2026
 
-**Versione:** commit `3d1e1c0`, `249e400`, `5cd683e`, `8159441`, `5dc9234`, `2ce80f3`, `254c098`, `212db75`, `dceabf5`, `d8a607d` su branch `v2` (pubblicati).
+**Versione:** commit `3d1e1c0`, `249e400`, `5cd683e`, `8159441`, `5dc9234`, `2ce80f3`, `254c098`, `212db75`, `dceabf5`, `d8a607d`, `688abc2` su branch `v2` (pubblicati).
 
 **Test:** 434 (tutti superati sull'ultimo commit).
 
@@ -34,6 +34,15 @@ Superato nelle parti previste (calorie, proteine, proiezione, core, serie, ricer
 | 15 | Falso allarme sullo stretching | "… dopo:" non era riconosciuto e l'Assessment si riscriveva per niente | Riconosciuto; gli errori veri si segnalano ancora. Una chiamata in meno nella generazione |
 | 16, 17 | Console delle citazioni | Non mostrava la prova tolta né le citazioni passate senza prova | Ora le mostra. Per l'utente non cambia nulla |
 
+### Chiuso
+
+| Data | Cosa | Problema | Soluzione |
+|---|---|---|---|
+| 25/12 | Ora dei messaggi in chat (Todoist) | Domanda e risposta salvate con la stessa ora | Verificato sul deploy `3a604ab`: utente e coach con orari diversi; profilo in memoria riletto da Gianluca, solo cose dette da lui. Task chiuso |
+| 25/12 | Recupero RAG: ricerche in inglese e lingua della chat (Todoist) | Domande in italiano, studi in inglese | Collaudo superato su F16-C (20/12), F16-E e chat: con la traduzione in inglese voti più alti in tutte le domande, nessuna pagina web usata. Task chiuso; sulla protrusione lombare manca una fonte dedicata (task Knowledge) |
+| 25/12 | Priorità IAM (Todoist) | Da verificare a ogni collaudo | Controlli 1-4 superati in F16-C e F16-E (esito sostenibile corretto). Chiuso e accorpato a F16-D, dove restano il punto 5 e i controlli 6-8 |
+| 25/12 | Collaudo unico passi 1-3 (Todoist) | Assessment A, B, C, chat, vecchio assessment | Conclusi A, B e C, domanda sullo stacco superata il 24 e 25/12, vecchio assessment non più necessario. Chiuso; F16-D diventa un task autonomo |
+
 ### Decisioni
 
 - 7, 9, 12: non si toccano. 6: non era un errore (Helms 2014 indica almeno 30-40 g a pasto).
@@ -45,6 +54,8 @@ Superato nelle parti previste (calorie, proteine, proiezione, core, serie, ricer
 1. Collaudo sul deploy v2: rigenerare F16-E, poi domanda sul collagene e sulle proteine per pasto.
 2. Peer review di Fable sui commit del 24 e 25 dicembre.
 3. Collaudo finale F16-D.
+4. Controllo automatico della coerenza tra assessment e piano (P1).
+5. Recupero RAG: testo intero dei chunk nei metadata, prova A/B (P1).
 
 ---
 
