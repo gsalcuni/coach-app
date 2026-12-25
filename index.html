@@ -5743,6 +5743,7 @@ function testoProfiloPerPrompt(profilo) {
 
 let chatHistory = [];
 let chatAssessmentContext = '';
+let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 8 secondi)
 let saluteAssessmentChat = [];   // dichiarate nell'assessment attuale
 let fontiConversazioneChat = null;   // tutte le fonti ricevute in questa conversazione
 const saluteSegnalateChat = [];  // segnalate in questa conversazione (decisione A)
@@ -5785,9 +5786,13 @@ async function registraInMemoria(domanda, risposta, tsDomanda) {
   } catch (e) { console.warn('Memoria non salvata:', e); }
 }
 
+// Letta a ogni apertura della chat (25/12/2026): prima si leggeva solo con la conversazione vuota, e dopo un nuovo assessment la chat usava ancora il piano vecchio.
+// Riguarda solo i dati dell'assessment: conversazione, storico e profilo in memoria non si toccano. Se la lettura fallisce restano i dati già caricati.
 async function caricaContextoAssessment() {
+  const giaCaricato = /ASSESSMENT ATTUALE/.test(chatAssessmentContext);
   try {
     const raw = await binGet(BIN_ALLENAMENTO);
+    if (!raw && giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.'); return; }
     const data = raw ? JSON.parse(raw) : {};
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
@@ -5800,6 +5805,7 @@ async function caricaContextoAssessment() {
       chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
     }
   } catch(e) {
+    if (giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.', e); return; }
     livelloChat = '';
     chatAssessmentContext = 'Sei un AI Personal Trainer e Coach integrale. Rispondi in italiano, in modo diretto e concreto.';
   }
@@ -5883,6 +5889,7 @@ async function inviaMessaggioChat() {
   const tsInvio = new Date().toISOString();
   input.value = '';
   sendBtn.disabled = true;
+  if (chatInCaricamento) await Promise.race([chatInCaricamento, new Promise(function (r) { setTimeout(r, 8000); })]);
   aggiungiMessaggio('user', testo);
   chatHistory.push({ role: 'user', content: testo });
 
@@ -6065,11 +6072,9 @@ function creaDettatura(Ctor, opzioni) {
   micBtn.addEventListener('click', function () { dett.toggle(input.value); });
 })();
 
-document.getElementById('chat-open-btn').addEventListener('click', async () => {
-  const drawer = document.getElementById('chat-drawer');
-  drawer.classList.add('open');
+async function preparaChat() {
+  await caricaContextoAssessment();
   if (chatHistory.length === 0) {
-    await caricaContextoAssessment();
     await caricaMemoria();
     try { aggiornaContestoDiario(await caricaDiario()); } catch (e) { chatDiarioContext = ''; }
     const precedenti = messaggiPerModello(memoria);
@@ -6080,6 +6085,11 @@ document.getElementById('chat-open-btn').addEventListener('click', async () => {
       aggiungiMessaggio('assistant', 'Ciao! Sono il tuo Coach AI. Posso aiutarti su allenamento, nutrizione, coaching mentale o qualsiasi domanda sul tuo percorso. Di cosa hai bisogno?');
     }
   }
+}
+document.getElementById('chat-open-btn').addEventListener('click', async () => {
+  document.getElementById('chat-drawer').classList.add('open');
+  if (!chatInCaricamento) chatInCaricamento = preparaChat().catch(function (e) { console.warn('Preparazione chat:', e); }).then(function () { chatInCaricamento = null; });
+  await chatInCaricamento;
   document.getElementById('chat-input').focus();
 });
 
