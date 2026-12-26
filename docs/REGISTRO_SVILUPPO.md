@@ -96,6 +96,22 @@ Simulazione per R1 su 7 menu veri (210 opzioni, profilo F16-E): povere di protei
 
 **R1, causa precisata dalla console (15:40).** Il menu originale del modello è stato ricostruito (`tests/fixtures/menu_modello_26dic_prova1.txt`): passato dal codice dà esattamente il file scaricato. Il modello rispetta le proteine (nessuna opzione su 30 sotto il 75%) ma sbaglia le kcal in 21 opzioni; 10 spuntini su 12 sono troppo calorici, in media +31%. Il codice ne corregge 20, però negli spuntini riduce anche la fonte di proteine: le 3 opzioni povere le crea il codice, non il modello. Il rimedio deve ridurre prima gallette e frutta e lasciare per ultime le proteine.
 
+### Ritest F16-E, Prova 2: allergia a latte, uova e soia (15:49, deploy `dac7fd1`)
+
+Superati: nessun cibo vietato in menu, timing, note e assessment; riquadro presente; Supplementazione corretta; polveri di pisello e riso solo a colazione e negli spuntini, 25 g; citazioni del piano nutrizionale 7 su 7 con prova valida; numeri e serie invariati.
+
+| # | Gravità | Difetto | Causa |
+|---|---|---|---|
+| S1 | Alta | Controlli di kcal e proteine mai partiti: 22 opzioni su 30 fuori misura (salmone fino a +61%), 2 colazioni con 15-16 g di proteine su 40. Media 2.612 kcal al giorno invece di 2.240: il deficit scende da 451 a 79 | Il modello ha scritto i titoli dei pasti come `### Colazione – 526 kcal`; `equilibraOpzioniPasto` e `completaProteine` leggono solo `**Colazione – 526 kcal**` e il prompt non fissa il formato. `parsePianoNutrizionale`, usato dalla scheda Nutrizione, li legge tutti. Su 6 formati provati il codice ne riconosce 1. Difetto presente dal 29/11, mai visto perché i 6 menu dei test hanno tutti lo stesso formato |
+| S2 | Media | Avviso ⚠ sulla panca piana con manubri, senza motivo | Le famiglie controllate sono 4 e la panca non c'è (task sugli avvisi) |
+| S3 | Lieve | Righe di calcolo visibili: "(4+3+3+3+3 = 16 serie)" | La regola è solo nel prompt |
+| S4 | Lieve | "Sottrai mentalmente quella quota prima di aggiungere olio" | Il modello gira all'utente l'indicazione sui grassi aggiunta oggi |
+| S5 | Media | Assessment: somatotipo "ottenuto da parametri BIA" | Falso: l'app usa foto e misure. Preso dallo studio sul somatotipo |
+| S6 | Da valutare | Tacchino affettato in 6 opzioni per chi è allergico al latte | Alcuni prodotti riportano "può contenere latte, uova", altri dichiarano di non contenerne: serve una nota specifica |
+| S7 | Costi | Due chiamate al modello (piano dieta e distribuzione dei pasti) il cui testo non viene mostrato | Residuo della v1: si usano solo se manca il piano completo |
+
+Simulazione per S1: con i titoli letti correttamente lo stesso menu passa a 2.401 e 2.053 kcal, 1 opzione fuori misura, 2 sotto il 75% delle proteine. Nessuna modifica al codice.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.

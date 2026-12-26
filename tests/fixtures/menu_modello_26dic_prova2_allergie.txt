@@ -1,0 +1,72 @@
+Menu del modello vero nella Prova 2 del ritest F16-E (26/12/2026, deploy dac7fd1; allergia a latte, uova e soia). I titoli dei pasti sono scritti con ### e i controlli di kcal e proteine non sono partiti: il testo e' quello del modello.
+
+## 2) GIORNO ALLENAMENTO (2390 kcal)
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+### Colazione – 526 kcal | P 40 g | C 62 g | G 13 g
+
+- Fiocchi d'avena 80 g + bevanda di mandorla 300 ml + banana 120 g + burro d'arachidi 15 g
+- Pane integrale 100 g + tacchino affettato 150 g + avocado 60 g + mela 150 g
+- Proteine di pisello in polvere 25 g + bevanda d'avena 300 ml + fiocchi d'avena 60 g + mirtilli 100 g + mandorle 15 g
+
+### Metà Mattina – 239 kcal | P 22 g | C 26 g | G 5 g
+
+- Gallette di riso 40 g + tonno al naturale 115 g + pomodori 100 g
+- Pane integrale 60 g + tacchino affettato 130 g + cetrioli 100 g
+- Proteine di riso in polvere 25 g + bevanda di riso 250 ml + arancia 150 g
+
+### Pranzo – 717 kcal | P 54 g | C 78 g | G 21 g
+
+- Pasta integrale 95 g + petto di pollo 230 g + olio EVO 15 ml + zucchine 150 g + pomodori 100 g
+- Riso bianco 95 g + salmone 270 g + olio EVO 12 ml + broccoli 150 g + carote 100 g
+- Farro 90 g + manzo magro 230 g + olio EVO 12 ml + peperoni 150 g + insalata 80 g
+
+### Metà Pomeriggio – 239 kcal | P 22 g | C 26 g | G 5 g
+
+- Gallette di riso 40 g + tonno al naturale 115 g + cetrioli 100 g
+- Pane integrale 60 g + tacchino affettato 130 g + pomodori 100 g
+- Proteine di pisello in polvere 25 g + bevanda di mandorla 250 ml + mela 150 g + riso soffiato 20 g
+
+### Cena – 669 kcal | P 43 g | C 77 g | G 21 g
+
+- Riso integrale 95 g + salmone 215 g + olio EVO 12 ml + spinaci 150 g + pomodori 100 g
+- Patate 250 g + petto di pollo 185 g + olio EVO 12 ml + broccoli 150 g + carote 100 g
+- Couscous 90 g + merluzzo 240 g + olio EVO 12 ml + peperoni 150 g + zucchine 100 g
+
+---
+
+## 3) GIORNO RIPOSO (2040 kcal)
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+### Colazione – 449 kcal | P 40 g | C 39 g | G 15 g
+
+- Fiocchi d'avena 60 g + bevanda di mandorla 300 ml + banana 100 g + burro d'arachidi 20 g
+- Pane integrale 80 g + tacchino affettato 150 g + avocado 70 g + kiwi 100 g
+- Proteine di pisello in polvere 25 g + bevanda d'avena 300 ml + fiocchi d'avena 50 g + mirtilli 80 g + mandorle 15 g
+
+### Metà Mattina – 204 kcal | P 18 g | C 20 g | G 6 g
+
+- Gallette di riso 30 g + tonno al naturale 95 g + pomodori 100 g
+- Pane integrale 50 g + tacchino affettato 115 g + cetrioli 100 g
+- Proteine di riso in polvere 25 g + bevanda di riso 200 ml + pera 130 g
+
+### Pranzo – 612 kcal | P 54 g | C 46 g | G 24 g
+
+- Pasta integrale 70 g + petto di pollo 230 g + olio EVO 15 ml + zucchine 150 g + insalata 80 g
+- Orzo 70 g + salmone 270 g + olio EVO 12 ml + broccoli 150 g + fagiolini 100 g
+- Quinoa 70 g + manzo magro 230 g + olio EVO 12 ml + peperoni 150 g + cavolfiore 100 g
+
+### Metà Pomeriggio – 204 kcal | P 18 g | C 20 g | G 6 g
+
+- Gallette di riso 30 g + tonno al naturale 95 g + cetrioli 100 g
+- Pane integrale 50 g + tacchino affettato 115 g + finocchi 100 g
+- Proteine di pisello in polvere 25 g + bevanda di mandorla 200 ml + fragole 120 g
+
+### Cena – 571 kcal | P 50 g | C 39 g | G 24 g
+
+- Patate dolci 200 g + petto di pollo 215 g + olio EVO 15 ml + spinaci 150 g + funghi 80 g
+- Riso integrale 65 g + merluzzo 275 g + olio EVO 15 ml + broccoli 150 g + carote 80 g
+- Legumi misti (lenticchie) 250 g + vitello 160 g + olio EVO 12 ml + verdure miste 150 g + pomodori 80 g
+
