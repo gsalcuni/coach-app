@@ -584,7 +584,7 @@ test('Equilibrio opzioni: opzioni non leggibili o non scalabili restano intatte,
   assert.strictEqual(X.equilibraOpzioniPasto(fuoriSezione).testo, fuoriSezione, 'solo nelle sezioni dei giorni');
   assert.strictEqual(X.equilibraOpzioniPasto('').testo, '');
   assert.ok(html.includes('equilibraOpzioniPasto(testoNutrizione)'), 'applicata nel flusso, senza rigenerazione');
-  assert.ok(html.includes("${nomiAlimentiAmmessi().join(', ')}"), 'elenco chiuso di alimenti nel prompt');
+  assert.ok(html.includes("${alimentiPer(allergie).join(', ')}"), 'elenco chiuso di alimenti nel prompt');
 });
 
 // ---- Correzioni dopo il collaudo F16-B (29/11/2026) ----

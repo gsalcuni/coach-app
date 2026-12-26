@@ -99,7 +99,7 @@ test('i parser del piano danno lo stesso risultato con e senza il blocco fonti',
 test('collegamento: fonti raccolte per scheda, nutrizione e documento, blocco come ultimo passo', () => {
   assert.ok(/if \(giro === 0\) \{\s*fonti = d\.fonti_coach \|\| null;/.test(html));
   assert.match(html, /testoScheda = applicaVolumeGruppi\(testoScheda, parametriSalvati\);\n    testoScheda = allineaSeparatoriTabella\(unisciCelleInPiu\(testoScheda\)\);\n    try \{\n      testoScheda = await controllaNoteRetroversione\([^\n]*\n    \} catch \(e\) \{[^\n]*\n    try \{\n      testoScheda = await controllaStretching\([^\n]*\n    \} catch \(e\) \{[^\n]*\n    testoScheda = applicaFontiDocumento\(testoScheda, fontiScheda\);/);
-  assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
+  assert.ok(html.includes('testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);\n    testoNutrizione = applicaBloccoAllergie(testoNutrizione, allergie);\n    testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);'));
   assert.ok(html.split('return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(x, p), p, r), fontiDoc);').length === 2 && html.split('return chiudi();').length === 3);
   assert.ok(html.includes('fontiScheda = unisciFonti(fontiScheda, fontiNuovoS)'));
   assert.ok(html.includes('fontiNutrizione = unisciFonti(fontiNutrizione, fontiTentativo)'));
@@ -191,6 +191,8 @@ test('ogni citazione scritta nei prompt e nei testi dell\'app è tra le fonti fi
       if (/rivista Performance luglio 2020/.test(v)) return;
       // eccezione: frase fissa della proiezione, inserita dopo il controllo; la fonte non va aggiunta a quelle che il modello può sempre citare
       if (v === 'Colenso-Semple 2023' && /uomini e donne aumentano la forza/.test(l)) return;
+      // eccezione: frase fissa sulla soia per chi ha escluso latte e uova, inserita dopo il controllo (26/12/2026)
+      if (v === 'Jäger 2017' && /Latte e uova sono esclusi per te/.test(l)) return;
       if (X.eCitazione(v) && !X.citazioneAmmessa(v, X.FONTI_FISSE_APP)) fuori.push((i + 1) + ': ' + v);
     }));
   });

@@ -8,9 +8,11 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 26 dicembre 2026
 
-**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530` su branch `v2`, in locale: non ancora pubblicati.
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Allergie e intolleranze: in locale, non ancora pubblicate.
 
-**Test:** 455 (tutti superati sull'ultimo commit). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
+**Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
+
+**Test:** 467 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
 ### Sviluppato, da pubblicare e collaudare
 
@@ -22,22 +24,30 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | Fonti fisse nel blocco finale | ACSM 2009, EFSA, AIS ecc. citate nel testo ma assenti dall'elenco delle fonti | Il codice aggiunge quelle che il documento cita davvero, senza doppioni |
 | Stretching e attivazione | "Questi momenti supportano la gestione della lordosi": non sostenuto dagli studi sullo stretching da solo | Una regola unica per piano, assessment e chat; il codice corregge le frasi certe, il modello riscrive le dubbie e il codice controlla. Infortuni e indolenzimento solo con la fonte |
 
+### Sviluppato in locale, da pubblicare: allergie e intolleranze
+
+| Cosa | Prima | Ora |
+|---|---|---|
+| Dove si scrive | Nelle "Preferenze alimentari", come un gusto | Campo dedicato con i 14 allergeni UE, il lattosio e "Altro". Se restano scritte nelle preferenze, il codice le riconosce |
+| Menu | Il modello le riceveva, nessuno controllava | Il codice toglie i cibi vietati dall'elenco; ricontrolla il menu; il modello riscrive una volta solo le righe sbagliate; se sbaglia o tace il codice toglie il cibo |
+| Glutine e lattosio | Nessuna alternativa | Pane e pasta senza glutine in tabella (USDA); latte, yogurt e formaggi freschi "senza lattosio" |
+| Supplementazione | Latte e uovo consigliati a tutti | Solo le proteine che la persona può usare; niente pesce per gli omega-3 a chi è allergico |
+| Chat | Non riceveva preferenze né allergie | Le riceve; se la risposta propone un cibo vietato, il codice aggiunge un avviso |
+
+Prove: 6 menu veri per 121 combinazioni di allergie, con il modello che tace, sbaglia o inventa: nessun cibo vietato resta. Senza allergie dichiarate, richieste al modello e documenti sono identici a prima. Limiti: tracce e ingredienti nascosti non si vedono, per questo c'è la frase fissa sull'etichetta.
+
 ### Decisioni di Gianluca
 
+- Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
 - Ordine dei lavori: 9 punti (fonti fisse, coerenza, registro token, note, test automatici, stretching, testo dei brani, knowledge sulle limitazioni, avvisi sugli altri esercizi), poi ritest F16-E, check mensile, multi-utente, collaudo finale e lancio.
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.
 - Lordosi e antiversione tra gli argomenti da cercare per la knowledge sulle limitazioni.
 
-### Trovato, da decidere
-
-- Allergie e intolleranze: oggi passano al modello come preferenze, senza controllo del codice; la sezione Supplementazione consiglia latte e uovo a tutti e la chat non riceve queste informazioni. Task nuovo su Todoist con la proposta.
-
 ### Next steps
 
-1. Conferma del push dei commit locali.
-2. Decisione su allergie e intolleranze.
-3. Registro dei token, poi testo dei brani e knowledge sulle limitazioni.
+1. Conferma del push di allergie e intolleranze.
+2. Registro dei token, poi testo dei brani e knowledge sulle limitazioni.
 
 ---
 

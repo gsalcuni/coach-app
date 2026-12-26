@@ -167,6 +167,9 @@ function creaGenera(risposte) {
   c.unisciFonti = function () { return null; };
   c.ricercheKnowledge = function () { return ['q1', 'q2']; };
   c.logRicerche = function () {};
+  // allergie (26/12/2026): qui nessuna, il comportamento è provato in tests/allergie.test.js
+  c.allergieDi = function () { return { voci: [], altri: [], testi: [], nessuna: true }; };
+  c.controllaAllergeni = async function (t) { return t; };
   c.etichetteFonti = function () { return []; };
   c.calcolaNutrizione = function () { return { ok: false }; };
   c.chiamaClaude = async function (msgs) { c.chiamate.push(msgs[0].content); return { testo: risposte[Math.min(c.chiamate.length - 1, risposte.length - 1)] }; };

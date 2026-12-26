@@ -40,7 +40,7 @@ test('contesto chat: stessa sezione del piano, con le dosi del profilo', () => {
 });
 
 test('la regola e il contesto sono collegati alla chat', () => {
-  assert.match(html, /\$\{REGOLA_PRIORITA_CHAT\}\$\{contestoSaluteChat\(saluteSegnalateChat\)\}\n\n\$\{REGOLA_INTEGRATORI_CHAT\}/);
+  assert.match(html, /\$\{REGOLA_PRIORITA_CHAT\}\$\{contestoSaluteChat\(saluteSegnalateChat\)\}\$\{allergieSegnalateChat[^\n]*\}\n\n\$\{REGOLA_INTEGRATORI_CHAT\}/);
   assert.match(html, /contestoPianoChat\(r\.piano_allenamento_completo\) \+ datiCalcolatiChat\(r\.piano_allenamento_completo, p\) \+ contestoIntegratoriChat\(p,/);
 });
 
@@ -112,7 +112,7 @@ test('regola: caso 3 con citazioni solo delle fonti ricevute; collegamento in ch
   assert.doesNotMatch(ctx.R, /è un errore/);
   assert.doesNotMatch(ctx.R, /se è pertinente, citando la fonte/);
   assert.match(html, /if \(!extra\) \{ fontiChat = data\.fonti_coach \|\| null;/);
-  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiChat && Object\.assign\(\{\}, fontiChat, \{ web: fontiWebUsate\(risposta, fontiChat\.web\) \}\)\)\);/);
+  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ avvisoAl \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiChat && Object\.assign\(\{\}, fontiChat, \{ web: fontiWebUsate\(risposta, fontiChat\.web\) \}\)\)\);/);
   assert.match(html, /chatHistory\.push\(\{ role: 'assistant', content: risposta \}\);/);
 });
 

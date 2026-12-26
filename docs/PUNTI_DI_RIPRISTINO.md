@@ -20,6 +20,8 @@ A quale versione tornare se un nuovo deploy dà problemi. Il punto più recente 
 
 Ultima versione collaudata da Gianluca con il modello vero: `3a604ab` (F16-C, F16-E e chat, 24-25/12).
 
+**Attenzione dopo un ripristino:** `688abc2` non conosce il campo "Allergie e intolleranze" e non lo passa al modello. Chi ha un'allergia deve scriverla in "Preferenze alimentari" e controllare il menu a mano. I dati salvati restano leggibili.
+
 ## Come si torna indietro
 
 Il ripristino è un nuovo commit con i file del punto scelto: la storia resta e si può riprendere il lavoro da dove era. Provato il 26/12 su una copia: 434 test superati, diversi solo i documenti e il file dei test automatici.
