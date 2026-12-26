@@ -8,13 +8,13 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 26 dicembre 2026
 
-**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Allergie e intolleranze, sostituti e proteine dei pasti (`26773b3`, `7c483f3`, `83ffbd7`, `f246a5c`): in locale, non ancora pubblicate.
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Nel pomeriggio, secondo pacchetto: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` in poi).
 
 **Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
 **Master Document:** Rev. 8.7, aggiornato al commit `f246a5c`.
 
-**Test:** 489 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
+**Test:** 490, tutti superati. Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
 ### Pubblicato il 26/12, da collaudare con il modello vero
 
@@ -26,7 +26,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 | Fonti fisse nel blocco finale | ACSM 2009, EFSA, AIS ecc. citate nel testo ma assenti dall'elenco delle fonti | Il codice aggiunge quelle che il documento cita davvero, senza doppioni |
 | Stretching e attivazione | "Questi momenti supportano la gestione della lordosi": non sostenuto dagli studi sullo stretching da solo | Una regola unica per piano, assessment e chat; il codice corregge le frasi certe, il modello riscrive le dubbie e il codice controlla. Infortuni e indolenzimento solo con la fonte |
 
-### Sviluppato in locale, da pubblicare: allergie e intolleranze
+### Secondo pacchetto: allergie e intolleranze
 
 | Cosa | Prima | Ora |
 |---|---|---|
@@ -38,7 +38,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 Prove: 6 menu veri per 121 combinazioni di allergie, con il modello che tace, sbaglia o inventa: nessun cibo vietato resta. Senza allergie dichiarate, richieste al modello e documenti sono identici a prima. Limiti: tracce e ingredienti nascosti non si vedono, per questo c'è la frase fissa sull'etichetta.
 
-### Sviluppato in locale, da pubblicare: sostituti e fonti di proteine per chi ha allergie
+### Secondo pacchetto: sostituti e fonti di proteine per chi ha allergie
 
 | Cosa | Prima | Ora |
 |---|---|---|
@@ -62,7 +62,7 @@ Da valutare: a un vegano senza allergie la Supplementazione consiglia ancora lat
 **Altri macronutrienti.** Sui 6 menu veri, giorni di allenamento: proteine 181 su 173 g, carboidrati 334 su 372, grassi 87 su 66. Il modello non riceve i grassi per pasto e nessuno li controlla.
 **Vegani.** Giornate costruite con un calcolo di ottimizzazione, porzioni normali e ogni fonte di proteine una volta al giorno, 6 profili per 2 giornate. Con l'elenco di oggi si arriva in media al 76% delle proteine (minimo 57%) e i carboidrati salgono al 139%. Con tempeh, seitan, edamame, lupini e soia ristrutturata: 104%, ma 10 pasti su 60 restano sotto il 75%. Con una polvere al giorno in più: 107%, 1 pasto su 60. Hevia-Larraín 2021 (19 vegani e 19 onnivori, 12 settimane, 1,6 g/kg, vegani con integrazione di soia): stessi aumenti di massa e forza. SINU 2017: ai vegetariani serve una fonte affidabile di vitamina B12. Letti i riassunti.
 
-### Sviluppato in locale, da pubblicare: dieta vegana e spuntini
+### Secondo pacchetto: dieta vegana, spuntini e grassi
 
 | Cosa | Prima | Ora |
 |---|---|---|
@@ -71,6 +71,7 @@ Da valutare: a un vegano senza allergie la Supplementazione consiglia ancora lat
 | Tofu | 17,3 g di proteine per 100 g | 12,7 g (altra voce USDA, stesse kcal): più vicino ai prodotti comuni, mediana di 113 prodotti 10,1 |
 | Supplementazione | Latte, siero di latte e uovo anche ai vegani | Soia, poi pisello e riso; vitamina B12 con rinvio al medico, senza dose (Agnoli 2017, SINU) |
 | Scheda Nutrizione | Alternative con carne e latticini | Alternative con le fonti vegetali |
+| Grassi per pasto | Il modello riceveva solo il totale del giorno: 77 g su 65 in allenamento, 65 su 75 a riposo (onnivoro, 82 kg) | Riceve i grassi di ogni pasto e l'indicazione di contare anche quelli già negli alimenti. Nessun controllo del codice: si valuta dopo il ritest |
 | Spuntini a riposo | 8% delle kcal, 10% dei grassi: 6 g di carboidrati nel profilo F16-E | 10% delle kcal, 8% dei grassi (pranzo 32%): 20 g. Totali del giorno invariati |
 
 Simulazione vegani, 3 profili (uomo 82 kg definizione, donna 60 kg perdita di peso, uomo 70 kg massa), richiesta vera dell'app e menu scritti da Claude Opus al posto del modello, 90 opzioni: kcal fuori dall'8% da 36 a 0; sotto il 75% delle proteine da 31 a 2; proteine del giorno tra 1,8 e 2,0 g/kg. Con carne, latte e miele messi apposta: zero cibi animali nel risultato. Caso peggiore, 6 menu onnivori e modello che non risponde: 540 opzioni, zero cibi animali, 48 povere di proteine. Mai obbligati a tre porzioni di polvere al giorno.
@@ -84,6 +85,7 @@ La prova sulla pagina intera ha trovato "Black Angus" tra le alternative dei veg
 - Intolleranza al latte uguale a intolleranza al lattosio. Proteine in polvere nel menu solo a colazione e spuntini, per chi esclude latte e uova: di soia, se non è esclusa, in alternativa di pisello o riso; oppure un altro alimento proteico.
 - Il codice corregge le proteine dei pasti anche a chi non ha allergie; si verifica nel ritest F16-E.
 - Vegani e spuntini: prima simulare su 2-3 profili, poi sviluppare solo se la simulazione riesce.
+- Grassi: solo la riga nella richiesta al modello. Pubblicazione del secondo pacchetto (14:00).
 - Ordine dei lavori: 9 punti (fonti fisse, coerenza, registro token, note, test automatici, stretching, testo dei brani, knowledge sulle limitazioni, avvisi sugli altri esercizi), poi ritest F16-E, check mensile, multi-utente, collaudo finale e lancio.
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.

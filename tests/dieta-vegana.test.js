@@ -102,3 +102,8 @@ test('scheda Nutrizione: alternative dei macronutrienti senza cibi animali e con
   assert.ok(!J(X.alternativeMacro(c.A.proteine, chi('vegano', ['soia', 'glutine']), 'proteine')).some(x => /seitan|tofu|tempeh|soia|edamame/i.test(x.nome)));
   assert.strictEqual(X.alternativeMacro(c.A.proteine, chi('vegetariano'), 'proteine'), c.A.proteine);
 });
+
+test('richiesta del menu: kcal, carboidrati, proteine e grassi di ogni pasto, con la stessa ripartizione dell\'app', () => {
+  assert.match(html, /Grassi indicativi per pasto: allenamento \$\{_grassiPasti\(_nut\.allenamento, 'All'\)\}; riposo \$\{_grassiPasti\(_nut\.riposo, 'Rip'\)\}: conta anche quelli già contenuti negli altri alimenti/);
+  assert.match(html, /const _grassiPasti = function \(g, tipo\) \{ return macroPerPasto\(g, tipo\)/);
+});
