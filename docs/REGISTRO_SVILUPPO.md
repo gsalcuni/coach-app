@@ -133,6 +133,33 @@ Superati: nessun cibo animale in menu, note e assessment; soia per prima, B12 e 
 
 Simulazione per S1 sul menu vegano: 1 opzione fuori misura, 2 sotto il 75% delle proteine, 1,93 g/kg.
 
+### Ritest F16-E: elenco unico dei difetti (16:17)
+
+Difetto trovato da Gianluca nell'app: il paragrafo del razionale compare come ultimo esercizio in ogni seduta (Prova 3). Causa: `parsePianoSessioni` accetta il formato compatto "Giorno 1 — Push: esercizi" e scambia per quello le righe "**Giorno 1 — Push**: concentra petto…" del razionale. Rimedio provato su 14 piani: la riga apre una seduta solo se contiene serie e ripetizioni; cambia solo il piano della Prova 3 (da 6, 6, 7, 6 esercizi a 5, 5, 6, 5).
+
+| N. | Codice | Difetto | Pacchetto |
+|---|---|---|---|
+| 1 | S1 | Titoli dei pasti non letti: calorie e proteine senza controllo | 1 |
+| 2 | R1 | Spuntini: il codice taglia anche le proteine | 1 |
+| 3 | S10 | Lettere accentate perse | 1 |
+| 4 | S14 | Razionale letto come esercizio | 1 |
+| 5 | S7 | Due chiamate inutili | 2 |
+| 6 | S9 | Accesso scaduto a metà generazione | 2 |
+| 7 | S2 | Avvisi ⚠ immotivati | 3 |
+| 8 | S5 | Somatotipo "tramite BIA" (4 assessment su 8 dal 20/12) | 3 |
+| 9 | S11 | Nesso tra protrusione e postura | 3 |
+| 10 | S3, S4, R6 | Istruzioni interne visibili | 3 |
+| 11 | S12 | Carboidrati "concentrati" dove non lo sono | 3 |
+| 12 | S13, R7 | Imprecisioni di testo | 3 |
+| 13 | S6 | Nota sugli affettati per chi è allergico | 3 |
+| 14 | R2 | Citazioni in chat poco verificate | 4 |
+| 15 | R3 | Fonti citate e non elencate in chat | 4 |
+| 16 | R4 | La ricerca web non parte | 4 |
+| 17 | R5 | Proteine per pasto contraddittorie in chat | 4 |
+| 18 | S8 | La chat non conosce il menu | 4 |
+
+Problema, soluzione e rischio di ognuno sono nei quattro task "Difetti ritest" su Todoist.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
