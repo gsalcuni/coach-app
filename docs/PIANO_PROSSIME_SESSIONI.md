@@ -1,5 +1,70 @@
 # Coach App — Piano delle prossime sessioni
 
+**Aggiornato il 26/12/2026, 14:30**, dopo la pubblicazione del commit `dac7fd1` su v2. Questa prima parte è il piano valido. La parte "Storico" più sotto è il piano scritto il 20/12 e le decisioni del 24 e 25/12: resta per intero.
+Priorità e stato restano su Todoist (progetto "🏋 Coach App — Backlog"); questo documento non li sostituisce.
+
+Regole che valgono per tutte le attività: solo branch v2; una attività alla volta; prima la simulazione, poi la decisione, poi lo sviluppo; test con il codice; commit in locale e push solo quando lo dice Gianluca; peer review di Fable; Master Document e registro aggiornati a fine sessione.
+
+## Dove siamo
+
+| Wave | Contenuto | Stato al 26/12, 14:30 |
+|---|---|---|
+| 1 | Test automatici, fonti fisse, coerenza, note, stretching, allergie | Sviluppata e pubblicata (`dac7fd1`). Da confermare con il modello vero |
+| 2 | Registro dei token e una generazione vera | Prossima |
+| 3 | Testo dei brani, documenti sulle limitazioni, avvisi su altri esercizi, benchmark | Dopo il registro; serve Gianluca su Colab |
+| 4 | Ritest F16-E | Criteri pronti su Todoist, tre prove |
+| 5 | Check mensile e diario | Dopo il ritest |
+| 6 | Multi-utente, limiti di spesa, blocco dell'assessment, casi limite dei macronutrienti | Dopo il check mensile |
+| 7 | Collaudo finale (F16-D, F16-C, profilo femminile) e lancio | Ultima |
+
+**Rischio principale oggi:** le modifiche del 25 e 26/12 non sono mai state provate con il modello vero. Più se ne aggiungono, più è difficile capire quale ha causato un difetto.
+
+## Prossimi passi, in ordine
+
+### 1. Peer review di Fable (prima di ogni prova)
+
+- Cosa rivedere: `git diff 8db1539..dac7fd1 -- index.html netlify` (26 commit di codice dal 24 al 26/12, circa 2.100 righe aggiunte).
+- Dove guardare per primo, per rischio:
+  1. `completaProteine`, `sostituisciOpzione`, `riduciNonProteici`: riscrivono i menu di tutti gli utenti, anche senza allergie.
+  2. Riconoscimento delle allergie dal testo libero e della parola "vegano" (negazioni, "non sono vegano", "vegano ma mangio uova").
+  3. Coerenza tra sedute ed esercizi: riscrive frasi dell'assessment.
+  4. Decisione B: citazioni tolte quando manca la prova.
+  5. Ricerca in chat in due lingue e `claude-proxy.js`.
+- Domande per Fable: casi in cui il codice peggiora un testo giusto; casi non coperti dai test; regole senza una fonte dichiarata.
+- Esito: elenco dei difetti con gravità. Quelli gravi si correggono prima della generazione vera.
+
+### 2. Registro dei token (task P2)
+
+- **Problema**: nessuno sa quanto costa un assessment. Il 24/11 il credito è finito durante i collaudi.
+- **Idea**: Anthropic restituisce i token usati in ogni risposta. L'app li somma per chiamata e per assessment e li scrive in console; il prezzo per milione di token è un parametro.
+- **Da decidere dopo la simulazione**: dove salvarli. Proposta: da subito nel bin, con il campo `userId`, così servono anche per i limiti per utente (wave 6).
+- **Rischio**: basso, sola lettura della risposta. Da coprire: risposta senza dati sui token, richieste interrotte a 30 secondi (il costo può esserci ma non arriva).
+- **Collaudo**: il totale del registro va confrontato con la pagina Usage della Console Anthropic nella stessa ora.
+
+### 3. Generazione vera
+
+- Con il registro attivo si esegue la Prova 1 del ritest (task P1): misura i costi e collauda le modifiche del 25 e 26/12 con la stessa spesa.
+- Proposta da confermare con Gianluca: fare in quella sessione anche le Prove 2 (latte, uova, soia) e 3 (vegano), perché non dipendono dalla knowledge. Dopo la wave 3 resterebbe un controllo breve su fonti e avvisi.
+
+### 4. Wave 3, knowledge
+
+Dettaglio al punto 5 dello storico (testo intero dei brani), con le decisioni del 26/12: interruttore 33, 60 o 100%, una sola indicizzazione, lordosi tra gli argomenti, avvisi su affondi, panca, dip e trazioni solo con fonti.
+
+## Attività del piano del 20/12: cosa è stato fatto
+
+| Attività dello storico | Esito |
+|---|---|
+| 1. Etichette delle fonti per il modello | Fatta il 24/12 (`227bf7c`) |
+| 2. Blocco delle fonti completo | Fatta il 26/12 (`e0b9b3f`), in test |
+| 3. Tabella delle limitazioni e collaudo F16-E | Fatta il 24 e 25/12; ritest da fare |
+| 4. Lingua delle domande in chat | Fatta il 24/12 (`6a33dc7`) |
+| 5. Testo intero dei brani | Wave 3 |
+| 6. Collaudo finale | Wave 7 |
+
+---
+
+# Storico: piano del 20/12/2026 e decisioni del 24-25/12
+
 Scritto il 20/12/2026, a fine sessione, dopo il collaudo F16-C delle 21:50 (commit `f778f81` su v2).
 Serve a riprendere il lavoro senza ricostruire il contesto. Per ogni attività: problema, soluzione tecnica, rischi e impatti, come si collauda.
 Le priorità e lo stato restano su Todoist (progetto "🏋 Coach App — Backlog"); questo documento non li sostituisce.

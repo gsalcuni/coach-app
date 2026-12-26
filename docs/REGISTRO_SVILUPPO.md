@@ -8,11 +8,11 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 26 dicembre 2026
 
-**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Nel pomeriggio, secondo pacchetto: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` in poi).
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Secondo pacchetto, pubblicato alle 14:02: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` a `dac7fd1`; test superati anche su GitHub).
 
 **Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
-**Master Document:** Rev. 8.7, aggiornato al commit `f246a5c`.
+**Master Document:** Rev. 8.8, aggiornato al commit `dac7fd1` (nella giornata anche Rev. 8.6 e 8.7).
 
 **Test:** 490, tutti superati. Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
@@ -94,11 +94,16 @@ La prova sulla pagina intera ha trovato "Black Angus" tra le alternative dei veg
 ### Documentazione
 
 - Master Document Rev. 8.6: punto di ripristino, sezione 5.15 sulle allergie, sezione 7 nel nuovo ordine in 7 wave (35 task), Fase 11.
+- Master Document Rev. 8.7: sostituti e proteine dei pasti. Rev. 8.8: dieta vegana, spuntini, grassi per pasto, stato dopo la pubblicazione, roadmap con lo stato di ogni wave (36 task).
+- Todoist: ritest riscritto in tre prove (nessuna allergia; latte, uova e soia; vegano); allergie, citazioni, coerenza e stretching spostati in "In test"; decisioni di oggi in testa al task sul blocco dell'assessment; task nuovo sui casi limite dei macronutrienti. Nessun task chiuso.
+- `docs/PIANO_PROSSIME_SESSIONI.md`: nuova parte iniziale con i prossimi passi; il piano del 20/12 resta come storico.
 
 ### Next steps
 
-1. Conferma del push di allergie e intolleranze.
-2. Registro dei token, poi testo dei brani e knowledge sulle limitazioni.
+1. Peer review di Fable sui commit dal 24 al 26/12 (`8db1539..dac7fd1`).
+2. Registro dei token, poi una generazione vera che vale anche come Prova 1 del ritest.
+3. Wave 3: testo dei brani, knowledge sulle limitazioni, avvisi su altri esercizi.
+4. Da confermare con Gianluca: Prove 2 e 3 del ritest già nella stessa sessione della generazione vera; chiusura del task sui test automatici; repository pubblico.
 
 ---
 
