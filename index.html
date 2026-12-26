@@ -373,6 +373,15 @@
 
   .es-presc { font-size:12.5px; color:var(--muted); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-variant-numeric:tabular-nums; }
   .es-sr { font-weight:700; color:var(--ink); }
+  .es-avviso-breve { font-weight:600; color:#8a3b12; }
+  .es-come { margin:0 0 14px; }
+  .es-come-t { font-size:13px; font-weight:700; color:var(--ink); margin:0 0 4px; }
+  .es-come ul { margin:0; padding:0; list-style:none; }
+  .es-come li { position:relative; font-size:14.5px; line-height:1.45; color:var(--ink); padding:3px 0 3px 16px; }
+  .es-come li::before { content:""; position:absolute; left:2px; top:12px; width:5px; height:5px; border-radius:50%; background:#8a7355; }
+  .es-come li.es-avviso { padding-left:0; color:#8a3b12; font-weight:600; }
+  .es-come li.es-avviso::before { display:none; }
+  .es-quando { display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; background:#F1EDE5; font-size:12.5px; font-weight:700; color:#5a5248; }
   .es-ultima, .es-nessuno { display:flex; align-items:center; gap:6px; margin-top:8px; }
   .es-ultima.has { color:var(--forest); font-weight:600; }
   .es-nessuno { color:#9A958B; }
@@ -2231,6 +2240,22 @@ function estraiPrescrizioni(pianoTesto) {
 function cercaPrescrizione(prescrizioni, sessione, nome) {
   if (!prescrizioni) return null;
   return (prescrizioni[sessione] && prescrizioni[sessione][nome]) || (prescrizioni.CORE && prescrizioni.CORE[nome]) || (prescrizioni.MOB && prescrizioni.MOB[nome]) || null;
+}
+// Nota tecnica divisa per il riquadro "Come si esegue" (26/12/2026): un punto per ogni indicazione separata da ";", l'avviso ⚠ a parte, il momento
+// ("Prima/Dopo l'allenamento") in evidenza. Solo visualizzazione: il testo del piano e la sua lettura non cambiano, e nessuna parola si perde.
+function passiNota(nota) {
+  let t = String(nota || '').trim(), quando = '';
+  t = t.replace(/\s*(?:[—–-]|\.|;)?\s*((?:Prima dell|Dopo l)['’]allenamento)\.?\s*$/i, function (m, q) { quando = q.charAt(0).toUpperCase() + q.slice(1); return ''; });
+  const pezzi = []; let cur = '', livello = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charAt(i);
+    if (c === '(') livello++; else if (c === ')' && livello) livello--;
+    if ((c === ';' && !livello) || c === '⚠') { pezzi.push(cur); cur = c === '⚠' ? c : ''; } else cur += c;
+  }
+  pezzi.push(cur);
+  const passi = pezzi.map(function (x) { return x.replace(/\s*[—–-]\s*$/, '').trim(); }).filter(Boolean)
+    .map(function (x) { return { testo: x.charAt(0).toUpperCase() + x.slice(1), avviso: x.charAt(0) === '⚠' }; });
+  return { passi: passi, quando: quando, avviso: passi.some(function (x) { return x.avviso; }) };
 }
 // PRESC-END
 
@@ -4136,8 +4161,9 @@ function creaEsercizioCard(nome) {
   const head = document.createElement('button');
   head.className = 'es-head';
   const presc = cercaPrescrizione(PRESCRIZIONI, SESSIONE_ID[giornoCorrente] || String(giornoCorrente).toUpperCase(), nome);
+  const nota = passiNota(presc && presc.note);
   const prescHtml = presc
-    ? '<div class="es-presc"><span class="es-sr">' + escHtml(presc.sr) + '</span>' + (presc.note ? '<span class="es-nota"> · ' + escHtml(presc.note) + '</span>' : '') + '</div>'
+    ? '<div class="es-presc"><span class="es-sr">' + escHtml(presc.sr) + '</span>' + (nota.avviso && !isOpen ? '<span class="es-avviso-breve"> · ⚠ Leggi l\'avviso</span>' : '') + '</div>'
     : '';
   const iconaStorico = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
   head.innerHTML =
@@ -4175,6 +4201,15 @@ function creaEsercizioCard(nome) {
 
   const body = document.createElement('div');
   body.className = 'es-body' + (isOpen ? ' open' : '');
+  // Nota tecnica solo qui, a esercizio aperto e a tutta larghezza: accanto alle serie era sempre tagliata a due righe
+  if (isOpen && (nota.passi.length || nota.quando)) {
+    const come = document.createElement('div');
+    come.className = 'es-come';
+    come.innerHTML = (nota.passi.some(function (x) { return !x.avviso; }) ? '<p class="es-come-t">Come si esegue</p>' : '') +
+      (nota.passi.length ? '<ul>' + nota.passi.map(function (x) { return '<li' + (x.avviso ? ' class="es-avviso"' : '') + '>' + escHtml(x.testo) + '</li>'; }).join('') + '</ul>' : '') +
+      (nota.quando ? '<span class="es-quando">' + escHtml(nota.quando) + '</span>' : '');
+    body.appendChild(come);
+  }
 
   const pesoInputEs = document.createElement('input');
   pesoInputEs.type = 'number'; pesoInputEs.inputMode = 'decimal'; pesoInputEs.placeholder = 'kg';
