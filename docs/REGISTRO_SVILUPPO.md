@@ -8,9 +8,11 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 26 dicembre 2026
 
-**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Allergie e intolleranze: in locale, non ancora pubblicate.
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Allergie e intolleranze, sostituti e proteine dei pasti (`26773b3`, `7c483f3`, `83ffbd7`, `f246a5c`): in locale, non ancora pubblicate.
 
 **Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
+
+**Master Document:** Rev. 8.7, aggiornato al commit `f246a5c`.
 
 **Test:** 482 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
