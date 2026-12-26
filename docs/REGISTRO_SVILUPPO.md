@@ -12,7 +12,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 **Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
-**Test:** 467 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
+**Test:** 480 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
 ### Pubblicato il 26/12, da collaudare con il modello vero
 
@@ -36,9 +36,27 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 Prove: 6 menu veri per 121 combinazioni di allergie, con il modello che tace, sbaglia o inventa: nessun cibo vietato resta. Senza allergie dichiarate, richieste al modello e documenti sono identici a prima. Limiti: tracce e ingredienti nascosti non si vedono, per questo c'è la frase fissa sull'etichetta.
 
+### Sviluppato in locale, da pubblicare: sostituti e fonti di proteine per chi ha allergie
+
+| Cosa | Prima | Ora |
+|---|---|---|
+| Tabella alimenti | Solo kcal | Anche le proteine, per 81 alimenti (USDA SR Legacy; 46 valori confermati da due copie indipendenti, nessuna differenza), più bevande vegetali, yogurt di soia, proteine di pisello e di riso in polvere (mediana di 7 prodotti USDA Branded Foods ciascuna) |
+| Richiesta al modello | Elenco senza i cibi vietati | Anche "al posto di X usa Y" e fonti di proteine ammesse con i grammi per 100 g (da 570 a 880 caratteri, solo con allergie). Per tutti: proteine di ogni pasto, e whey fuori dall'elenco (contraddiceva il divieto di proteine in polvere) |
+| Controllo dopo | Il codice toglieva il cibo o l'opzione | Il codice sostituisce a pari proteine, kcal o volume, tenendo conto di dolce, salato, pasto e preferenze; poi completa le opzioni sotto il 75% delle proteine del pasto, restando sulle kcal |
+| Intolleranza al latte | Valeva come allergia: via tutti i latticini | Vale come lattosio. Pulsanti "Lattosio (intolleranza al latte)" e "Allergia al latte" |
+| Pisello e riso in polvere | Assenti | Solo se latte, uova e soia sono tutti esclusi; solo a colazione e spuntini, 25 g |
+| Scheda Nutrizione, alternative dei macronutrienti | Elenco fisso: yogurt, whey, uova e pane anche a chi li ha esclusi | Filtrato |
+| Altro | "legumi" toglieva solo le lenticchie; favismo al modello; cibi nascosti riconosciuti 99 su 143 | Legumi e favismo li conosce il codice; 130 su 143; pasta "di riso o mais senza glutine"; avviso sul frumento deglutinato per chi è allergico al grano |
+
+Simulazione con 6 menu veri (180 opzioni) e il modello che non risponde mai, cioè il caso peggiore: nessun cibo vietato, nessuna opzione persa in tutte le combinazioni. Opzioni sotto il 75% delle proteine del pasto: oggi senza allergie 58; latte + uova + soia 14; latte 25; glutine 16; lattosio 15; latte + uova 61; glutine + latte + uova 70. Con pisello e riso ammessi anche per latte + uova: 12 e 21.
+Fonti: Babault 2015 letto per intero (161 uomini tra 18 e 35 anni: pisello non diverso dal siero di latte, ma nel gruppo intero P = 0,09 contro il placebo); Jäger 2017 nella knowledge.
+Da decidere: pisello e riso anche per chi esclude latte e uova; completamento delle proteine anche per chi non ha allergie.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
+- Proteine del menu: si controllano ora, con il caso più difficile (latte, uova e soia), non come task di livello 3.
+- Intolleranza al latte uguale a intolleranza al lattosio. Pisello e riso in polvere nel menu solo a colazione e spuntini e solo per chi non può usare latte, uova e soia.
 - Ordine dei lavori: 9 punti (fonti fisse, coerenza, registro token, note, test automatici, stretching, testo dei brani, knowledge sulle limitazioni, avvisi sugli altri esercizi), poi ritest F16-E, check mensile, multi-utente, collaudo finale e lancio.
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.

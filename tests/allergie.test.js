@@ -62,7 +62,7 @@ test('riconoscimento dei cibi: versioni senza, alternative vegetali, parole simi
 
 test('elenco per il modello: niente cibi vietati, e versioni senza glutine o lattosio', () => {
   const g = J(X.alimentiPer(al(['glutine'])));
-  ['pane senza glutine', 'pasta senza glutine', 'riso bianco', 'quinoa', 'patate'].forEach(x => assert.ok(g.includes(x), x));
+  ['pane senza glutine', 'pasta di riso o mais senza glutine', 'riso bianco', 'quinoa', 'patate'].forEach(x => assert.ok(g.includes(x), x));
   ['pane bianco', 'pasta', 'farro', 'orzo', 'couscous', "fiocchi d'avena"].forEach(x => assert.ok(!g.includes(x), x));
   assert.ok(J(X.alimentiPer(al(['lattosio']))).includes('yogurt greco 0% senza lattosio'));
   X.ALLERGENI.forEach(a => { const s = al([a.k]); X.alimentiPer(s).forEach(x => { assert.deepStrictEqual(J(X.cibiVietati(x, s)), [], a.k + ': ' + x); assert.ok(X.trovaAlimento(x), 'kcal note: ' + x); }); });
@@ -134,7 +134,10 @@ test('Supplementazione: niente latte, uova o pesce a chi li ha esclusi', () => {
   assert.match(polvere(s(['uova'])), /latte, siero di latte o caseina \(Kerksick 2018\)/);
   assert.match(polvere(s(['latte', 'uova'])), /resta la soia[^\n]*\(Jäger 2017\)/);
   assert.ok(X.fontiFisseCitate(s(['latte', 'uova'])).some(f => /Jäger 2017/.test(f.nome)), 'la fonte entra nell\'elenco finale');
-  assert.match(polvere(s(['latte', 'uova', 'soia'])), /copri le proteine con i pasti/);
+  const veg = s(['latte', 'uova', 'soia']);
+  assert.match(polvere(veg), /proteine di pisello o proteine di riso\. Le prove sono poche[^\n]*\(Babault 2015\)[^\n]*\(Jäger 2017\)/);
+  ['Babault 2015', 'Jäger 2017'].forEach(n => assert.ok(X.fontiFisseCitate(veg).some(f => f.nome.includes(n)), n + ' nell\'elenco finale'));
+  assert.ok(!/pisello/.test(polvere(X.sezioneIntegratori({ obiettivo: 'definizione', peso: 82, eta: 49, allergie: { voci: ['latte', 'uova', 'soia'], altro: 'legumi' } }, 180))), 'chi esclude i legumi esclude il pisello');
   assert.match(s(['pesce']), /pesce grasso, che per te è escluso/); assert.ok(!/salmone/.test(s(['pesce'])));
 });
 
