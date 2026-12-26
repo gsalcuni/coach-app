@@ -114,6 +114,25 @@ Chat (15:54), "Cosa mangio come spuntino?": superato. Nessun cibo vietato in 4 p
 
 Simulazione per S1: con i titoli letti correttamente lo stesso menu passa a 2.401 e 2.053 kcal, 1 opzione fuori misura, 2 sotto il 75% delle proteine. Nessuna modifica al codice.
 
+### Ritest F16-E, Prova 3: vegano (16:10, deploy `dac7fd1`)
+
+Primo tentativo interrotto alle 16:00 dall'accesso a Netlify scaduto a metà generazione (401 su `claude-proxy`): l'avviso funziona, ma il piano si perde (S9).
+
+Superati: nessun cibo animale in menu, note e assessment; soia per prima, B12 e omega-3 corretti, nessun riquadro allergie; proteine 1,85 g/kg al giorno (almeno 1,6); serie 16/16/16/16; numeri della proiezione invariati.
+
+| # | Gravità | Difetto | Causa |
+|---|---|---|---|
+| S1 | Alta | Di nuovo titoli con `###`: 24 opzioni su 30 fuori misura, media 2.678 kcal al giorno, deficit 13 invece di 451 | Come nella Prova 2: 2 generazioni su 3 |
+| S10 | Alta | Caratteri accentati rotti nell'assessment ("pu�� rallentare") | Le funzioni leggono la risposta a blocchi con `data += c`: se un blocco taglia a metà una lettera accentata, la lettera si perde. Riprodotto con la funzione vera; il salvataggio parziale rilegge e riscrive il bin, quindi il danno diventa permanente |
+| S2 | Media | Avviso ⚠ sulla leg extension senza motivo; il razionale parla di "avviso previsto dalla regola sulle limitazioni fisiche" | 2 generazioni su 3; istruzione interna visibile |
+| S5 | Media | Somatotipo "ottenuto tramite BIA" | 2 generazioni su 3; viene dallo studio sul somatotipo |
+| S11 | Media | "La protrusione L5-S1 è coerente con questo pattern" posturale | Il filtro del 24/12 cerca il disco dopo il verbo, qui viene prima |
+| S12 | Lieve | "Carboidrati concentrati" a metà pomeriggio, che ne ha 26 g su 269 | Contraddice i valori del piano (regressione del punto 5 del 25/12) |
+| S13 | Lieve | "- - Proteine di soia"; "alto valore biologico" riferito a legumi e seitan | Testo del modello |
+| S7 | Costi | La chiamata non mostrata scrive anche dosi di integratori e consigli sulla protrusione | Non arriva all'utente, ma si paga e si salva |
+
+Simulazione per S1 sul menu vegano: 1 opzione fuori misura, 2 sotto il 75% delle proteine, 1,93 g/kg.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.

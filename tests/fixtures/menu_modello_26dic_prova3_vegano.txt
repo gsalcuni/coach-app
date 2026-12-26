@@ -1,0 +1,62 @@
+Primo menu vegano del modello vero (Prova 3 del ritest F16-E, 26/12/2026, deploy dac7fd1). I titoli dei pasti sono scritti con ### e i controlli di kcal e proteine non sono partiti: il testo e' quello del modello.
+
+## 2) GIORNO ALLENAMENTO — 2390 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+### Colazione — 526 kcal
+- Fiocchi d'avena 80 g + latte di soia 300 ml + banana 100 g + burro d'arachidi 15 g
+- Pane integrale 80 g + tofu 150 g + avocado 60 g + mela 150 g
+- Proteine di soia in polvere 25 g + bevanda d'avena 300 ml + fiocchi d'avena 60 g + mirtilli 100 g + mandorle 15 g
+
+### Metà Mattina — 239 kcal
+- Lupini 150 g + gallette di riso 30 g + arancia 200 g
+- Edamame 150 g + pane integrale 40 g + pera 150 g
+- Proteine di pisello in polvere 25 g + bevanda di mandorla 200 ml + banana 100 g + riso soffiato 20 g
+
+### Pranzo — 717 kcal
+- Seitan 150 g + pasta integrale 100 g + broccoli 200 g + olio EVO 15 ml
+- Tempeh 150 g + riso integrale 100 g + spinaci 200 g + pomodori 100 g + olio EVO 15 ml
+- Soia ristrutturata secca 60 g + farro 90 g + zucchine 200 g + peperoni 100 g + olio EVO 15 ml
+
+### Metà Pomeriggio — 239 kcal
+- Ceci 150 g + gallette di riso 30 g + kiwi 150 g
+- Edamame 150 g + pane integrale 40 g + mela 150 g
+- Proteine di riso in polvere 25 g + bevanda di soia 200 ml + banana 100 g + riso soffiato 20 g
+
+### Cena — 669 kcal
+- Tofu 200 g + patate dolci 200 g + cavolfiore 200 g + olio EVO 15 ml
+- Fagioli 200 g + quinoa 90 g + verdure miste 200 g + olio EVO 15 ml
+- Legumi misti (lenticchie) 200 g + riso bianco 90 g + melanzane 200 g + carote 100 g + olio EVO 10 ml
+
+---
+
+## 3) GIORNO RIPOSO — 2040 kcal
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+### Colazione — 449 kcal
+- - Proteine di soia in polvere 25 g + bevanda d'avena 250 ml + fiocchi d'avena 50 g + mela 150 g
+- Pane integrale 70 g + tofu 130 g + avocado 50 g + arancia 200 g
+- Fiocchi d'avena 70 g + latte di soia 250 ml + burro d'arachidi 15 g + banana 100 g
+
+### Metà Mattina — 204 kcal
+- Lupini 120 g + gallette di riso 25 g + pera 150 g
+- Edamame 120 g + pane integrale 35 g + kiwi 150 g
+- Proteine di pisello in polvere 25 g + bevanda di mandorla 200 ml + mirtilli 100 g + riso soffiato 15 g
+
+### Pranzo — 612 kcal
+- Seitan 150 g + pasta integrale 80 g + zucchine 200 g + olio EVO 12 ml
+- Tempeh 150 g + riso integrale 80 g + spinaci 200 g + pomodori 100 g + olio EVO 12 ml
+- Soia ristrutturata secca 60 g + orzo 75 g + peperoni 150 g + cavolfiore 150 g + olio EVO 12 ml
+
+### Metà Pomeriggio — 204 kcal
+- Ceci 120 g + gallette di riso 25 g + mela 150 g
+- Edamame 120 g + pane integrale 35 g + arancia 150 g
+- Proteine di riso in polvere 25 g + bevanda di soia 200 ml + banana 80 g + riso soffiato 15 g
+
+### Cena — 571 kcal
+- Tofu 180 g + patate dolci 150 g + broccoli 200 g + olio EVO 12 ml
+- Fagioli 180 g + quinoa 75 g + verdure miste 200 g + olio EVO 12 ml
+- Legumi misti (lenticchie) 180 g + riso bianco 75 g + fagiolini 200 g + carote 100 g + olio EVO 10 ml
+
