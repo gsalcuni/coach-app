@@ -12,7 +12,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 **Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
-**Test:** 480 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
+**Test:** 482 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
 ### Pubblicato il 26/12, da collaudare con il modello vero
 
@@ -50,13 +50,16 @@ Prove: 6 menu veri per 121 combinazioni di allergie, con il modello che tace, sb
 
 Simulazione con 6 menu veri (180 opzioni) e il modello che non risponde mai, cioè il caso peggiore: nessun cibo vietato, nessuna opzione persa in tutte le combinazioni. Opzioni sotto il 75% delle proteine del pasto: oggi senza allergie 58; latte + uova + soia 14; latte 25; glutine 16; lattosio 15; latte + uova 61; glutine + latte + uova 70. Con le proteine in polvere ammesse anche per latte + uova (decisione delle 12:29): 10 e 18.
 Fonti: Babault 2015 letto per intero (161 uomini tra 18 e 35 anni: pisello non diverso dal siero di latte, ma nel gruppo intero P = 0,09 contro il placebo); Jäger 2017 nella knowledge.
-Da decidere: completamento delle proteine anche per chi non ha allergie. Da valutare: per i vegani senza allergie la Supplementazione consiglia ancora latte, siero di latte e uovo.
+**Proteine per tutti (decisione delle 13:15).** Lo stesso controllo vale anche senza allergie: con i 6 menu veri cambia 42 opzioni su 180, quelle sotto il 75% delle proteine del pasto scendono da 58 a 16, le kcal restano entro l'8% come prima, e chi può usare latte e uova non riceve polveri. Porzioni minime: 30 g di pane, 40 g di cereali a pranzo e cena, 20 g a colazione e spuntini; massimo 200 g di salmone. Le preferenze ("vegetariano", "non mangio carne", "tutto tranne il pesce") limitano ciò che il codice può aggiungere.
+Numeri finali con questi limiti: glutine 17, lattosio 16, latte 26, latte + uova 11, glutine + latte + uova 18, latte + uova + soia 15.
+Da valutare: a un vegano senza allergie la Supplementazione consiglia ancora latte, siero di latte e uovo, e nel menu il codice ha poche fonti da aggiungere.
 
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
 - Proteine del menu: si controllano ora, con il caso più difficile (latte, uova e soia), non come task di livello 3.
 - Intolleranza al latte uguale a intolleranza al lattosio. Proteine in polvere nel menu solo a colazione e spuntini, per chi esclude latte e uova: di soia, se non è esclusa, in alternativa di pisello o riso; oppure un altro alimento proteico.
+- Il codice corregge le proteine dei pasti anche a chi non ha allergie; si verifica nel ritest F16-E.
 - Ordine dei lavori: 9 punti (fonti fisse, coerenza, registro token, note, test automatici, stretching, testo dei brani, knowledge sulle limitazioni, avvisi sugli altri esercizi), poi ritest F16-E, check mensile, multi-utente, collaudo finale e lancio.
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.

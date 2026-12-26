@@ -3326,7 +3326,7 @@ function adattaVersioni(testo, al) {
 // SOSTITUTI E FONTI DI PROTEINE (26/12/2026). Una sola tabella per la richiesta al modello e per il controllo dopo.
 // breve = colazione e spuntini, dolce o salato secondo il resto dell'opzione; pasto = pranzo e cena. L'ordine è la priorità.
 const FONTI_PROTEINE = {
-  dolce: ['yogurt greco 0%', 'albume', 'uova', 'proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere', 'latte di soia'],
+  dolce: ['yogurt greco 0%', 'albume', 'uova', 'proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere', 'latte parzialmente scremato', 'latte di soia'],
   salato: ['tacchino affettato', 'uova', 'fiocchi di latte', 'ricotta magra', 'tonno al naturale', 'tofu', 'ceci'],
   pasto: ['petto di pollo', 'tacchino', 'merluzzo', 'manzo magro', 'uova', 'tofu', 'legumi misti (lenticchie)', 'ceci']
 };
@@ -3345,7 +3345,7 @@ const SOSTITUTI = [
   { di: ['broccoli', 'spinaci', 'zucchine', 'carote', 'pomodori', 'peperoni', 'melanzane', 'funghi', 'cavolfiore', 'finocchi', 'cetrioli', 'fagiolini', 'cavolo', 'verdure miste', 'insalata'], misura: 'volume', con: ['zucchine', 'carote', 'insalata', 'spinaci', 'finocchi'] }
 ];
 // Porzione massima che il codice può scrivere (g o ml). Polveri: 25 g sono la dose degli studi su pisello e riso (Babault 2015: 25 g due volte al giorno; Jäger 2017: 48 g al giorno).
-const PORZIONE_MAX = { 'yogurt greco 0%': 300, 'albume': 200, 'uova': 150, 'tacchino affettato': 120, 'fiocchi di latte': 250, 'ricotta magra': 200, 'tonno al naturale': 160, 'latte di soia': 300, 'yogurt di soia': 250, 'tofu': 200, 'ceci': 200, 'legumi misti (lenticchie)': 250,
+const PORZIONE_MAX = { 'yogurt greco 0%': 300, 'albume': 200, 'uova': 150, 'tacchino affettato': 120, 'fiocchi di latte': 250, 'ricotta magra': 200, 'tonno al naturale': 160, 'salmone': 200, 'latte di soia': 300, 'yogurt di soia': 250, 'tofu': 200, 'ceci': 200, 'legumi misti (lenticchie)': 250,
   'proteine di soia in polvere': 25, 'proteine di pisello in polvere': 25, 'proteine di riso in polvere': 25, 'mandorle': 30, "burro d'arachidi": 30, 'cioccolato fondente': 30, 'avocado': 100, 'olio EVO': 20, 'miele': 30, 'marmellata': 40, 'gallette di riso': 80 };
 const POLVERI = ['proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere'];   // la soia per prima: è quella con più prove
 const GRUPPI_PREFERENZE = {
@@ -3361,7 +3361,7 @@ function evitatiPerPreferenza(pref) {
   if (/\bvegan/.test(t)) { agg(G.carne); agg(G.pesce); agg(G.latticini); agg(G.uova); agg(['miele']); }
   else if (/\bvegetarian/.test(t)) { agg(G.carne); if (!/(?:ma|però|con)\b[^.;]*\bpesce\b/.test(t)) agg(G.pesce); }
   else if (/\bpesc(?:et|o-?veget)arian/.test(t)) agg(G.carne);
-  const re = /\bnon (?:mi piac\w*|mangi\w*|bev\w*|am[oa]|gradisc\w*|vogli\w*|sopport\w*)|\bniente\b|\bsenza\b|\bno\b|\bodi[oa]\b|\bdetest\w*|\bevit\w*/g;
+  const re = /\bnon (?:mi piac\w*|mangi\w*|bev\w*|am[oa]|gradisc\w*|vogli\w*|sopport\w*)|\bma non\b|\bniente\b|\bsenza\b|\bno\b|\bodi[oa]\b|\bdetest\w*|\bevit\w*|\btranne\b|\beccetto\b|\ba parte\b|\bpoc[oah]\w*|\blimit\w*|\bridu\w*/g;
   let m;
   while ((m = re.exec(t))) {
     const c = t.slice(m.index + m[0].length).split(/[.;\n]|\b(?:ma|però|invece|mentre|amo|adoro|preferisco|mangio|bevo)\b/)[0];
@@ -3421,7 +3421,7 @@ function indicazioniAllergie(al) {
     const ok = unici(l.filter(function (k) { return alimentoAmmesso(k, al); }).map(nome)).slice(0, 5);
     return via.length && ok.length ? 'al posto di ' + via.join(', ') + ': ' + ok.join(', ') : '';
   }).filter(Boolean);
-  const fonti = function (l) { return unici(l).filter(function (k) { return alimentoAmmesso(k, al); }).map(function (k) { return nome(k) + ' ' + Math.round(trovaAlimento(k).p); }).join(', '); };
+  const fonti = function (l) { return unici(l).filter(function (k) { return alimentoAmmesso(k, al) && trovaAlimento(k).p >= 6; }).map(function (k) { return nome(k) + ' ' + Math.round(trovaAlimento(k).p); }).join(', '); };
   return (cambi.length ? 'SOSTITUTI: ' + cambi.join('; ') + '. ' : '') +
     'FONTI DI PROTEINE per questa persona, con i grammi di proteine ogni 100 g. Colazione e spuntini: ' + fonti(FONTI_PROTEINE.dolce.concat(FONTI_PROTEINE.salato)) + '. Pranzo e cena: ' + fonti(FONTI_PROTEINE.pasto.concat(['salmone', 'vitello'])) +
     '. Ogni opzione contiene almeno una di queste fonti, in quantità che si avvicini ai grammi di proteine del pasto. ' +
@@ -3492,7 +3492,9 @@ function sostituisciOpzione(testo, al, principale, usati) {
 // e riduce il resto per restare sulle kcal del pasto. Se non migliora, l'opzione resta com'era.
 const QUOTA_PROTEINE_MIN = 0.75;
 function fonteProteine(a) { return !!a && a.p / a.kc >= 0.06; }
-function riduciNonProteici(testo, target) {
+// Porzioni minime quando si riduce: una fetta di pane, 40 g di cereali a pranzo e cena, 20 g a colazione e negli spuntini
+function porzioneMinima(a, principale) { return /^pane/.test(a.k) ? 30 : a.am ? (principale ? 40 : 20) : a.k === 'gallette di riso' ? 20 : 5; }
+function riduciNonProteici(testo, target, principale) {
   const an = analizzaOpzione(testo);
   const scala = function (c) { return !!(c.a && c.riscrivi && (c.unita === 'g' || c.unita === 'ml') && !fonteProteine(c.a) && c.a.kc > 40); };
   const v = an.componenti.reduce(function (t, c) { return t + (scala(c) ? kcalComponente(c) || 0 : 0); }, 0);
@@ -3501,7 +3503,7 @@ function riduciNonProteici(testo, target) {
   return an.componenti.map(function (c) {
     if (!scala(c)) return c.orig;
     const q = c.g != null ? c.g : c.ml;
-    return c.riscrivi(Math.max(Math.min(q, c.a.am || c.a.k === 'gallette di riso' ? 20 : 5), arrotonda5(q * f)));   // cereali e pane mai sotto i 20 g
+    return c.riscrivi(Math.max(Math.min(q, porzioneMinima(c.a, principale)), arrotonda5(q * f)));
   }).join(' + ');
 }
 function completaOpzione(testo, al, principale, kcal, proteine, usati) {
@@ -3510,12 +3512,12 @@ function completaOpzione(testo, al, principale, kcal, proteine, usati) {
   const contesto = contestoOpzione(testo, principale), presenti = chiaviOpzione(testo), prove = [];
   const polvereUsata = (usati || []).some(function (k) { return POLVERI.indexOf(k) >= 0; });
   const prova = function (x, costo) {
-    const y = riduciNonProteici(x, kcal), n = analizzaOpzione(y), p = proteineOpzione(n);
+    const y = riduciNonProteici(x, kcal, principale), n = analizzaOpzione(y), p = proteineOpzione(n);
     if (Math.abs(n.totale - kcal) <= Math.max(Math.abs(an.totale - kcal), kcal * TOLLERANZA_OPZIONI) && p > p0 * 1.1) prove.push({ t: y, p: p, costo: costo });
   };
   // 1) alza la fonte principale già presente
   let idx = -1, max = 0, alzata = testo;
-  an.componenti.forEach(function (c, i) { if (fonteProteine(c.a) && c.riscrivi && proteineComponente(c) > max) { max = proteineComponente(c); idx = i; } });
+  an.componenti.forEach(function (c, i) { if (fonteProteine(c.a) && (al.evitati || []).indexOf(c.a.k) < 0 && c.riscrivi && proteineComponente(c) > max) { max = proteineComponente(c); idx = i; } });
   if (idx >= 0) {
     const c = an.componenti[idx], q = c.g != null ? c.g : c.ml, tetto = Math.max(q, PORZIONE_MAX[c.a.k] || 250);
     [1, 0.85].forEach(function (quota) {
@@ -3525,7 +3527,8 @@ function completaOpzione(testo, al, principale, kcal, proteine, usati) {
     });
   }
   // 2) aggiunge una fonte ammessa, dolce o salata come il resto dell'opzione
-  FONTI_PROTEINE[contesto].filter(function (k) { return alimentoAmmesso(k, al) && siAbbina(k, contesto, presenti) && (k !== 'latte di soia' || !presenti.some(function (x) { return /latte|bevanda/.test(x); })); }).forEach(function (k, i) {
+  FONTI_PROTEINE[contesto].filter(function (k) { return alimentoAmmesso(k, al) && siAbbina(k, contesto, presenti) && (!/^latte/.test(k) || !presenti.some(function (x) { return /^latte|bevanda/.test(x); })) &&
+      (k !== 'latte di soia' || !alimentoAmmesso('latte parzialmente scremato', al)); }).forEach(function (k, i) {
     const costo = 1 + i / 10 + ((usati || []).indexOf(k) >= 0 ? 2 : 0) + (POLVERI.indexOf(k) >= 0 && polvereUsata ? 3 : 0);
     [testo, alzata].forEach(function (base) {
       [1, 0.85].forEach(function (quota) {
@@ -3553,7 +3556,7 @@ function menoUova(testo, kcal) {
 }
 // macro = { All: macroPerPasto(...), Rip: macroPerPasto(...) }
 function completaProteine(testo, al, macro) {
-  if (!al || al.nessuna || !macro) return testo;
+  if (!al || !macro) return testo;
   const righe = String(testo || '').split('\n');
   let tipo = null, n = -1, kcal = 0, usati = [], cambiate = 0, scarse = 0;
   righe.forEach(function (l, i) {
@@ -5871,7 +5874,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       testoNutrizione = eq.testo;
       if (eq.modifiche.length) console.info('Opzioni dei pasti riportate al target:', JSON.stringify(eq.modifiche.map(function (m) { return m.pasto + ' [' + m.modo + '] ' + m.prima + ' => ' + m.dopo + ' (' + m.kcalPrima + ' -> ' + m.kcalDopo + ' kcal, target ' + m.target + ')'; })));
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
-    // dopo le kcal: il pareggio delle kcal riduce anche yogurt e ricotta. Chi non ha allergie non passa di qui.
+    // dopo le kcal: il pareggio delle kcal riduce anche yogurt e ricotta. Vale per tutti, anche senza allergie (decisione del 26/12/2026)
     try { testoNutrizione = completaProteine(testoNutrizione, allergie, { All: macroPerPasto(_nut.allenamento, 'All'), Rip: macroPerPasto(_nut.riposo, 'Rip') }); } catch (e) { console.warn('Proteine dei pasti:', e); }
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
     testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);

@@ -41,9 +41,36 @@ test('tabella: ogni sostituto e ogni fonte di proteine esiste, con kcal e protei
   assert.strictEqual(X.trovaAlimento("fiocchi d'avena").kc, 379); assert.strictEqual(X.trovaAlimento('pasta di mais').k, 'pasta senza glutine'); assert.strictEqual(X.trovaAlimento('piselli').kc, 81);
 });
 
-test('senza allergie: menu identico, niente proteine in polvere nell\'elenco', () => {
+test('proteine per tutti, anche senza allergie: si correggono solo le opzioni povere, sulle stesse kcal', () => {
+  const n = al(); let prima = 0, dopo = 0, cambiate = 0;
+  MENU.forEach(m => {
+    const e = X.equilibraOpzioniPasto(m.t).testo, a = opzioni(m, e), y = X.completaProteine(e, n, m.macro), o = opzioni(m, y);
+    assert.strictEqual(o.length, a.length); prima += scarse(a); dopo += scarse(o);
+    o.forEach((x, i) => {
+      if (x.r === a[i].r) return;
+      cambiate++;
+      assert.ok(a[i].p < 0.75 * a[i].pt, 'non si tocca un\'opzione già giusta: ' + a[i].r);
+      assert.ok(x.p > a[i].p, x.r);
+      assert.ok(Math.abs(x.tot - x.kcal) <= Math.max(Math.abs(a[i].tot - x.kcal), x.kcal * 0.08) + 1, 'kcal del pasto: ' + x.r);
+      assert.ok(!/polvere/i.test(x.r), 'niente polveri a chi può usare latte e uova');
+      [...x.r.matchAll(/(pane \w+|riso \w+|pasta\w*|avena|salmone) (\d+) ?g/gi)].forEach(q => { const g = +q[2], k = q[1].toLowerCase(); assert.ok(k === 'salmone' ? g <= 200 || a[i].r.includes(q[2]) : g >= (/^pane/.test(k) ? 30 : [2, 4].includes(x.n) ? 40 : 20) || new RegExp(q[1] + ' ' + q[2], 'i').test(a[i].r), x.r); });
+    });
+    // fuori dalle opzioni dei pasti il testo resta identico
+    const senza = t => t.split('\n').filter(l => !/^\s*[-*•]\s+(?!\*).* \+ /.test(l)).join('\n'); assert.strictEqual(senza(y), senza(e));
+  });
+  assert.ok(cambiate > 0 && dopo <= prima * 0.35, prima + ' -> ' + dopo);
+});
+
+test('proteine e preferenze: il codice non aggiunge ciò che la persona non mangia', () => {
+  const chiavi = r => J(X.analizzaOpzione(r).componenti.map(c => c.a ? c.a.k : ''));
+  ['vegano', 'vegetariano', 'non mangio carne e uova', 'mangio tutto tranne i latticini', 'odio lo yogurt', 'poca carne'].forEach(p => {
+    const a = al([], '', p); assert.ok(a.evitati.length, p);
+    MENU.forEach(m => { const e = opzioni(m, m.t), o = opzioni(m, X.completaProteine(m.t, a, m.macro)); o.forEach((x, i) => chiavi(x.r).filter(k => !chiavi(e[i].r).includes(k)).forEach(k => assert.ok(!a.evitati.includes(k), p + ': ' + x.r))); });
+  });
+});
+
+test('senza allergie: nessun cibo in polvere nell\'elenco, richieste senza la parte sulle allergie', () => {
   const n = al();
-  MENU.forEach(m => assert.strictEqual(X.completaProteine(m.t, n, m.macro), m.t));
   assert.strictEqual(X.indicazioniAllergie(n), '');
   assert.ok(!X.nomiAlimentiAmmessi().some(k => /whey|polvere|bevanda|yogurt di soia/.test(k)));
   assert.strictEqual(X.trovaAlimento('whey protein').kc, 359, 'nei menu già scritti si riconosce ancora');
