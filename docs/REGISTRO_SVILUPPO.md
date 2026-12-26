@@ -6,6 +6,41 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 26 dicembre 2026
+
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530` su branch `v2`, in locale: non ancora pubblicati.
+
+**Test:** 455 (tutti superati sull'ultimo commit). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
+
+### Sviluppato, da pubblicare e collaudare
+
+| Cosa | Causa | Soluzione |
+|---|---|---|
+| Test automatici su GitHub | I test partivano solo a mano | Partono a ogni push su v2 e a ogni richiesta di merge (livello 1: avvisa, non blocca il deploy) |
+| Coerenza tra sedute ed esercizi nell'Assessment | Il modello attribuiva un esercizio alla seduta o al blocco sbagliato | Il codice confronta ogni frase con il piano e corregge i casi certi; negli altri il modello riscrive una volta. 726 errori costruiti trovati su 726, nessun falso allarme su 777 frasi giuste |
+| Note degli esercizi | Testo lungo accanto alle serie | Nota solo nel riquadro "Come si esegue", a esercizio aperto; a esercizio chiuso resta l'avviso, se c'è. I parser del piano non cambiano |
+| Fonti fisse nel blocco finale | ACSM 2009, EFSA, AIS ecc. citate nel testo ma assenti dall'elenco delle fonti | Il codice aggiunge quelle che il documento cita davvero, senza doppioni |
+| Stretching e attivazione | "Questi momenti supportano la gestione della lordosi": non sostenuto dagli studi sullo stretching da solo | Una regola unica per piano, assessment e chat; il codice corregge le frasi certe, il modello riscrive le dubbie e il codice controlla. Infortuni e indolenzimento solo con la fonte |
+
+### Decisioni di Gianluca
+
+- Ordine dei lavori: 9 punti (fonti fisse, coerenza, registro token, note, test automatici, stretching, testo dei brani, knowledge sulle limitazioni, avvisi sugli altri esercizi), poi ritest F16-E, check mensile, multi-utente, collaudo finale e lancio.
+- Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
+- Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.
+- Lordosi e antiversione tra gli argomenti da cercare per la knowledge sulle limitazioni.
+
+### Trovato, da decidere
+
+- Allergie e intolleranze: oggi passano al modello come preferenze, senza controllo del codice; la sezione Supplementazione consiglia latte e uovo a tutti e la chat non riceve queste informazioni. Task nuovo su Todoist con la proposta.
+
+### Next steps
+
+1. Conferma del push dei commit locali.
+2. Decisione su allergie e intolleranze.
+3. Registro dei token, poi testo dei brani e knowledge sulle limitazioni.
+
+---
+
 ## Sessione del 25 dicembre 2026
 
 **Versione:** commit `3d1e1c0`, `249e400`, `5cd683e`, `8159441`, `5dc9234`, `2ce80f3`, `254c098`, `212db75`, `dceabf5`, `d8a607d`, `688abc2` su branch `v2` (pubblicati).
