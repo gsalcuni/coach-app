@@ -14,7 +14,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 **Test:** 467 (tutti superati sull'ultimo commit; 455 sul pacchetto pubblicato, verificati anche da GitHub). Le prove usano un modello finto: la conferma con il modello vero arriva con il ritest F16-E.
 
-### Sviluppato, da pubblicare e collaudare
+### Pubblicato il 26/12, da collaudare con il modello vero
 
 | Cosa | Causa | Soluzione |
 |---|---|---|
@@ -43,6 +43,10 @@ Prove: 6 menu veri per 121 combinazioni di allergie, con il modello che tace, sb
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.
 - Lordosi e antiversione tra gli argomenti da cercare per la knowledge sulle limitazioni.
+
+### Documentazione
+
+- Master Document Rev. 8.6: punto di ripristino, sezione 5.15 sulle allergie, sezione 7 nel nuovo ordine in 7 wave (35 task), Fase 11.
 
 ### Next steps
 
