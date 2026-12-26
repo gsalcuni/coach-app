@@ -11,7 +11,7 @@ const log = [];
 const ctx = { console: { info: function (m) { log.push(m); }, warn() {}, log() {}, error() {} } };
 vm.createContext(ctx);
 vm.runInContext(b('SCHEDA-FLEX-START', 'SCHEDA-FLEX-END') + b('COERENZA-START', 'COERENZA-END') + b('INTEGRATORI-START', 'INTEGRATORI-END') +
-  ';this.X={applicaFontiDocumento,senzaFontiDocumento,citazioniSicure,verificaParoleDiCura,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,etichetteFonti,classificaFonte,togliFormulaGenerica,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
+  ';this.X={fontiFisseCitate,applicaFontiDocumento,senzaFontiDocumento,citazioniSicure,verificaParoleDiCura,unisciFonti,controllaCitazioni,eCitazione,citazioneAmmessa,FONTI_FISSE_APP,CLASSIFICAZIONE_FONTI,etichetteFonti,classificaFonte,togliFormulaGenerica,parsePianoSessioni,righePiano,volumePerGruppo,applicaVolumeGruppi,sezioneIntegratori,applicaSezioneIntegratori,REGOLE_COACH:typeof REGOLE_COACH!=="undefined"?REGOLE_COACH:null};', ctx);
 const X = ctx.X;
 const ctxP = {}; vm.createContext(ctxP);
 vm.runInContext(b('PIANO-PARSE-START', 'PIANO-PARSE-END') + ';this.parse=parsePianoNutrizionale;', ctxP);
@@ -51,10 +51,30 @@ test('blocco fonti: in fondo, senza file interno, testo semplice, idempotente; n
   assert.match(blocco, /- Web: Protein bguide\/b \(nih\.gov\)/, 'niente HTML dai titoli web');
   assert.ok(!/&amp;/.test(blocco));
   assert.strictEqual(X.applicaFontiDocumento(t, FONTI), t, 'due volte = una volta');
-  assert.strictEqual(X.applicaFontiDocumento(piano20, null), piano20);
-  assert.strictEqual(X.applicaFontiDocumento(piano20, { knowledge: ['CoachApp regole interne v1.txt'], web: [] }), piano20, 'solo file interno: nessun blocco');
-  assert.ok(!X.applicaFontiDocumento(t, { knowledge: [], web: [] }).includes('FONTI CONSULTATE'), 'nuova generazione senza fonti toglie il blocco vecchio');
+  // senza fonti ricevute e senza fonti fisse citate: nessun blocco (dal 26/12/2026 le fonti fisse citate nel testo entrano nel blocco)
+  const semplice = '# PIANO\n\nTesto senza citazioni.\n';
+  assert.strictEqual(X.applicaFontiDocumento(semplice, null), semplice);
+  assert.strictEqual(X.applicaFontiDocumento(semplice, { knowledge: ['CoachApp regole interne v1.txt'], web: [] }), semplice, 'solo file interno: nessun blocco');
+  assert.ok(!X.applicaFontiDocumento(X.applicaFontiDocumento(semplice, FONTI), { knowledge: [], web: [] }).includes('FONTI CONSULTATE'), 'nuova generazione senza fonti toglie il blocco vecchio');
   assert.strictEqual(X.senzaFontiDocumento(t).trim(), piano20.trim());
+});
+
+test('fonti fisse dell\'app: entrano nel blocco solo se il documento le cita, senza doppioni', () => {
+  const nomi = function (t) { return Array.from(X.fontiFisseCitate(t)).map(function (x) { return x.nome; }); };
+  const alle = fx('piano_allenamento_25dic_f16e45.txt'), nut = fx('piano_nutrizionale_25dic_f16e45.txt');
+  const b1 = X.applicaFontiDocumento(alle, FONTI).split("## FONTI CONSULTATE DALL'APP")[1];
+  assert.match(b1, /ACSM, modelli di progressione/); assert.match(b1, /Iversen 2021/); assert.match(b1, /Manuali tecnici: .*Weider 1988/);
+  const b2 = X.applicaFontiDocumento(nut, FONTI).split("## FONTI CONSULTATE DALL'APP")[1];
+  ['EFSA 2012', 'Kerksick 2018', 'Jäger 2025', 'Australian Institute of Sport', 'NIH 2022'].forEach(function (x) { assert.ok(b2.includes(x), x); });
+  assert.strictEqual(b2.split('Kerksick 2018').length, 2, 'ricevuta e citata: una volta sola');
+  assert.deepStrictEqual(nomi('Proteine sufficienti e riposo (ACSM 2016).'), [], 'ACSM 2016 non è la fonte fissa');
+  assert.deepStrictEqual(nomi('Mais e parmigiano. Il Kerksick ha scritto molto. Nel 2018 è cambiato.'), []);
+  assert.deepStrictEqual(nomi('Più sedute possono non dare benefici (Behm et al., Minimalist Training; Granacher e Behm 2019).').sort(), ['Legge dei rendimenti decrescenti (Granacher e Behm 2019)', 'Minimalist Training, allenamento a basso volume (Behm 2024)']);
+  // ogni fonte fissa ha un nome: nessuna citazione resta senza riga
+  Array.from(X.FONTI_FISSE_APP).forEach(function (f) { Array.from(f.anni.length ? f.anni : [null]).forEach(function (a) {
+    if (a === 2023 && f.chiavi[0] === 'behm') return;
+    assert.strictEqual(nomi('Frase (' + (a ? f.chiavi[0] + ' ' + a : 'AIS') + ').').length, 1, f.chiavi[0] + ' ' + a);
+  }); });
 });
 
 test('unisciFonti: generazione + riscrittura senza doppioni', () => {

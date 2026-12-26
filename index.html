@@ -3408,13 +3408,18 @@ function escapeHtmlFonte(t) {
 // Etichette per il proxy: [parte del nome file, citazione]. Il proxy scrive "[Fonte: ACSM 2016]" al posto del nome del file.
 function etichetteFonti() { return CLASSIFICAZIONE_FONTI.map(function (c) { return [c[0], c[5] || '']; }); }
 // Righe "- Gruppo: nomi" con le fonti realmente passate al modello; il documento interno dell'app non si mostra mai
-function righeFontiGruppi(fonti, semplice) {
-  if (!fonti) return [];
+function righeFontiGruppi(fonti, semplice, fisse) {
+  if (!fonti && !(fisse && fisse.length)) return [];
+  fonti = fonti || {};
   const esc = semplice ? function (t) { return String(t).replace(/[<>]/g, ''); } : escapeHtmlFonte;
   const perGruppo = {};
   (fonti.knowledge || []).forEach(function (f) {
     if (!f || /regole interne/i.test(f)) return;
     const c = classificaFonte(f);
+    perGruppo[c.gruppo] = perGruppo[c.gruppo] || [];
+    if (perGruppo[c.gruppo].indexOf(c.nome) < 0) perGruppo[c.gruppo].push(c.nome);
+  });
+  (fisse || []).forEach(function (c) {
     perGruppo[c.gruppo] = perGruppo[c.gruppo] || [];
     if (perGruppo[c.gruppo].indexOf(c.nome) < 0) perGruppo[c.gruppo].push(c.nome);
   });
@@ -3495,12 +3500,40 @@ function senzaFontiDocumento(testo) {
   const i = t.indexOf(TITOLO_FONTI_DOCUMENTO);
   return i >= 0 ? t.slice(0, i).replace(/(?:\s*\n---\s*)*\s*$/, '') + '\n' : t;
 }
+// Fonti fisse dell'app (scritte nelle nostre regole, non cercate nella knowledge) che il documento cita davvero: entrano nel blocco finale (26/12/2026).
+// Il nome viene da CLASSIFICAZIONE_FONTI; qui solo le quattro che non sono file dell'indice. Tutte verificate su PubMed o sul sito dell'ente.
+const NOMI_FONTI_FISSE = [
+  { chiave: 'acsm', anno: 2009, gruppo: 'S', nome: 'ACSM, modelli di progressione nell\'allenamento di forza (2009)' },
+  { chiave: 'iversen', anno: 2021, gruppo: 'S', nome: 'Allenarsi con poco tempo, revisione (Iversen 2021)' },
+  { chiave: 'granacher', anno: 2019, gruppo: 'M', nome: 'Legge dei rendimenti decrescenti (Granacher e Behm 2019)' },
+  { chiave: 'ais', anno: null, gruppo: 'S', nome: 'AIS, classificazione degli integratori per livello di prove (Australian Institute of Sport)' }
+];
+function fontiFisseCitate(testo) {
+  const originale = String(testo || ''), t = senzaAccenti(originale), out = [];
+  const aggiungi = function (chiavi, anno) {
+    const n = NOMI_FONTI_FISSE.find(function (x) { return chiavi.indexOf(x.chiave) >= 0 && x.anno === anno; });
+    const c = n ? null : CLASSIFICAZIONE_FONTI.find(function (x) { return x[3].some(function (k) { return chiavi.indexOf(k) >= 0; }) && x[4].indexOf(anno) >= 0; });
+    const v = n ? { gruppo: n.gruppo, nome: n.nome } : c ? { gruppo: c[2], nome: c[1] } : null;
+    if (v && !out.some(function (x) { return x.nome === v.nome; })) out.push(v);
+  };
+  FONTI_FISSE_APP.forEach(function (f) {
+    f.anni.forEach(function (anno) {
+      if (f.chiavi.some(function (k) { return new RegExp('\\b' + senzaAccenti(k) + '\\b[^()\\n;.]{0,40}\\b' + anno + '\\b').test(t); })) aggiungi(f.chiavi, anno);
+    });
+  });
+  // citate senza anno nei testi dell'app
+  if (/\bAIS\b/.test(originale)) aggiungi(['ais'], null);
+  if (/\bweider\b/.test(t)) aggiungi(['weider'], 1988);
+  if (/minimalist training/.test(t)) aggiungi(['behm'], 2024);
+  originale.split('\n').forEach(function (riga) { if (/\bNIH\b(?!\s*\d)/.test(riga)) aggiungi(['nih'], /dimagr|brucia grassi/i.test(riga) ? 2022 : 2024); });
+  return out;
+}
 // Toglie un eventuale blocco precedente (sempre l'ultimo del documento) e aggiunge quello nuovo; senza fonti non aggiunge nulla.
 function applicaFontiDocumento(testo, fonti) {
   const t = togliProve(testo);
   const i = t.indexOf(TITOLO_FONTI_DOCUMENTO);
   const base = (i >= 0 ? t.slice(0, i) : t).replace(/(?:\s*\n---\s*)*\s*$/, '');
-  const L = righeFontiGruppi(fonti, true);
+  const L = righeFontiGruppi(fonti, true, fontiFisseCitate(base));
   if (!L.length) return i >= 0 ? base + '\n' : t;
   return base + '\n\n---\n\n' + TITOLO_FONTI_DOCUMENTO + '\n\n' + L.join('\n') + '\n';
 }
