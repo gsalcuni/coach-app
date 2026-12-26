@@ -78,6 +78,22 @@ Simulazione vegani, 3 profili (uomo 82 kg definizione, donna 60 kg perdita di pe
 Simulazione spuntini, 5 ripartizioni per 3 profili, onnivori e vegani (1.080 opzioni): con quella scelta kcal fuori limite da 103 a 76, proteine scarse da 108 a 90, spuntini sotto 15 g di carboidrati dal 29% al 2% su 10.800 giornate.
 La prova sulla pagina intera ha trovato "Black Angus" tra le alternative dei vegani: corretto.
 
+### Ritest F16-E, Prova 1 (15:31, deploy `dac7fd1`, modello vero, 4 minuti e mezzo)
+
+Superati: calcoli, serie per seduta (16/16/14/16), core, calf raise da seduto, piano aggiornato in chat, collagene senza dosi, nessun blocco ripetuto, stretching, coerenza tra sedute ed esercizi, fonti fisse nei documenti.
+
+| # | Difetto | Causa |
+|---|---|---|
+| R1 | Spuntini con ricotta magra: 1 opzione a 412 kcal su 239, 3 tra il 50 e il 60% delle proteine | Riprodotta. Con la ricotta le proteine previste superano le kcal dello spuntino; le gallette scritte a pezzi non si riducono. Se dimezzare porta all'8,1% di scarto, il codice scarta la correzione e lascia +73% |
+| R2 | Citazioni in chat: 19 in tutto, 4 con prova, 7 tolte per prova mancante, 8 passate senza controllo | Le fonti fisse non richiedono la prova. Ipotesi per le prove mancanti: nella conversazione le risposte precedenti sono senza prove e il modello le imita |
+| R3 | Il blocco delle fonti in chat non elenca tutte le fonti citate (Behm 2024, Kerksick 2018) | Il blocco usa solo i brani dell'ultima domanda; nei documenti il caso è già risolto (`e0b9b3f`) |
+| R4 | Melatonina e magnesio: il web non parte | Voti 0,58 e 0,576, sopra la soglia di 0,4, con brani fuori tema |
+| R5-R7 | Frasi: proteine per pasto contraddittorie in chat; "non richiede ulteriori avvisi" nel piano; "pasti principali" nell'assessment | Testo del modello |
+
+Citazioni verificate sugli originali: Helms 2014 sui 30-40 g per pasto è corretta; Kerksick 2018 conferma i pasti ogni 3-4 ore e che la creatina non causa crampi, ma non che "bastano 4 pasti".
+Grassi: 62 g su 66 in allenamento (prima 77), 65 su 74 a riposo (come prima).
+Simulazione per R1 su 7 menu veri (210 opzioni, profilo F16-E): povere di proteine da 27 a 14, kcal fuori limite da 4 a 3, 14 opzioni cambiate. Nessuna modifica al codice.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
