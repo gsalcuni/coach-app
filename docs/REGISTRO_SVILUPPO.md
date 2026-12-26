@@ -110,6 +110,8 @@ Superati: nessun cibo vietato in menu, timing, note e assessment; riquadro prese
 | S6 | Da valutare | Tacchino affettato in 6 opzioni per chi è allergico al latte | Alcuni prodotti riportano "può contenere latte, uova", altri dichiarano di non contenerne: serve una nota specifica |
 | S7 | Costi | Due chiamate al modello (piano dieta e distribuzione dei pasti) il cui testo non viene mostrato | Residuo della v1: si usano solo se manca il piano completo |
 
+Chat (15:54), "Cosa mangio come spuntino?": superato. Nessun cibo vietato in 4 proposte, valori dello spuntino corretti (239 e 204 kcal, 22 e 18 g di proteine), avviso sull'etichetta. Da valutare (S8): la chat propone spuntini propri e senza grammi, perché riceve kcal e macro dei pasti ma non le opzioni del menu.
+
 Simulazione per S1: con i titoli letti correttamente lo stesso menu passa a 2.401 e 2.053 kcal, 1 opzione fuori misura, 2 sotto il 75% delle proteine. Nessuna modifica al codice.
 
 ### Decisioni di Gianluca
