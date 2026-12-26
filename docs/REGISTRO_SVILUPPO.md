@@ -94,6 +94,8 @@ Citazioni verificate sugli originali: Helms 2014 sui 30-40 g per pasto è corret
 Grassi: 62 g su 66 in allenamento (prima 77), 65 su 74 a riposo (come prima).
 Simulazione per R1 su 7 menu veri (210 opzioni, profilo F16-E): povere di proteine da 27 a 14, kcal fuori limite da 4 a 3, 14 opzioni cambiate. Nessuna modifica al codice.
 
+**R1, causa precisata dalla console (15:40).** Il menu originale del modello è stato ricostruito (`tests/fixtures/menu_modello_26dic_prova1.txt`): passato dal codice dà esattamente il file scaricato. Il modello rispetta le proteine (nessuna opzione su 30 sotto il 75%) ma sbaglia le kcal in 21 opzioni; 10 spuntini su 12 sono troppo calorici, in media +31%. Il codice ne corregge 20, però negli spuntini riduce anche la fonte di proteine: le 3 opzioni povere le crea il codice, non il modello. Il rimedio deve ridurre prima gallette e frutta e lasciare per ultime le proteine.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.

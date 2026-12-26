@@ -1,0 +1,62 @@
+Menu scritto dal modello vero nella Prova 1 del ritest F16-E (26/12/2026, deploy dac7fd1), prima delle correzioni del codice. Ricostruito dalla console: passato dal codice da' esattamente il file scaricato.
+
+## 2) GIORNO ALLENAMENTO (2390 kcal)
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione – 526 kcal** *(Prot ~40 g | CHO ~62 g | Grassi ~13 g)*
+- Fiocchi d'avena 80 g + albume 200 g + latte parzialmente scremato 150 ml + mirtilli 100 g
+- Yogurt greco 0% 300 g + fiocchi d'avena 60 g + banana 100 g + miele 10 g
+- Fiocchi d'avena 70 g + latte di soia 200 ml + uova 2 + albume 100 g + mela 120 g
+
+**Metà Mattina – 239 kcal** *(Prot ~22 g | CHO ~26 g | Grassi ~5 g)*
+- Ricotta magra 200 g + gallette di riso 3 + fragole 100 g
+- Yogurt greco 0% 250 g + pera 130 g + miele 8 g
+- Fiocchi di latte 150 g + gallette di riso 3 + kiwi 100 g
+
+**Pranzo – 717 kcal** *(Prot ~54 g | CHO ~78 g | Grassi ~21 g)*
+- Pasta integrale 100 g + petto di pollo 200 g + olio EVO 10 g + pomodori + zucchine
+- Riso bianco 100 g + salmone 200 g + olio EVO 10 g + broccoli + spinaci
+- Farro 100 g + tonno al naturale 200 g + olio EVO 10 g + peperoni + insalata
+
+**Metà Pomeriggio – 239 kcal** *(Prot ~22 g | CHO ~26 g | Grassi ~5 g)*
+- Ricotta magra 150 g + gallette di riso 3 + mela 120 g
+- Yogurt greco 0% 200 g + gallette di riso 3 + kiwi 100 g
+- Fiocchi di latte 150 g + gallette di riso 3 + arancia 150 g
+
+**Cena – 669 kcal** *(Prot ~43 g | CHO ~77 g | Grassi ~21 g)*
+- Riso integrale 100 g + petto di pollo 180 g + olio EVO 10 g + broccoli + pomodori
+- Pasta integrale 100 g + merluzzo 200 g + olio EVO 10 g + zucchine + spinaci
+- Patate 200 g + manzo magro 180 g + olio EVO 10 g + peperoni + insalata
+
+---
+
+## 3) GIORNO RIPOSO (2040 kcal)
+
+*Le kcal di ogni pasto sono un riferimento medio: le tre opzioni sono equivalenti solo all'incirca.*
+
+**Colazione – 449 kcal** *(Prot ~40 g | CHO ~39 g | Grassi ~15 g)*
+- Fiocchi d'avena 50 g + uova 2 + albume 150 g + latte parzialmente scremato 150 ml + mirtilli 80 g
+- Yogurt greco 0% 300 g + fiocchi d'avena 40 g + noci 15 g + mela 100 g
+- Fiocchi d'avena 50 g + latte di soia 200 ml + uova 2 + albume 80 g + fragole 100 g
+
+**Metà Mattina – 204 kcal** *(Prot ~18 g | CHO ~20 g | Grassi ~6 g)*
+- Ricotta magra 150 g + gallette di riso 2 + kiwi 100 g
+- Yogurt greco 0% 200 g + gallette di riso 2 + fragole 80 g
+- Fiocchi di latte 130 g + gallette di riso 2 + pera 100 g
+
+**Pranzo – 612 kcal** *(Prot ~54 g | CHO ~46 g | Grassi ~24 g)*
+- Riso integrale 70 g + salmone 200 g + olio EVO 12 g + zucchine + spinaci
+- Farro 70 g + petto di pollo 200 g + olio EVO 12 g + broccoli + pomodori
+- Orzo 70 g + tonno al naturale 200 g + olio EVO 12 g + peperoni + insalata
+
+**Metà Pomeriggio – 204 kcal** *(Prot ~18 g | CHO ~20 g | Grassi ~6 g)*
+- Ricotta magra 150 g + gallette di riso 2 + mela 100 g
+- Yogurt greco 0% 200 g + gallette di riso 2 + arancia 120 g
+- Fiocchi di latte 130 g + gallette di riso 2 + kiwi 100 g
+
+**Cena – 571 kcal** *(Prot ~50 g | CHO ~39 g | Grassi ~24 g)*
+- Patate dolci 150 g + manzo magro 200 g + olio EVO 12 g + broccoli + insalata
+- Legumi misti (lenticchie) 150 g + petto di pollo 160 g + olio EVO 12 g + spinaci + pomodori
+- Quinoa 70 g + branzino 200 g + olio EVO 12 g + zucchine + cavolfiore
+
