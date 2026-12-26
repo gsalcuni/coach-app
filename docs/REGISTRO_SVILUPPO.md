@@ -8,9 +8,9 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 26 dicembre 2026
 
-**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Nel pomeriggio, secondo pacchetto: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` in poi).
+**Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Nel pomeriggio, secondo pacchetto: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (`26773b3`, `7c483f3`, `83ffbd7`, `f246a5c`, `6fdd0e4`, `dac7fd1`), pubblicato alle 14:00.
 
-**Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
+**Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Punto intermedio `61b2c25` (mattina, 455 test), solo per problemi del menu. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
 **Master Document:** Rev. 8.7, aggiornato al commit `f246a5c`.
 
@@ -91,14 +91,31 @@ La prova sulla pagina intera ha trovato "Black Angus" tra le alternative dei veg
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.
 - Lordosi e antiversione tra gli argomenti da cercare per la knowledge sulle limitazioni.
 
+### Ritest F16-E sul deploy `dac7fd1`: difetti trovati, da correggere
+
+Dai task Todoist creati nel pomeriggio, cause riprodotte. Il task del ritest resta aperto.
+
+| Data | Cosa | Problema | Soluzione prevista |
+|---|---|---|---|
+| 26/12 | Pacchetto 1 (gravi): calorie dei pasti | Titoli dei pasti con ### non letti: menu senza controllo, media 2.612 e 2.678 kcal invece di 2.240 (2 generazioni su 3) | Usare il lettore della scheda Nutrizione (6 formati su 6), formato fisso nella richiesta |
+| 26/12 | Pacchetto 1: spuntini | Per rientrare nelle kcal il codice dimezza la ricotta e lascia le gallette | Ridurre prima gallette e frutta, le proteine per ultime |
+| 26/12 | Pacchetto 1: lettere accentate | Lettura a blocchi nei proxy: la lettera tagliata a metà si perde e il salvataggio la rende permanente | `setEncoding('utf8')` nei tre punti di claude-proxy e jsonbin-proxy |
+| 26/12 | Pacchetto 1: razionale nelle sedute | Il paragrafo del razionale compare come ultimo esercizio | La riga apre una seduta solo se contiene serie e ripetizioni |
+| 26/12 | Pacchetti 2, 3 e 4 | Costi e accesso (due chiamate inutili, accesso scaduto), testi (avvisi ⚠, BIA, protrusione), chat (citazioni, fonti, ricerca web) | Dettaglio nei task Todoist |
+
 ### Documentazione
 
 - Master Document Rev. 8.6: punto di ripristino, sezione 5.15 sulle allergie, sezione 7 nel nuovo ordine in 7 wave (35 task), Fase 11.
+- Master Document Rev. 8.7 e Rev. 8.8 (commit `dac7fd1`; sezione 7 specchio di Todoist, 36 task; Fase 11).
 
 ### Next steps
 
 1. Conferma del push di allergie e intolleranze.
 2. Registro dei token, poi testo dei brani e knowledge sulle limitazioni.
+3. Correggere i difetti del ritest, pacchetto 1 (gravi): calorie dei pasti, spuntini, lettere accentate, razionale nelle sedute; poi una generazione di prova.
+4. Pacchetti 2, 3 e 4 dei difetti del ritest (costi e accesso, testi, chat).
+5. Completare il ritest F16-E (tre prove: nessuna allergia, latte + uova + soia, vegano) e chiudere i task collegati se passa.
+6. Check mensile e autenticazione multi-utente, poi collaudo finale F16-D.
 
 ---
 
