@@ -2909,6 +2909,7 @@ const ALIMENTI_KCAL = [
   {k:"bevanda di riso", re:/\b(?:latte|bevanda)(?: vegetale)? (?:di |al |a base di )riso\b/, st:"tq", am:false, kc:47.0, kcc:null, p:0.3, pc:null, ft:"SR \"Beverages, rice milk, unsweetened\"", u:null, d:1.03, qd:null, senza:true},
   {k:"bevanda di mandorla", re:/\b(?:latte|bevanda)(?: vegetale)? (?:di |alla |alle |a base di )mandorl[ae]\b/, st:"tq", am:false, kc:15.0, kcc:null, p:0.4, pc:null, ft:"SR \"Beverages, almond milk, unsweetened, shelf stable\"", u:null, d:1.03, qd:null, senza:true},
   {k:"yogurt di soia", re:/\byogurt (?:di |alla |a base di )?soia\b/, st:"tq", am:false, kc:66.0, kcc:null, p:2.6, pc:null, ft:"SR 175227", u:null, d:null, qd:null, senza:true},
+  {k:"proteine di soia in polvere", re:/\bproteine (?:in polvere )?(?:di |della )?soia\b/, st:"tq", am:false, kc:335.0, kcc:null, p:88.3, pc:null, ft:"SR \"Soy protein isolate\"", u:null, d:null, qd:null, senza:true},
   {k:"proteine di pisello in polvere", re:/\bproteine (?:in polvere )?(?:di |del )?pisell[oi]\b/, st:"tq", am:false, kc:364.0, kcc:null, p:72.7, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true},
   {k:"proteine di riso in polvere", re:/\bproteine (?:in polvere )?(?:di |del )riso\b/, st:"tq", am:false, kc:375.0, kcc:null, p:77.4, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true},
   {k:"riso soffiato", re:/\b(?:riso soffiato)\b/, st:"tq", am:true, kc:402.0, kcc:null, p:6.3, pc:null, ft:"SR 173912", u:null, d:null, qd:null},
@@ -3204,7 +3205,7 @@ const ALLERGENI = [
 ];
 // Voci del campo "Altro" che comprendono più alimenti: le conosce il codice, senza chiamare il modello
 const GRUPPI_LIBERI = [
-  { dichiara: /\blegum/, cibi: ['legumi misti (lenticchie)', 'ceci', 'fagioli', 'piselli', 'fagiolini', 'tofu', 'latte di soia', 'yogurt di soia', "burro d'arachidi", 'proteine di pisello in polvere'],
+  { dichiara: /\blegum/, cibi: ['legumi misti (lenticchie)', 'ceci', 'fagioli', 'piselli', 'fagiolini', 'tofu', 'latte di soia', 'yogurt di soia', "burro d'arachidi", 'proteine di soia in polvere', 'proteine di pisello in polvere'],
     cibo: /\b(?:legum[ei]|lenticchi[ae]|ceci|fagiol\w+|pisell[oi]|fav[ae]|favett[ae]|cicerchi[ae]|lupin[oi]|soia|tofu|tempeh|edamame|arachid[ei]|noccioline|hummus)(?![a-zà-ù])/ },
   { dichiara: /\bfavism|\bfav[ae]\b|\bg6pd\b/, cibi: ['fave'], cibo: /\bfav(?:[ae]|ett[ae])(?![a-zà-ù])/, medico: true }
 ];
@@ -3325,7 +3326,7 @@ function adattaVersioni(testo, al) {
 // SOSTITUTI E FONTI DI PROTEINE (26/12/2026). Una sola tabella per la richiesta al modello e per il controllo dopo.
 // breve = colazione e spuntini, dolce o salato secondo il resto dell'opzione; pasto = pranzo e cena. L'ordine è la priorità.
 const FONTI_PROTEINE = {
-  dolce: ['yogurt greco 0%', 'albume', 'uova', 'proteine di pisello in polvere', 'proteine di riso in polvere', 'latte di soia'],
+  dolce: ['yogurt greco 0%', 'albume', 'uova', 'proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere', 'latte di soia'],
   salato: ['tacchino affettato', 'uova', 'fiocchi di latte', 'ricotta magra', 'tonno al naturale', 'tofu', 'ceci'],
   pasto: ['petto di pollo', 'tacchino', 'merluzzo', 'manzo magro', 'uova', 'tofu', 'legumi misti (lenticchie)', 'ceci']
 };
@@ -3345,8 +3346,8 @@ const SOSTITUTI = [
 ];
 // Porzione massima che il codice può scrivere (g o ml). Polveri: 25 g sono la dose degli studi su pisello e riso (Babault 2015: 25 g due volte al giorno; Jäger 2017: 48 g al giorno).
 const PORZIONE_MAX = { 'yogurt greco 0%': 300, 'albume': 200, 'uova': 150, 'tacchino affettato': 120, 'fiocchi di latte': 250, 'ricotta magra': 200, 'tonno al naturale': 160, 'latte di soia': 300, 'yogurt di soia': 250, 'tofu': 200, 'ceci': 200, 'legumi misti (lenticchie)': 250,
-  'proteine di pisello in polvere': 25, 'proteine di riso in polvere': 25, 'mandorle': 30, "burro d'arachidi": 30, 'cioccolato fondente': 30, 'avocado': 100, 'olio EVO': 20, 'miele': 30, 'marmellata': 40, 'gallette di riso': 80 };
-const POLVERI = ['proteine di pisello in polvere', 'proteine di riso in polvere'];
+  'proteine di soia in polvere': 25, 'proteine di pisello in polvere': 25, 'proteine di riso in polvere': 25, 'mandorle': 30, "burro d'arachidi": 30, 'cioccolato fondente': 30, 'avocado': 100, 'olio EVO': 20, 'miele': 30, 'marmellata': 40, 'gallette di riso': 80 };
+const POLVERI = ['proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere'];   // la soia per prima: è quella con più prove
 const GRUPPI_PREFERENZE = {
   carne: ['petto di pollo', 'tacchino affettato', 'tacchino', 'manzo magro', 'vitello', 'lonza di maiale'],
   pesce: ['tonno al naturale', 'salmone', 'merluzzo', 'branzino', 'pesce spada', 'gamberi'],
@@ -3377,9 +3378,13 @@ function alimentoAmmesso(k, al) {
   if ((al.evitati || []).indexOf(k) >= 0 || cibiVietati(adattaVersioni(k, al), al).length) return false;
   return POLVERI.indexOf(k) < 0 || polveriNelMenu(al);
 }
-// Pisello e riso in polvere entrano nel menu solo se latte, uova e soia sono tutti esclusi (decisione del 26/12/2026)
+// Le proteine vegetali in polvere entrano nel menu solo se latte e uova sono esclusi (decisione del 26/12/2026): soia per prima, se ammessa, poi pisello e riso
 function polveriNelMenu(al) {
-  return !!al && !al.nessuna && ['yogurt greco 0%', 'uova', 'latte di soia'].every(function (k) { return !alimentoAmmesso(k, al); });
+  return !!al && !al.nessuna && ['yogurt greco 0%', 'uova'].every(function (k) { return !alimentoAmmesso(k, al); }) && POLVERI.some(function (k) { return !cibiVietati(k, al).length; });
+}
+function nomiPolveri(al) {
+  const l = POLVERI.filter(function (k) { return alimentoAmmesso(k, al); }).map(function (k) { return k.replace(/^proteine di | in polvere$/g, ''); });
+  return l.length > 1 ? l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1] : (l[0] || '');
 }
 // Elenco degli alimenti da dare al modello. Senza allergie è quello di sempre.
 function alimentiPer(al) {
@@ -3420,7 +3425,7 @@ function indicazioniAllergie(al) {
   return (cambi.length ? 'SOSTITUTI: ' + cambi.join('; ') + '. ' : '') +
     'FONTI DI PROTEINE per questa persona, con i grammi di proteine ogni 100 g. Colazione e spuntini: ' + fonti(FONTI_PROTEINE.dolce.concat(FONTI_PROTEINE.salato)) + '. Pranzo e cena: ' + fonti(FONTI_PROTEINE.pasto.concat(['salmone', 'vitello'])) +
     '. Ogni opzione contiene almeno una di queste fonti, in quantità che si avvicini ai grammi di proteine del pasto. ' +
-    (polveriNelMenu(al) ? 'Proteine di pisello e di riso in polvere: solo a colazione e negli spuntini, 25 g, in una sola delle 3 opzioni di ogni pasto. ' : '');
+    (polveriNelMenu(al) ? 'Proteine in polvere (' + nomiPolveri(al) + '): solo a colazione e negli spuntini, 25 g, in una sola delle 3 opzioni di ogni pasto; le altre 2 usano un cibo. ' : '');
 }
 // Colazione e spuntini: dolce se l'opzione ha già qualcosa di dolce, altrimenti salato
 const DOLCE_RE = /miele|marmellata|confettura|cioccolat|granola|avena|riso soffiato|yogurt|\blatte\b|bevanda|burro d'arachidi|proteine di/;
@@ -3471,7 +3476,7 @@ function sostituisciOpzione(testo, al, principale, usati) {
   passo(false);
   // Nessuna fonte dolce di proteine adatta: senza miele o marmellata l'opzione diventa salata ("yogurt, miele e mandorle" -> "tacchino e mandorle")
   if (contesto === 'dolce' && !['yogurt greco 0%', 'albume', 'uova'].some(function (k) { return alimentoAmmesso(k, al) && siAbbina(k, 'dolce', presenti); }) &&
-      (!polveriNelMenu(al) || /\bpane|gallett/.test(normCibo(testo)))) {
+      (!polveriNelMenu(al) || /\bpane|gallett/.test(normCibo(testo)) || (usati || []).some(function (k) { return POLVERI.indexOf(k) >= 0; }))) {
     const senza = fatti.map(function (x) { return x && /miele|marmellata|confettura|cioccolat|burro d'arachidi/.test(normCibo(x)) ? '' : x; });
     if (senza.indexOf(null) >= 0 && resta(senza) && contestoOpzione(resta(senza), false) === 'salato') {
       senza.forEach(function (x, i) { fatti[i] = x; });
@@ -3716,7 +3721,7 @@ function bloccoAllergie(al) {
       : x.cibi.length ? '- Per "' + x.testo + '" il menu esclude: ' + x.cibi.join(', ') + '.'
         : '- "' + x.testo + '": l\'app controlla solo che questa parola non compaia nel menu. Chiedi al medico o a un dietista quali cibi evitare prima di seguirlo.');
   });
-  if (polveriNelMenu(al)) L.push('- Latte, uova e soia sono esclusi: per questo a colazione e negli spuntini trovi le proteine di pisello o di riso in polvere. Prendine al massimo due porzioni al giorno.');
+  if (polveriNelMenu(al)) L.push('- Latte e uova sono esclusi: per questo a colazione e negli spuntini trovi anche proteine in polvere (' + nomiPolveri(al) + '). Prendine al massimo due porzioni al giorno; se non vuoi usarle, scegli le opzioni con un cibo proteico.');
   if (al.accorciate || al.scarse) L.push('- Alcune opzioni hanno poche proteine: quando puoi scegli le altre, o aggiungi una fonte di proteine che puoi mangiare.');
   L.push('- Se l\'allergia è grave o non è ancora stata diagnosticata, fai vedere il menu al medico prima di iniziare.');
   return L.join('\n');
@@ -3922,11 +3927,16 @@ function sezioneIntegratori(p, proteineGiorno) {
   L.push('- Sono un alimento, non un integratore con un effetto proprio. Usale solo se con i pasti non raggiungi ' + (r.proteineGiorno ? r.proteineGiorno + ' g di proteine al giorno, il fabbisogno' : 'il fabbisogno di proteine') + ' del tuo piano: 20-40 g per dose (Kerksick 2018).');
   const polveri = (ha('latte') ? [] : ha('lattosio') ? ['siero di latte senza lattosio', 'caseina senza lattosio'] : ['latte', 'siero di latte', 'caseina']).concat(ha('uova') ? [] : ['uovo']);
   if (polveri.length) L.push('- Scegli proteine complete: ' + (polveri.length > 1 ? polveri.slice(0, -1).join(', ') + ' o ' + polveri[polveri.length - 1] : polveri[0]) + ' (Kerksick 2018).');
-  else if (!ha('soia')) L.push('- Latte e uova sono esclusi per te: resta la soia, una proteina completa anche se di qualità un po\' più bassa (Jäger 2017).');
   else {
     const veg = POLVERI.filter(function (k) { return alimentoAmmesso(k, al); });
-    if (veg.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + veg.map(function (k) { return k.replace(' in polvere', ''); }).join(' o ') + '. Le prove sono poche: ' +
-      veg.map(function (k) { return /riso/.test(k) ? 'quelle di riso, 48 g al giorno per 8 settimane, hanno dato risultati simili al siero di latte in uno studio (Jäger 2017)' : 'quelle di pisello, 25 g due volte al giorno per 12 settimane, non sono risultate diverse dal siero di latte in uno studio su uomini giovani, ma nel gruppo intero nemmeno nettamente migliori del placebo (Babault 2015)'; }).join('; ') + '.');
+    const prove = { pisello: 'quelle di pisello, 25 g due volte al giorno per 12 settimane, non sono risultate diverse dal siero di latte in uno studio su uomini giovani, ma nel gruppo intero nemmeno nettamente migliori del placebo (Babault 2015)',
+      riso: 'quelle di riso, 48 g al giorno per 8 settimane, hanno dato risultati simili al siero di latte in uno studio (Jäger 2017)' };
+    const altre = veg.filter(function (k) { return !/soia/.test(k); }).map(function (k) { return /riso/.test(k) ? 'riso' : 'pisello'; });
+    const elenco = altre.map(function (k) { return 'proteine di ' + k; }).join(' o '), motivi = altre.map(function (k) { return prove[k]; }).join('; ');
+    if (!ha('soia') && veg.length > altre.length) {
+      L.push('- Latte e uova sono esclusi per te: la prima scelta è la soia, una proteina completa anche se di qualità un po\' più bassa (Jäger 2017).');
+      if (altre.length) L.push('- In alternativa ' + elenco + ', con meno prove: ' + motivi + '.');
+    } else if (altre.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
     else L.push('- Latte, uova e soia sono esclusi per te: copri le proteine con i pasti. Per una polvere alternativa chiedi al medico o a un dietista.');
   }
   if (al && !al.nessuna) L.push('- Allergie e intolleranze (' + al.testi.join(', ') + '): controlla l\'etichetta di ogni polvere o integratore prima di comprarlo.');
@@ -5805,7 +5815,7 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     const [t6, t7] = await Promise.all([
       chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere${polveriNelMenu(allergie) ? ' (tranne quelle di pisello e di riso dell\'elenco, solo nelle opzioni di colazione e spuntini)' : ''} o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${alimentiPer(allergie).join(', ')}. ${vincoloAl}Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_NUTRIZIONE).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; logRicerche('piano nutrizionale', r.fonti); return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere${polveriNelMenu(allergie) ? ' (tranne quelle vegetali dell\'elenco, solo nelle opzioni di colazione e spuntini)' : ''} o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${alimentiPer(allergie).join(', ')}. ${vincoloAl}Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_NUTRIZIONE).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; logRicerche('piano nutrizionale', r.fonti); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());

@@ -132,7 +132,7 @@ test('Supplementazione: niente latte, uova o pesce a chi li ha esclusi', () => {
   assert.strictEqual(polvere(s(['latte'])), '- Scegli proteine complete: uovo (Kerksick 2018).');
   assert.match(polvere(s(['lattosio'])), /siero di latte senza lattosio, caseina senza lattosio o uovo/);
   assert.match(polvere(s(['uova'])), /latte, siero di latte o caseina \(Kerksick 2018\)/);
-  assert.match(polvere(s(['latte', 'uova'])), /resta la soia[^\n]*\(Jäger 2017\)/);
+  assert.match(polvere(s(['latte', 'uova'])), /la prima scelta è la soia[^\n]*\(Jäger 2017\)/);
   assert.ok(X.fontiFisseCitate(s(['latte', 'uova'])).some(f => /Jäger 2017/.test(f.nome)), 'la fonte entra nell\'elenco finale');
   const veg = s(['latte', 'uova', 'soia']);
   assert.match(polvere(veg), /proteine di pisello o proteine di riso\. Le prove sono poche[^\n]*\(Babault 2015\)[^\n]*\(Jäger 2017\)/);

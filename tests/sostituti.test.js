@@ -74,18 +74,23 @@ test('6 menu veri, tutte le voci e le combinazioni difficili, modello che tace: 
       tot += o.length; poche += scarse(o); fuori += o.filter(x => Math.abs(x.tot - x.kcal) / x.kcal > 0.08).length;
     }
     assert.ok(fuori <= tot * 0.05, c + ': kcal fuori dall\'8% in ' + fuori);
-    // latte + uova, con la soia ammessa: il latte di soia ha 3 g di proteine su 100, quindi il limite è più alto (polveri non previste in questo caso)
-    const limite = c.includes('latte') && c.includes('uova') && !c.includes('soia') ? 75 : oggi;
-    assert.ok(poche <= limite, c + ': opzioni con poche proteine ' + poche + ' (oggi, senza allergie, ' + oggi + ')');
+    assert.ok(poche <= oggi, c + ': opzioni con poche proteine ' + poche + ' (oggi, senza allergie, ' + oggi + ')');
   }
 });
 
-test('caso più difficile, latte + uova + soia: pisello e riso in polvere, e altrimenti no', async () => {
+test('latte + uova esclusi: proteine in polvere, soia per prima; chi può usare latte o uova non le riceve', async () => {
+  const s = al(['latte', 'uova']);
+  assert.deepStrictEqual(J(X.alimentiPer(s)).filter(k => /polvere/.test(k)), ['proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere']);
+  assert.match(X.indicazioniAllergie(s), /Proteine in polvere \(soia, pisello o riso\): solo a colazione e negli spuntini, 25 g, in una sola delle 3 opzioni di ogni pasto; le altre 2 usano un cibo/);
+  assert.match(X.bloccoAllergie(s), /Latte e uova sono esclusi[^\n]*\(soia, pisello o riso\)[^\n]*al massimo due porzioni al giorno; se non vuoi usarle/);
+  assert.strictEqual(X.sostituisciOpzione('Yogurt greco 0% 200g + granola 45g + banana 100g', s, false, []), "Proteine di soia in polvere 25g + fiocchi d'avena 60g + banana 100g");
+  // la seconda opzione dello stesso pasto usa un cibo, quando si può
+  assert.match(X.sostituisciOpzione('Yogurt greco 0% 150g + miele 10g + mandorle 20g', s, false, ['proteine di soia in polvere']), /^Tacchino affettato \d+g \+ mandorle 20g$/);
   const d = al(['latte', 'uova', 'soia']);
-  assert.ok(X.polveriNelMenu(d) && X.alimentiPer(d).includes('proteine di pisello in polvere'));
-  [['latte', 'uova'], ['latte', 'soia'], ['lattosio', 'uova', 'soia'], ['glutine'], []].forEach(c => { assert.ok(!X.polveriNelMenu(al(c)), c.join('+')); assert.ok(!X.alimentiPer(al(c)).some(k => /polvere/.test(k)), c.join('+')); });
-  assert.ok(X.polveriNelMenu(al(['soia'], '', 'vegano')), 'conta anche ciò che non mangia per scelta');
-  assert.match(X.indicazioniAllergie(d), /Colazione e spuntini: proteine di pisello in polvere 73, proteine di riso in polvere 77, tacchino affettato 15[\s\S]*solo a colazione e negli spuntini, 25 g, in una sola delle 3 opzioni/);
+  assert.ok(X.polveriNelMenu(d) && X.alimentiPer(d).includes('proteine di pisello in polvere') && !X.alimentiPer(d).includes('proteine di soia in polvere'));
+  [['latte'], ['uova'], ['latte', 'soia'], ['lattosio', 'uova', 'soia'], ['glutine'], []].forEach(c => { assert.ok(!X.polveriNelMenu(al(c)), c.join('+')); assert.ok(!X.alimentiPer(al(c)).some(k => /polvere/.test(k)), c.join('+')); });
+  assert.ok(X.polveriNelMenu(al(['glutine'], '', 'vegano')), 'conta anche ciò che non mangia per scelta');
+  assert.match(X.indicazioniAllergie(d), /Colazione e spuntini: proteine di pisello in polvere 73, proteine di riso in polvere 77, tacchino affettato 15[\s\S]*Proteine in polvere \(pisello o riso\): solo a colazione/);
   assert.match(X.bloccoAllergie(d), /al massimo due porzioni al giorno/);
   const l = al(['latte', 'uova', 'soia'], 'legumi');
   assert.ok(!X.alimentiPer(l).some(k => /pisell|ceci|fagioli|lenticchie|arachidi/.test(k)) && X.alimentiPer(l).includes('proteine di riso in polvere'));
@@ -161,7 +166,7 @@ test('scheda Nutrizione: le alternative dei macronutrienti rispettano le allergi
 test('collegamenti nella pagina', () => {
   assert.match(html, /Proteine per pasto, a cui ogni opzione deve avvicinarsi: allenamento \$\{_protPasti\(_nut\.allenamento, 'All'\)\}/);
   assert.match(html, /vincoloAl = vincoloAllergie\(allergie\) \+ indicazioniAllergie\(allergie\);/);
-  assert.match(html, /proteine in polvere\$\{polveriNelMenu\(allergie\) \? ' \(tranne quelle di pisello e di riso/);
+  assert.match(html, /proteine in polvere\$\{polveriNelMenu\(allergie\) \? ' \(tranne quelle vegetali dell/);
   assert.ok(html.indexOf('const eq = equilibraOpzioniPasto(testoNutrizione);') < html.indexOf('testoNutrizione = completaProteine('), 'prima le kcal, poi le proteine');
   assert.ok(html.indexOf('testoNutrizione = completaProteine(') < html.indexOf('testoNutrizione = applicaBloccoAllergie(testoNutrizione, allergie);'));
 });
