@@ -1,0 +1,27 @@
+# Test automatici a ogni push su v2 e a ogni richiesta di merge (livello 1, 26/12/2026).
+# Esegue lo stesso controllo che si lancia a mano prima del push: sintassi, suite, nessun riferimento ai bin di produzione.
+# Non usa chiavi, non chiama Anthropic, OpenAI, Pinecone o JSONBin e non modifica il repository.
+name: Test
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sh tests/pre-push-check.sh
