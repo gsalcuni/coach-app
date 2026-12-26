@@ -56,6 +56,12 @@ Fonti: Babault 2015 letto per intero (161 uomini tra 18 e 35 anni: pisello non d
 Numeri finali con questi limiti: glutine 17, lattosio 16, latte 26, latte + uova 11, glutine + latte + uova 18, latte + uova + soia 15.
 Da valutare: a un vegano senza allergie la Supplementazione consiglia ancora latte, siero di latte e uovo, e nel menu il codice ha poche fonti da aggiungere.
 
+### Valutazioni del 26/12 (13:34-13:50), nessuna modifica al codice
+
+**Carboidrati.** La formula è corretta: kcal meno proteine e grassi, diviso 4. Su 8.550 giornate calcolate lo scarto è al massimo di 4 kcal e la somma dei pasti è sempre quella del giorno. Kerksick 2018 indica 3-5 g/kg per chi si allena senza obiettivi di prestazione; il profilo F16-E ne ha 3,3 in allenamento e 2,0 a riposo. Punti deboli: a riposo gli spuntini del profilo F16-E prevedono 6 g di carboidrati, meno di una mela; con BMI oltre 30 le proteine si calcolano sul peso totale e i carboidrati finiscono spesso al minimo di 130 g.
+**Altri macronutrienti.** Sui 6 menu veri, giorni di allenamento: proteine 181 su 173 g, carboidrati 334 su 372, grassi 87 su 66. Il modello non riceve i grassi per pasto e nessuno li controlla.
+**Vegani.** Giornate costruite con un calcolo di ottimizzazione, porzioni normali e ogni fonte di proteine una volta al giorno, 6 profili per 2 giornate. Con l'elenco di oggi si arriva in media al 76% delle proteine (minimo 57%) e i carboidrati salgono al 139%. Con tempeh, seitan, edamame, lupini e soia ristrutturata: 104%, ma 10 pasti su 60 restano sotto il 75%. Con una polvere al giorno in più: 107%, 1 pasto su 60. Hevia-Larraín 2021 (19 vegani e 19 onnivori, 12 settimane, 1,6 g/kg, vegani con integrazione di soia): stessi aumenti di massa e forza. SINU 2017: ai vegetariani serve una fonte affidabile di vitamina B12. Letti i riassunti.
+
 ### Decisioni di Gianluca
 
 - Allergie e intolleranze prima del ritest F16-E, nello stesso collaudo.
