@@ -1507,6 +1507,123 @@ function togliFrasiDocumento(testo, daTogliere, prima) {
   });
   return righe.filter(function (l) { return l !== null; }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/(?:\n\s*---\s*)+\s*$/, '\n');
 }
+// ESERCIZI E SEDUTE NEL DOCUMENTO DI ASSESSMENT (26/12/2026): il codice legge dal piano in quale seduta sta ogni esercizio e lo confronta con il testo del modello.
+// Casi reali: "le sedute Pull includono... (vedi Lat machine, Pulley, Face Pull)" con il Face Pull nel Full Body; "Plank TRX nel riscaldamento" con il core in un blocco a parte.
+// Prima corregge il codice (correggiSeduteEsercizi), senza chiamate; ciò che non sa correggere con certezza passa al modello come gli altri errori.
+const TIPI_SEDUTA = [
+  { nome: 'Push', re: /\bpush\b(?![\s-]?(?:down|up|press))/i }, { nome: 'Pull', re: /\bpull\b(?![\s-]?(?:down|up|through|over))/i },
+  { nome: 'Full Body', re: /\b(?:full|total)[\s-]?body\b/i }, { nome: 'Upper', re: /\bupper\b/i }, { nome: 'Lower', re: /\blower\b/i },
+  { nome: 'Gambe', re: /\b(?:sedut[ae]|giorn[oi]|session[ei])\s+(?:delle\s+|di\s+|per\s+le\s+)?(?:gambe|legs?)\b/i, titolo: /\b(?:gambe|legs?)\b/i }
+];
+const FAMIGLIE_SEDUTA = [
+  /\bsquat/, /stacc[oh]|deadlift|\brdl\b/, /chest press/, /panca|bench press/, /shoulder press|military press|lento (?:avanti|con)|overhead press/, /trazion|pull-?up|chin-?up/,
+  /lat machine|pull-?down/, /rematore|rematori|pulley|\brow\b|rowing/, /face ?pull/, /leg curl|curl femoral\w*/, /\bcurl\b/, /french press/, /push-? ?down/, /croci|crossover|\bfly\b|flyes/,
+  /alzate laterali|lateral raise/, /\bdip\b/, /leg press/, /leg extension/, /\bcalf\b|polpacci/, /affond\w*|lunge|bulgar\w+/, /hip thrust/, /abductor|abduzion\w*/, /scrollate|shrug/, /pullover/
+];
+const CORE_NOMI = /dead bug|bird dog|pallof|plank|crunch/i;
+function sedutePiano(piano) {
+  const righe = righePiano(piano), sedute = {};
+  righe.forEach(function (r) {
+    if (!/^GIORNO/.test(r.sezione)) return;
+    const t = r.titolo.replace(/\(.*$/, '');
+    const s = sedute[r.sezione] || (sedute[r.sezione] = { giorno: r.sezione.replace(/\D/g, ''), tipo: null, nomi: [] });
+    if (!s.tipo) { const k = TIPI_SEDUTA.find(function (x) { return (x.titolo || x.re).test(t); }); s.tipo = k ? k.nome : null; }
+    s.nomi.push(r.nome.toLowerCase());
+  });
+  return { sedute: Object.keys(sedute).map(function (k) { return sedute[k]; }),
+    coreSeparato: righe.some(function (r) { return r.sezione === 'CORE'; }) && !righe.some(function (r) { return r.sezione === 'MOBILITÀ' && CORE_NOMI.test(r.nome); }) };
+}
+// Frasi di una riga, separatori compresi: non si taglia dentro una parentesi, così "(es. Panca, Face Pull)" resta intera.
+function segmentiRiga(riga) {
+  const out = []; let cur = '', livello = 0;
+  for (let i = 0; i < riga.length; i++) {
+    const c = riga.charAt(i); cur += c;
+    if (c === '(') livello++; else if (c === ')' && livello) livello--;
+    if (!livello && /[.;!?]/.test(c) && (i + 1 >= riga.length || /\s/.test(riga.charAt(i + 1)))) { out.push(cur); cur = ''; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+// Esercizi nominati in una frase. Le parole contenute in un nome più lungo non contano ("curl" in "leg curl"); i nomi attaccati ("trazioni al lat machine") sono un esercizio solo.
+function eserciziNominati(frase) {
+  const l = frase.toLowerCase(), m = [], gruppi = [];
+  FAMIGLIE_SEDUTA.forEach(function (re) { const g = new RegExp(re.source, 'g'); let x; while ((x = g.exec(l))) m.push({ i: x.index, f: x.index + x[0].length, re: re }); });
+  m.filter(function (a) { return !m.some(function (b) { return b !== a && b.i <= a.i && b.f >= a.f && (b.f - b.i) > (a.f - a.i); }); })
+    .sort(function (a, b) { return a.i - b.i; }).forEach(function (a) {
+      const u = gruppi[gruppi.length - 1];
+      if (u && a.i - u.f < 14 && !/[,;()\/]|(?:^|\s)[eo](?:\s|$)/.test(l.slice(u.f, a.i))) { u.f = Math.max(u.f, a.f); u.re.push(a.re); }
+      else gruppi.push({ i: a.i, f: a.f, re: [a.re] });
+    });
+  return gruppi;
+}
+function analizzaFraseSedute(frase, P) {
+  const es = eserciziNominati(frase);
+  if (!es.length) return null;
+  // le parole degli esercizi si coprono: "Face Pull" non è la seduta Pull
+  let coperta = frase; es.forEach(function (g) { coperta = coperta.slice(0, g.i) + new Array(g.f - g.i + 1).join('_') + coperta.slice(g.f); });
+  if (/giorn[oi]\s+\d+\s*(?:,|e|\/|-|–)\s*(?:giorno\s+)?\d/i.test(coperta)) return null;
+  const tipi = TIPI_SEDUTA.filter(function (t) { return t.re.test(coperta) && P.sedute.some(function (s) { return s.tipo === t.nome; }); });
+  const g = coperta.match(/giorno\s+(\d+)/i);
+  const citate = P.sedute.filter(function (s) { return tipi.some(function (t) { return t.nome === s.tipo; }) || (g && s.giorno === g[1]); });
+  if (!citate.length) return null;
+  const ha = function (s, e) { return e.re.some(function (re) { return s.nomi.some(function (n) { return re.test(n); }); }); };
+  const sbagliati = es.filter(function (e) { return P.sedute.some(function (s) { return ha(s, e); }) && !citate.some(function (s) { return ha(s, e); }); });
+  if (!sbagliati.length) return null;
+  return { es: es, tipi: tipi, giorno: g, sbagliati: sbagliati, giuste: function (e) { return P.sedute.filter(function (s) { return ha(s, e); }); } };
+}
+const CORE_RISC_RE = /((?:dead bug|bird dog|pallof(?: press)?|plank)[^.;()\n]{0,40}?)\s+nel\s+riscaldamento(?!\s+e\s+mobilit)/gi;
+function correggiSeduteEsercizi(doc, piano) {
+  const P = sedutePiano(piano);
+  return String(doc || '').split('\n').map(function (riga) {
+    if (/^\s*[|#]/.test(riga)) return riga;
+    return segmentiRiga(riga).map(function (f) {
+      let x = f;
+      if (P.coreSeparato) {
+        x = x.replace(CORE_RISC_RE, function (t, a) { return /glute|mobilit|foam|stretch|attivazion/i.test(a) ? t : a; }).replace(/(\bcore)\s*\(\s*riscaldamento\s*\)/gi, '$1');
+      }
+      const a = analizzaFraseSedute(x, P);
+      if (!a) return x;
+      let y = x;
+      a.sbagliati.slice().reverse().forEach(function (e) {
+        // in un elenco tra parentesi si toglie solo l'esercizio sbagliato
+        const ap = y.lastIndexOf('(', e.i), ch = y.indexOf(')', e.f);
+        if (ap >= 0 && ch >= 0 && y.slice(ap, e.i).indexOf(')') < 0) {
+          const dentro = y.slice(ap + 1, ch), pre = (dentro.match(/^\s*(?:vedi|es\.|ad esempio|per esempio|come)\s+/i) || [''])[0];
+          const voci = dentro.slice(pre.length).split(/\s*,\s*|\s+e\s+/);
+          const restano = voci.filter(function (v) { return !e.re.some(function (re) { return re.test(v.toLowerCase()); }); });
+          if (restano.length < voci.length && voci.every(function (v) { return v.split(/\s+/).length <= 7; })) {
+            y = restano.length ? y.slice(0, ap + 1) + pre + restano.join(', ') + y.slice(ch) : y.slice(0, ap).replace(/\s+$/, '') + y.slice(ch + 1);
+          }
+        }
+      });
+      // un solo esercizio e una sola seduta: si corregge il nome della seduta
+      const b = y === x ? a : analizzaFraseSedute(y, P);
+      if (b && b.es.length === 1 && b.tipi.length === 1 && !b.giorno) {
+        const giuste = b.giuste(b.sbagliati[0]), nomi = giuste.map(function (s) { return s.tipo; }).filter(function (n, i, v) { return n && v.indexOf(n) === i; });
+        if (nomi.length === 1 && b.tipi[0].nome !== 'Gambe' && nomi[0] !== 'Gambe') {
+          const e = b.es[0], cambia = function (t) { return t.replace(b.tipi[0].re, nomi[0]); };
+          y = cambia(y.slice(0, e.i)) + y.slice(e.i, e.f) + cambia(y.slice(e.f));
+        }
+      }
+      return y;
+    }).join('');
+  }).join('\n');
+}
+function verificaSeduteEsercizi(doc, piano) {
+  const P = sedutePiano(piano), problemi = [];
+  String(doc || '').split('\n').forEach(function (riga) {
+    if (/^\s*[|#]/.test(riga)) return;
+    segmentiRiga(riga).forEach(function (f) {
+      const a = analizzaFraseSedute(f, P);
+      if (!a) return;
+      a.sbagliati.forEach(function (e) {
+        const dove = a.giuste(e).map(function (s) { return 'giorno ' + s.giorno + (s.tipo ? ' (' + s.tipo + ')' : ''); }).join(', ');
+        problemi.push('Nel piano "' + f.slice(e.i, e.f) + '" sta in ' + dove + ', non nella seduta scritta in "' + f.trim().slice(0, 90) + '": correggi il riferimento.');
+      });
+    });
+  });
+  return problemi;
+}
 function verificaCoerenzaDocumentoPiano(doc, piano) {
   const d = String(doc || '').toLowerCase(), pi = String(piano || '').toLowerCase();
   const problemi = [];
@@ -1538,6 +1655,7 @@ function verificaCoerenzaDocumentoPiano(doc, piano) {
     });
   }
   verificaParoleDiCura(doc).forEach(function (m) { problemi.push(m); });
+  verificaSeduteEsercizi(doc, piano).forEach(function (m) { problemi.push(m); });
   return { ok: problemi.length === 0, problemi: problemi };
 }
 function frasi(testo) {
@@ -2509,6 +2627,10 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
     try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
+    if (testoPiano) {
+      try { const y = correggiSeduteEsercizi(x, testoPiano); if (y !== x) console.info('Esercizi e sedute: riferimento corretto dal codice.'); x = y; }
+      catch (e) { console.warn('Esercizi e sedute:', e); }
+    }
     return x;
   };
   let doc = rifinisci(gen.testo, fontiDoc);
