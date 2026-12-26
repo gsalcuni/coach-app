@@ -2909,9 +2909,9 @@ const ALIMENTI_KCAL = [
   {k:"bevanda di riso", re:/\b(?:latte|bevanda)(?: vegetale)? (?:di |al |a base di )riso\b/, st:"tq", am:false, kc:47.0, kcc:null, p:0.3, pc:null, ft:"SR \"Beverages, rice milk, unsweetened\"", u:null, d:1.03, qd:null, senza:true},
   {k:"bevanda di mandorla", re:/\b(?:latte|bevanda)(?: vegetale)? (?:di |alla |alle |a base di )mandorl[ae]\b/, st:"tq", am:false, kc:15.0, kcc:null, p:0.4, pc:null, ft:"SR \"Beverages, almond milk, unsweetened, shelf stable\"", u:null, d:1.03, qd:null, senza:true},
   {k:"yogurt di soia", re:/\byogurt (?:di |alla |a base di )?soia\b/, st:"tq", am:false, kc:66.0, kcc:null, p:2.6, pc:null, ft:"SR 175227", u:null, d:null, qd:null, senza:true},
-  {k:"proteine di soia in polvere", re:/\bproteine (?:in polvere )?(?:di |della )?soia\b/, st:"tq", am:false, kc:335.0, kcc:null, p:88.3, pc:null, ft:"SR \"Soy protein isolate\"", u:null, d:null, qd:null, senza:true},
-  {k:"proteine di pisello in polvere", re:/\bproteine (?:in polvere )?(?:di |del )?pisell[oi]\b/, st:"tq", am:false, kc:364.0, kcc:null, p:72.7, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true},
-  {k:"proteine di riso in polvere", re:/\bproteine (?:in polvere )?(?:di |del )riso\b/, st:"tq", am:false, kc:375.0, kcc:null, p:77.4, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true},
+  {k:"proteine di soia in polvere", re:/\bproteine (?:in polvere )?(?:di |della )?soia\b/, st:"tq", am:false, kc:335.0, kcc:null, p:88.3, pc:null, ft:"SR \"Soy protein isolate\"", u:null, d:null, qd:null, senza:true, dose:true},
+  {k:"proteine di pisello in polvere", re:/\bproteine (?:in polvere )?(?:di |del )?pisell[oi]\b/, st:"tq", am:false, kc:364.0, kcc:null, p:72.7, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true, dose:true},
+  {k:"proteine di riso in polvere", re:/\bproteine (?:in polvere )?(?:di |del )riso\b/, st:"tq", am:false, kc:375.0, kcc:null, p:77.4, pc:null, ft:"derivato: mediana di 7 prodotti non aromatizzati di USDA Branded Foods", u:null, d:null, qd:null, senza:true, dose:true},
   {k:"riso soffiato", re:/\b(?:riso soffiato)\b/, st:"tq", am:true, kc:402.0, kcc:null, p:6.3, pc:null, ft:"SR 173912", u:null, d:null, qd:null},
   {k:"gallette di riso", re:/\b(?:gallett[ae])\b/, st:"tq", am:false, kc:387.0, kcc:null, p:8.2, pc:null, ft:"SR 170250", u:9, d:null, qd:null},
   {k:"fiocchi d'avena", re:/\b(?:fiocchi d['’]avena|avena)\b/, st:"crudo", am:true, kc:379.0, kcc:null, p:13.2, pc:null, ft:"SR 173904", u:null, d:null, qd:null},
@@ -2972,7 +2972,12 @@ const ALIMENTI_KCAL = [
   {k:"branzino", re:/\b(?:branzino|spigola)\b/, st:"crudo", am:false, kc:97.0, kcc:null, p:18.4, pc:null, ft:"SR 171948", u:null, d:null, qd:null},
   {k:"pesce spada", re:/\b(?:pesce spada)\b/, st:"crudo", am:false, kc:144.0, kcc:null, p:19.7, pc:null, ft:"SR 173703", u:null, d:null, qd:null},
   {k:"gamberi", re:/\b(?:gamberi|gamberetti)\b/, st:"crudo", am:false, kc:71.0, kcc:null, p:13.6, pc:null, ft:"SR 174210", u:null, d:null, qd:null},
-  {k:"tofu", re:/\b(?:tofu)\b/, st:"tq", am:false, kc:144.0, kcc:null, p:17.3, pc:null, ft:"SR 172475", u:null, d:null, qd:null},
+  {k:"tofu", re:/\b(?:tofu)\b/, st:"tq", am:false, kc:145.0, kcc:null, p:12.7, pc:null, ft:"SR \"Tofu, hard, prepared with nigari\"", u:null, d:null, qd:null},
+  {k:"tempeh", re:/\b(?:tempeh)\b/, st:"tq", am:false, kc:192.0, kcc:null, p:20.3, pc:null, ft:"SR \"Tempeh\"", u:null, d:null, qd:null, senza:true, vegano:true},
+  {k:"seitan", re:/\b(?:seitan)\b/, st:"tq", am:false, kc:158.0, kcc:null, p:26.3, pc:null, ft:"derivato: mediana di 40 prodotti di USDA Branded Foods", u:null, d:null, qd:null, senza:true, vegano:true},
+  {k:"edamame", re:/\b(?:edamame)\b/, st:"cotto", am:false, kc:121.0, kcc:null, p:11.9, pc:null, ft:"SR \"Edamame, frozen, prepared\"", u:null, d:null, qd:null, senza:true, vegano:true},
+  {k:"lupini", re:/\b(?:lupin[oi])\b/, st:"cotto", am:false, kc:119.0, kcc:null, p:15.6, pc:null, ft:"SR \"Lupins, mature seeds, cooked, boiled, without salt\"", u:null, d:null, qd:null, senza:true, vegano:true},
+  {k:"soia ristrutturata secca", re:/\b(?:(?:soia|bocconcini di soia|granulare di soia|proteine) (?:ristrutturat[ae]|disidratat[aei])|soia granulare|granulare di soia)\b/, st:"crudo", am:false, kc:349.0, kcc:null, p:50.5, pc:null, ft:"derivato: mediana di 8 prodotti di USDA Branded Foods", u:null, d:null, qd:null, senza:true, vegano:true},
   {k:"whey protein", re:/\b(?:whey|proteine in polvere)\b/, st:"tq", am:false, kc:359.0, kcc:null, p:58.1, pc:null, ft:"SR 173177", u:null, d:null, qd:null, soloLettura:true},
   {k:"legumi misti (lenticchie)", re:/\b(?:legumi|lenticchie)\b/, st:"cotto", am:false, kc:116.0, kcc:null, p:9.0, pc:null, ft:"SR 172421", u:null, d:null, qd:null},
   {k:"ceci", re:/\b(?:ceci)\b/, st:"cotto", am:false, kc:164.0, kcc:null, p:8.9, pc:null, ft:"SR 173757", u:null, d:null, qd:null},
@@ -3102,7 +3107,7 @@ function scalaCarboidrato(an, target) {
   return { corpo: an.componenti.map(function (x, j) { return j === idx ? (x.riscrivi ? x.riscrivi(nuovo) : x.orig) : x.orig; }).join(' + '), grammiPrima: c.g, grammiDopo: nuovo };
 }
 function scalaProporzionale(an, target) {
-  const scalabile = function (c) { return !!(c.a && c.riscrivi && (c.unita === 'g' || c.unita === 'ml')); };
+  const scalabile = function (c) { return !!(c.a && !c.a.dose && c.riscrivi && (c.unita === 'g' || c.unita === 'ml')); };   // dose = polvere: non si riduce a 5 g
   let variabile = 0;
   an.componenti.forEach(function (c) { if (scalabile(c)) variabile += kcalComponente(c) || 0; });
   if (variabile <= 0) return null;
@@ -3282,13 +3287,15 @@ function allergieDi(p, segnalate) {
   });
   const v = voci.indexOf('latte') >= 0 ? voci.filter(function (k) { return k !== 'lattosio'; }) : voci;   // l'allergia al latte comprende il lattosio
   const ord = ALLERGENI.filter(function (x) { return v.indexOf(x.k) >= 0; }).map(function (x) { return x.k; });
-  return { voci: ord, altri: altri, evitati: evitatiPerPreferenza(p.preferenze_alimentari), testi: ord.map(function (k) { return allergene(k).testo; }).concat(altri.map(function (x) { return x.testo; })), nessuna: !ord.length && !altri.length };
+  return { voci: ord, altri: altri, evitati: evitatiPerPreferenza(p.preferenze_alimentari), testi: ord.map(function (k) { return allergene(k).testo; }).concat(altri.map(function (x) { return x.testo; })), nessuna: !ord.length && !altri.length && !dietaVegana(p.preferenze_alimentari),
+    vegano: dietaVegana(p.preferenze_alimentari), soloDieta: !ord.length && !altri.length && dietaVegana(p.preferenze_alimentari) };
 }
 // Alimenti vietati che compaiono in un testo: elenco di parole trovate
 function cibiVietati(testo, al) {
   const out = [];
   if (!al || al.nessuna) return out;
   const t = normCibo(testo);
+  if (al.vegano) { const s = t.replace(VEGANO.sicuro, ' '), re = new RegExp(VEGANO.cibo.source, 'g'); let m; while ((m = re.exec(s))) if (out.indexOf(m[0]) < 0) out.push(m[0]); }
   al.voci.forEach(function (k) {
     const a = allergene(k);
     let s = a.sicuro ? t.replace(a.sicuro, ' ') : t;
@@ -3327,8 +3334,8 @@ function adattaVersioni(testo, al) {
 // breve = colazione e spuntini, dolce o salato secondo il resto dell'opzione; pasto = pranzo e cena. L'ordine è la priorità.
 const FONTI_PROTEINE = {
   dolce: ['yogurt greco 0%', 'albume', 'uova', 'proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere', 'latte parzialmente scremato', 'latte di soia'],
-  salato: ['tacchino affettato', 'uova', 'fiocchi di latte', 'ricotta magra', 'tonno al naturale', 'tofu', 'ceci'],
-  pasto: ['petto di pollo', 'tacchino', 'merluzzo', 'manzo magro', 'uova', 'tofu', 'legumi misti (lenticchie)', 'ceci']
+  salato: ['tacchino affettato', 'uova', 'fiocchi di latte', 'ricotta magra', 'lupini', 'edamame', 'tonno al naturale', 'tofu', 'ceci'],
+  pasto: ['petto di pollo', 'tacchino', 'merluzzo', 'manzo magro', 'seitan', 'tempeh', 'soia ristrutturata secca', 'uova', 'tofu', 'legumi misti (lenticchie)', 'ceci']
 };
 const SOSTITUTI = [
   { di: ['latte intero', 'latte parzialmente scremato', 'latte di soia', "bevanda d'avena", 'bevanda di riso', 'bevanda di mandorla'], misura: 'volume', con: ['latte di soia', "bevanda d'avena", 'bevanda di riso', 'bevanda di mandorla', 'latte parzialmente scremato'] },
@@ -3336,7 +3343,7 @@ const SOSTITUTI = [
   { di: ['uova', 'albume'], misura: 'proteine', con: FONTI_PROTEINE },
   { di: ['tonno al naturale', 'salmone', 'merluzzo', 'branzino', 'pesce spada', 'gamberi'], misura: 'proteine', con: FONTI_PROTEINE },
   { di: ['petto di pollo', 'tacchino', 'tacchino affettato', 'manzo magro', 'vitello', 'lonza di maiale'], misura: 'proteine', con: FONTI_PROTEINE },
-  { di: ['tofu', 'legumi misti (lenticchie)', 'ceci', 'fagioli', 'piselli'], misura: 'proteine', con: FONTI_PROTEINE },
+  { di: ['tofu', 'tempeh', 'seitan', 'edamame', 'lupini', 'soia ristrutturata secca', 'legumi misti (lenticchie)', 'ceci', 'fagioli', 'piselli'], misura: 'proteine', con: FONTI_PROTEINE },
   { di: ["fiocchi d'avena", 'granola', 'cracker', 'pane bianco', 'pane integrale'], misura: 'kcal', con: { dolce: ["fiocchi d'avena", 'riso soffiato', 'gallette di riso'], salato: ['pane bianco', 'gallette di riso', 'patate'], pasto: ['pane bianco', 'riso bianco', 'patate'] } },
   { di: ['pasta', 'pasta integrale', 'farro', 'orzo', 'couscous', 'riso integrale', 'riso bianco', 'quinoa', 'patate', 'patate dolci', 'riso soffiato', 'gallette di riso'], misura: 'kcal', con: { dolce: ["fiocchi d'avena", 'riso soffiato', 'pane bianco'], salato: ['gallette di riso', 'pane bianco', 'patate'], pasto: ['quinoa', 'riso integrale', 'patate', 'pasta', 'riso bianco'] } },
   { di: ['mandorle', 'noci', 'nocciole', 'anacardi', "burro d'arachidi", 'cioccolato fondente', 'burro', 'avocado', 'olio EVO'], misura: 'kcal', con: { dolce: ['mandorle', "burro d'arachidi", 'cioccolato fondente', 'avocado'], salato: ['avocado', 'olio EVO', 'mandorle'], pasto: ['olio EVO', 'avocado'] } },
@@ -3345,7 +3352,7 @@ const SOSTITUTI = [
   { di: ['broccoli', 'spinaci', 'zucchine', 'carote', 'pomodori', 'peperoni', 'melanzane', 'funghi', 'cavolfiore', 'finocchi', 'cetrioli', 'fagiolini', 'cavolo', 'verdure miste', 'insalata'], misura: 'volume', con: ['zucchine', 'carote', 'insalata', 'spinaci', 'finocchi'] }
 ];
 // Porzione massima che il codice può scrivere (g o ml). Polveri: 25 g sono la dose degli studi su pisello e riso (Babault 2015: 25 g due volte al giorno; Jäger 2017: 48 g al giorno).
-const PORZIONE_MAX = { 'yogurt greco 0%': 300, 'albume': 200, 'uova': 150, 'tacchino affettato': 120, 'fiocchi di latte': 250, 'ricotta magra': 200, 'tonno al naturale': 160, 'salmone': 200, 'latte di soia': 300, 'yogurt di soia': 250, 'tofu': 200, 'ceci': 200, 'legumi misti (lenticchie)': 250,
+const PORZIONE_MAX = { 'yogurt greco 0%': 300, 'albume': 200, 'uova': 150, 'tacchino affettato': 120, 'fiocchi di latte': 250, 'ricotta magra': 200, 'tonno al naturale': 160, 'salmone': 200, 'latte di soia': 300, 'yogurt di soia': 250, 'tofu': 200, 'tempeh': 150, 'seitan': 150, 'edamame': 150, 'lupini': 100, 'soia ristrutturata secca': 50, 'ceci': 200, 'legumi misti (lenticchie)': 250,
   'proteine di soia in polvere': 25, 'proteine di pisello in polvere': 25, 'proteine di riso in polvere': 25, 'mandorle': 30, "burro d'arachidi": 30, 'cioccolato fondente': 30, 'avocado': 100, 'olio EVO': 20, 'miele': 30, 'marmellata': 40, 'gallette di riso': 80 };
 const POLVERI = ['proteine di soia in polvere', 'proteine di pisello in polvere', 'proteine di riso in polvere'];   // la soia per prima: è quella con più prove
 const GRUPPI_PREFERENZE = {
@@ -3375,7 +3382,7 @@ function evitatiPerPreferenza(pref) {
 }
 function nomeMenu(k, al) { return adattaVersioni(k, al).replace(/^pane(?: integrale| bianco) senza glutine$/, 'pane senza glutine'); }
 function alimentoAmmesso(k, al) {
-  if ((al.evitati || []).indexOf(k) >= 0 || cibiVietati(adattaVersioni(k, al), al).length) return false;
+  if ((al.evitati || []).indexOf(k) >= 0 || (!al.vegano && ALIMENTI_KCAL.some(function (a) { return a.k === k && a.vegano; })) || cibiVietati(adattaVersioni(k, al), al).length) return false;
   return POLVERI.indexOf(k) < 0 || polveriNelMenu(al);
 }
 // Le proteine vegetali in polvere entrano nel menu solo se latte e uova sono esclusi (decisione del 26/12/2026): soia per prima, se ammessa, poi pisello e riso
@@ -3392,17 +3399,25 @@ function alimentiPer(al) {
   if (!al || al.nessuna) return base;
   const out = [];
   const extra = al.voci.indexOf('latte') >= 0 || !alimentoAmmesso('latte parzialmente scremato', al) ? ["bevanda d'avena", 'bevanda di riso', 'bevanda di mandorla', 'yogurt di soia'] : [];
+  if (al.vegano) ['tempeh', 'seitan', 'edamame', 'lupini', 'soia ristrutturata secca'].forEach(function (k) { extra.push(k); });
   base.concat(extra, polveriNelMenu(al) ? POLVERI : []).forEach(function (k) {
     const x = nomeMenu(k, al);
-    if (!cibiVietati(x, al).length && out.indexOf(x) < 0) out.push(x);
+    if (!cibiVietati(x, al).length && out.indexOf(x) < 0 && !(al.vegano && (al.evitati || []).indexOf(k) >= 0)) out.push(x);
   });
   return out;
 }
 // Scheda Nutrizione, "Macronutrienti": l'elenco fisso delle alternative senza ciò che la persona ha escluso. Dove esiste la versione senza lattosio resta con la scritta;
 // pane, pasta e simili si tolgono, perché kcal e grammi della versione senza glutine sono diversi.
 let allergieScheda = null;
-function alternativeMacro(lista, al) {
+// Fonti vegetali per chi segue una dieta vegana (valori per 100 g, stesse voci di ALIMENTI_KCAL; carboidrati e grassi dalle stesse schede USDA)
+const ALTERNATIVE_VEGANE = [
+  { nome: 'Seitan', kcal: 158, p: 26, c: 8.8, g: 2.2 }, { nome: 'Tempeh', kcal: 192, p: 20, c: 7.6, g: 10.8 }, { nome: 'Tofu', kcal: 145, p: 13, c: 4.4, g: 10 },
+  { nome: 'Soia ristrutturata secca', kcal: 349, p: 51, c: 31, g: 2.3 }, { nome: 'Lupini', kcal: 119, p: 16, c: 9.9, g: 2.9 }, { nome: 'Edamame', kcal: 121, p: 12, c: 8.9, g: 5.2 },
+  { nome: 'Proteine di soia (polvere)', kcal: 335, p: 88, c: 0, g: 3.4 }
+];
+function alternativeMacro(lista, al, categoria) {
   if (!al || al.nessuna) return lista;
+  if (al.vegano && categoria === 'proteine') lista = ALTERNATIVE_VEGANE.concat(lista);
   const senzaLattosio = al.voci.indexOf('lattosio') >= 0, altre = Object.assign({}, al, { voci: al.voci.filter(function (k) { return k !== 'lattosio'; }) });
   return lista.filter(function (x) { return !cibiVietati(x.nome, altre).length; }).map(function (x) {
     return senzaLattosio && cibiVietati(x.nome, { voci: ['lattosio'], altri: [] }).length ? Object.assign({}, x, { nome: x.nome + ' senza lattosio' }) : x;
@@ -3423,7 +3438,7 @@ function indicazioniAllergie(al) {
   }).filter(Boolean);
   const fonti = function (l) { return unici(l).filter(function (k) { return alimentoAmmesso(k, al) && trovaAlimento(k).p >= 6; }).map(function (k) { return nome(k) + ' ' + Math.round(trovaAlimento(k).p); }).join(', '); };
   return (cambi.length ? 'SOSTITUTI: ' + cambi.join('; ') + '. ' : '') +
-    'FONTI DI PROTEINE per questa persona, con i grammi di proteine ogni 100 g. Colazione e spuntini: ' + fonti(FONTI_PROTEINE.dolce.concat(FONTI_PROTEINE.salato)) + '. Pranzo e cena: ' + fonti(FONTI_PROTEINE.pasto.concat(['salmone', 'vitello'])) +
+    'FONTI DI PROTEINE per questa persona, con i grammi di proteine ogni 100 g. Colazione e spuntini: ' + fonti(FONTI_PROTEINE.dolce.concat(FONTI_PROTEINE.salato)) + '. Pranzo e cena: ' + fonti(FONTI_PROTEINE.pasto.concat(al.vegano ? ['fagioli'] : ['salmone', 'vitello'])) +
     '. Ogni opzione contiene almeno una di queste fonti, in quantità che si avvicini ai grammi di proteine del pasto. ' +
     (polveriNelMenu(al) ? 'Proteine in polvere (' + nomiPolveri(al) + '): solo a colazione e negli spuntini, 25 g, in una sola delle 3 opzioni di ogni pasto; le altre 2 usano un cibo. ' : '');
 }
@@ -3574,11 +3589,26 @@ function completaProteine(testo, al, macro) {
   if (cambiate) console.info('Proteine: ' + cambiate + ' opzioni completate con le fonti ammesse.');
   return righe.join('\n');
 }
+// DIETA VEGANA (26/12/2026): i cibi animali si trattano come i cibi vietati (elenco filtrato, controllo, sostituti), ma non è un'allergia: niente riquadro e niente avvisi in chat.
+const CARNE_PESCE = "carn[ei]|angus|scottona|roast ?beef|pollo|tacchino|manzo|vitello|vitellone|maiale|lonza|agnello|coniglio|anatra|bresaola|prosciutt[oi]|salum[ei]|salame|speck|mortadella|pancetta|wurstel|salsicci[ae]|bistecc[ah]e?|girello|fesa|ragù|affettat[oi]|hamburger|pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\\S+|surimi|gamber\\w+|scamp[io]|crostace[oi]|cozz[ae]|vongol[ae]|calamar\\w+|polp[oi]|seppi[ae]|frutti di mare";
+const VEGANO = {
+  cibo: new RegExp('\\b(?:' + CARNE_PESCE + "|fiocchi di latte|latte|yogurt|skyr|kefir|ricotta|mozzarella|parmigiano|grana(?! di)|pecorino|formaggi[oe]?|stracchino|crescenza|robiola|feta|scamorza|provol\\w+|gorgonzola|asiago|mascarpone|cottage|burro|panna|besciamella|whey|siero|caseina|latticini|uov[ao]|ovett[oi]|album[ei]|tuorl[oi]|frittat[ae]|omelette|maiones[ei]|miele|gelatina)(?![a-zà-ù])"),
+  sicuro: new RegExp("\\b(?:latte|yogurt|bevanda|panna|formaggio|gelato|burro|crema) " + ALTRO_VEGETALE + "(?![a-zà-ù])|\\b(?:burger|hamburger|affettat[oi]|salum[ei]|carne|maionese|latte|yogurt|formaggio|panna|burro|polpett[ae]) (?:vegetal[ei]|vegan[aoie])|polpa di", 'g')
+};
+// Vegano senza eccezioni: "vegano ma mangio uova" resta una preferenza per il modello
+function dietaVegana(pref) {
+  const t = normCibo(pref);
+  if (!/\bvegan[aoie]\b/.test(t) || /\b(?:non|quasi|ex)\b[^,.;]{0,12}\bvegan/.test(t)) return false;
+  return !/\b(?:ma|però|tranne|eccetto|a parte|con)\b[^.;]*\b(?:uov|latt|yogurt|formagg|pesc|tonno|salmone|carn|pollo)/.test(t);
+}
+function senzaDieta(al) { return al && al.vegano ? Object.assign({}, al, { vegano: false, nessuna: al.soloDieta }) : al; }
 function vincoloAllergie(al, soloTesto) {
   if (!al || al.nessuna) return '';
+  const dieta = al.vegano ? 'DIETA VEGANA (vincolo): niente carne, salumi, pesce, uova, latte e derivati, miele, in nessuna parte del testo, neanche come esempio. ' : '';
+  if (al.soloDieta) return dieta;
   const righe = al.voci.map(function (k) { const a = allergene(k); return a.testo + ' (evita: ' + a.evita + ')'; })
     .concat(al.altri.map(function (x) { return x.testo + (x.cibi.length ? ' (evita: ' + x.cibi.join(', ') + ')' : ''); }));
-  return 'ALLERGIE E INTOLLERANZE DICHIARATE (vincolo di sicurezza, viene prima di ogni altra indicazione): ' + righe.join('; ') + '. Non proporre questi alimenti in nessuna parte del testo, neanche come esempio, contorno o condimento.' +
+  return dieta + 'ALLERGIE E INTOLLERANZE DICHIARATE (vincolo di sicurezza, viene prima di ogni altra indicazione): ' + righe.join('; ') + '. Non proporre questi alimenti in nessuna parte del testo, neanche come esempio, contorno o condimento.' +
     (soloTesto ? '' : ' Non scrivere consigli su allergie, etichette o medico: li aggiunge l\'app.') + ' ';
 }
 // Voci libere che il codice non riconosce ("nichel", "legumi"): il modello indica quali alimenti dell'elenco evitare, il codice accetta solo nomi dell'elenco.
@@ -3731,17 +3761,18 @@ function bloccoAllergie(al) {
 }
 function applicaBloccoAllergie(testo, al) {
   let t = String(testo || '').replace(/^## ALLERGIE E INTOLLERANZE\n(?:(?!^(?:#{1,3}\s|-{3,}[ \t]*$))[\s\S])*(?:-{3,}[ \t]*\n+)?/m, '');
-  if (!al || al.nessuna) return t;
+  if (!al || al.nessuna || al.soloDieta) return t;
   const i = t.search(/^##\s/m), b = bloccoAllergie(al);
   return i < 0 ? t.replace(/\s+$/, '') + '\n\n' + b + '\n' : t.slice(0, i) + b + '\n\n---\n\n' + t.slice(i);
 }
 // Chat: il contesto con preferenze e allergie, e l'avviso fisso quando la risposta propone un cibo vietato
 function contestoAllergieChat(p, segnalate) {
-  const al = allergieDi(p, segnalate), pref = String((p && p.preferenze_alimentari) || '').trim();
+  const al = senzaDieta(allergieDi(p, segnalate)), pref = String((p && p.preferenze_alimentari) || '').trim();
   return (pref ? ' Preferenze alimentari: ' + pref + '.' : '') + (al.nessuna ? '' : '\n\n' + vincoloAllergie(al, true) +
     'Vale anche per ricette, spuntini, integratori e proteine in polvere. Se l\'utente chiede di uno di questi alimenti, ricordagli che lo ha dichiarato e proponi un\'alternativa. Non dire che un prodotto confezionato è sicuro: va controllata l\'etichetta.');
 }
 function avvisoAllergeniChat(risposta, al) {
+  al = senzaDieta(al);
   if (!al || al.nessuna) return '';
   const trovati = [];
   String(risposta || '').split('\n').forEach(function (l) { segmentiRiga(l).forEach(function (f) { propostaVietata(f, al).forEach(function (v) { if (trovati.indexOf(v) < 0) trovati.push(v); }); }); });
@@ -3852,12 +3883,14 @@ function calcolaNutrizione(p) {
 // Ripartizione unica di kcal, proteine e grassi nei 5 pasti: tab Nutrizione, piano nutrizionale e chat (24/12/2026: prima era scritta in due punti).
 // I carboidrati non hanno più una percentuale propria (25/12/2026): con la vecchia tabella la cena a riposo ne aveva il 40% e kcal e macro
 // dello stesso pasto non tornavano (fino al 25% di scarto). Ora sono quelli che restano: kcal del pasto meno proteine e grassi.
+// Spuntini (26/12/2026): nei giorni di riposo erano l'8% delle kcal con il 10% di proteine e grassi, e restavano 6 g di carboidrati, meno di mezza mela.
+// Ora hanno il 10% delle kcal in entrambi i giorni e l'8% dei grassi. Le kcal e i macro del giorno non cambiano.
 const RIPARTIZIONE_PASTI = [
   { nome: 'Colazione', icona: 'sole',      pctAll: 0.22, pctRip: 0.22, pPctAll: 0.22, pPctRip: 0.22, gPct: 0.20 },
-  { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.10 },
-  { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.32, pPctAll: 0.30, pPctRip: 0.30, gPct: 0.28 },
-  { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.08, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.10 },
-  { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.30, pPctAll: 0.24, pPctRip: 0.28, gPct: 0.32 },
+  { nome: 'Metà Mattina', icona: 'mela',   pctAll: 0.10, pctRip: 0.10, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.08 },
+  { nome: 'Pranzo', icona: 'pasto',         pctAll: 0.30, pctRip: 0.30, pPctAll: 0.30, pPctRip: 0.30, gPct: 0.32 },
+  { nome: 'Metà Pomeriggio', icona: 'bevanda',pctAll: 0.10, pctRip: 0.10, pPctAll: 0.12, pPctRip: 0.10, gPct: 0.08 },
+  { nome: 'Cena', icona: 'luna',           pctAll: 0.28, pctRip: 0.28, pPctAll: 0.24, pPctRip: 0.28, gPct: 0.32 },
 ];
 function kcalPerPasto(totale, campo) {
   const v = RIPARTIZIONE_PASTI.map(function (x) { return Math.round(totale * x[campo]); });
@@ -3905,7 +3938,8 @@ function regoleIntegratori(p, proteineGiorno) {
 function sezioneIntegratori(p, proteineGiorno) {
   const r = regoleIntegratori(p, proteineGiorno);
   const al = typeof allergieDi === 'function' ? allergieDi(p) : null;   // nei test questo blocco si carica anche da solo
-  const ha = function (k) { return !!al && al.voci.indexOf(k) >= 0; };
+  const vegano = !!al && al.vegano;
+  const ha = function (k) { return !!al && (al.voci.indexOf(k) >= 0 || (vegano && /^(?:latte|uova|pesce)$/.test(k))); };
   const L = ['## SUPPLEMENTAZIONE', '', 'Prima viene il cibo: un integratore entra nel piano solo se le prove lo giustificano per il tuo obiettivo e il tuo profilo.', ''];
   if (r.creatina) {
     L.push('**Creatina monoidrato**');
@@ -3942,9 +3976,14 @@ function sezioneIntegratori(p, proteineGiorno) {
     } else if (altre.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
     else L.push('- Latte, uova e soia sono esclusi per te: copri le proteine con i pasti. Per una polvere alternativa chiedi al medico o a un dietista.');
   }
-  if (al && !al.nessuna) L.push('- Allergie e intolleranze (' + al.testi.join(', ') + '): controlla l\'etichetta di ogni polvere o integratore prima di comprarlo.');
+  if (al && al.testi.length) L.push('- Allergie e intolleranze (' + al.testi.join(', ') + '): controlla l\'etichetta di ogni polvere o integratore prima di comprarlo.');
   L.push('- Non usarle se: hai una malattia renale, senza il parere del medico (EFSA 2012).');
   L.push('');
+  if (vegano) {
+    L.push('**Vitamina B12**');
+    L.push('- Con una dieta vegana serve una fonte affidabile di vitamina B12: cibi fortificati oppure un integratore (Agnoli 2017, Società Italiana di Nutrizione Umana). Quale e in che dose chiedilo al medico o a un dietista.');
+    L.push('');
+  }
   if (r.dimagrimento) {
     L.push('**Integratori per dimagrire**');
     L.push('- Nessuno: per quasi tutti gli ingredienti "brucia grassi" gli effetti sono nulli o molto piccoli, alcuni possono danneggiare fegato, cuore o pressione e sono tra i prodotti più spesso contaminati da farmaci non dichiarati (NIH). Funzionano il deficit moderato, le proteine sufficienti e l\'allenamento con i pesi, su cui è costruito il tuo piano.');
@@ -4287,6 +4326,7 @@ const NOMI_FONTI_FISSE = [
   { chiave: 'acsm', anno: 2009, gruppo: 'S', nome: 'ACSM, modelli di progressione nell\'allenamento di forza (2009)' },
   { chiave: 'iversen', anno: 2021, gruppo: 'S', nome: 'Allenarsi con poco tempo, revisione (Iversen 2021)' },
   { chiave: 'granacher', anno: 2019, gruppo: 'M', nome: 'Legge dei rendimenti decrescenti (Granacher e Behm 2019)' },
+  { chiave: 'agnoli', anno: 2017, gruppo: 'S', nome: 'Diete vegetariane, documento della Società Italiana di Nutrizione Umana (Agnoli 2017)' },
   { chiave: 'babault', anno: 2015, gruppo: 'S', nome: 'Proteine di pisello e siero di latte a confronto, studio (Babault 2015)' },
   { chiave: 'ais', anno: null, gruppo: 'S', nome: 'AIS, classificazione degli integratori per livello di prove (Australian Institute of Sport)' }
 ];
@@ -4324,7 +4364,7 @@ function applicaFontiDocumento(testo, fonti) {
 // CITAZIONI NEI DOCUMENTI (passo B, 20/12/2026): restano solo le citazioni di fonti ricevute in quella generazione o di fonti fisse dell'app.
 // Si toglie solo la citazione, mai la frase. Le pagine si tolgono sempre (non verificabili). Le citazioni narrative ("Rossi et al. (2020)") non si toccano: si registrano.
 const FONTI_FISSE_APP = [
-  { chiavi: ['babault'], anni: [2015] },
+  { chiavi: ['babault'], anni: [2015] }, { chiavi: ['agnoli'], anni: [2017] },
   { chiavi: ['acsm'], anni: [2009] }, { chiavi: ['weider'], anni: [1988] }, { chiavi: ['iversen'], anni: [2021] },
   { chiavi: ['behm'], anni: [2024, 2023] }, { chiavi: ['granacher'], anni: [2019] }, { chiavi: ['helms'], anni: [2014] },
   { chiavi: ['sims'], anni: [2023] }, { chiavi: ['oms', 'who'], anni: [2020] },
@@ -4843,7 +4883,7 @@ function creaAccordion(cat, grammiTarget, pctVal) {
   const body = document.createElement('div');
   body.className = 'macro-body' + (isOpen ? ' open' : '');
 
-  alternativeMacro(ALIMENTI[cat], allergieScheda).forEach((alim) => {
+  alternativeMacro(ALIMENTI[cat], allergieScheda, cat).forEach((alim) => {
     const grPerCoprire = Math.round((grammiTarget / alim[info.key]) * 100);
     const kcalEq = Math.round((grPerCoprire / 100) * alim.kcal);
     const row = document.createElement('div');

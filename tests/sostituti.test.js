@@ -187,7 +187,7 @@ test('scheda Nutrizione: le alternative dei macronutrienti rispettano le allergi
   // il nome del parametro deve essere quello della funzione che lo riceve
   const f = html.slice(html.indexOf('function popolaTabNutrizioneAssessment('));
   const par = /^function \w+\(\w+, (\w+)\)/.exec(f)[1];
-  assert.ok(f.slice(0, 4000).includes('allergieScheda = allergieDi(' + par + ')')); assert.match(html, /alternativeMacro\(ALIMENTI\[cat\], allergieScheda\)/);
+  assert.ok(f.slice(0, 4000).includes('allergieScheda = allergieDi(' + par + ')')); assert.match(html, /alternativeMacro\(ALIMENTI\[cat\], allergieScheda, cat\)/);
 });
 
 test('collegamenti nella pagina', () => {

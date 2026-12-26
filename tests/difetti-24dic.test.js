@@ -31,7 +31,7 @@ test('chat: assessment vecchi o senza dati non rompono nulla', () => {
 });
 
 test('pasti: ripartizione unica, stessi numeri di prima e somma esatta', () => {
-  const T = { pctAll: [0.22, 0.10, 0.30, 0.10, 0.28], pctRip: [0.22, 0.08, 0.32, 0.08, 0.30] };
+  const T = { pctAll: [0.22, 0.10, 0.30, 0.10, 0.28], pctRip: [0.22, 0.10, 0.30, 0.10, 0.28] };   // riposo cambiato il 26/12/2026: spuntini dall'8 al 10%
   Object.keys(T).forEach(k => { assert.deepStrictEqual([...X.RIPARTIZIONE_PASTI.map(x => x[k])], T[k]); [2390, 2040, 1777, 3001].forEach(t => assert.strictEqual(X.kcalPerPasto(t, k).reduce((a, c) => a + c, 0), t)); });
   ['pPctAll', 'pPctRip'].forEach(k => assert.strictEqual(Math.round(X.RIPARTIZIONE_PASTI.reduce((a, x) => a + x[k], 0) * 100), 100));
 });

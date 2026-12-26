@@ -523,7 +523,7 @@ test('Tabella alimenti USDA: voci tracciabili, nomi unici, alias principali', ()
   assert.strictEqual(new Set(T.map(function (a) { return a.k; })).size, T.length, 'chiavi uniche');
   T.forEach(function (a) {
     assert.ok(a.kc > 0, a.k);
-    assert.ok(/^(SR|FF) (?:\d+|"[A-Z][^"]{10,}")/.test(a.ft) || /^derivato/.test(a.ft), 'fonte tracciata: ' + a.k);   // ID FDC o descrizione USDA esatta
+    assert.ok(/^(SR|FF) (?:\d+|"[A-Z][^"]{5,}")/.test(a.ft) || /^derivato/.test(a.ft), 'fonte tracciata: ' + a.k);   // ID FDC o descrizione USDA esatta
     assert.ok(a.p >= 0 && a.p * 4 <= a.kc * 1.15, 'proteine plausibili: ' + a.k); if (a.kcc != null) assert.ok(a.pc > 0, 'proteine da cotto: ' + a.k);
     if (a.kcc != null) assert.ok(/ \/ (SR|FF) \d+/.test(a.ft), 'ID cotto: ' + a.k);
   });
