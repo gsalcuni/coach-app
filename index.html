@@ -1244,7 +1244,7 @@ function bisognoPosturale(postura) {
 }
 function istruzioniMobilita(p) {
   const poco = (parseInt(p && p.durata, 10) || 0) <= 45;
-  return 'RISCALDAMENTO E MOBILITÀ: scrivi la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con una tabella # | Esercizio | Durata o serie x rip | Note Tecniche, derivata dall\'analisi posturale, con ' + (poco ? 'al massimo 2 esercizi (poco tempo: i più importanti)' : 'da 3 a 4 esercizi') + '. Non conta nel tetto di serie. Derivazione: iperlordosi o anteroversione del bacino => un esercizio di attivazione dei glutei (per esempio glute bridge) e uno stretching dei flessori dell\'anca (psoas, retto femorale); protrazione delle spalle => un esercizio di mobilità toracica o retrazione scapolare e uno stretching dei pettorali; altre alterazioni => un esercizio mirato di mobilità o attivazione per quella zona; nessuna alterazione => attivazione dei glutei e mobilità di anca o spalla. Momento fisso per tipo di esercizio: attivazione e mobilità si fanno PRIMA dell\'allenamento, lo stretching statico DOPO (60 secondi o meno per stretching). In ogni riga scrivi nelle note esattamente "Prima dell\'allenamento" oppure "Dopo l\'allenamento" secondo questa regola, uguale in tutte le sedute. Vale la regola LIMITAZIONI FISICHE.';
+  return 'RISCALDAMENTO E MOBILITÀ: scrivi la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con una tabella # | Esercizio | Durata o serie x rip | Note Tecniche, derivata dall\'analisi posturale, con ' + (poco ? 'al massimo 2 esercizi (poco tempo: i più importanti)' : 'da 3 a 4 esercizi') + '. Non conta nel tetto di serie. Derivazione: iperlordosi o anteroversione del bacino => un esercizio di attivazione dei glutei (per esempio glute bridge) e uno stretching dei flessori dell\'anca (psoas, retto femorale); protrazione delle spalle => un esercizio di mobilità toracica o retrazione scapolare e uno stretching dei pettorali; altre alterazioni => un esercizio mirato di mobilità o attivazione per quella zona; nessuna alterazione => attivazione dei glutei e mobilità di anca o spalla. Momento fisso per tipo di esercizio: attivazione e mobilità si fanno PRIMA dell\'allenamento, lo stretching statico DOPO (60 secondi o meno per stretching). In ogni riga scrivi nelle note esattamente "Prima dell\'allenamento" oppure "Dopo l\'allenamento" secondo questa regola, uguale in tutte le sedute. Vale la regola LIMITAZIONI FISICHE. ' + REGOLA_STRETCHING;
 }
 // Esercizi della sezione "Riscaldamento e mobilità" (tabella markdown sotto un titolo che contiene RISCALDAMENTO o MOBILIT).
 function parseBloccoMobilita(testo) {
@@ -1320,6 +1320,7 @@ function istruzioniDocumentoDaPiano(testoPiano, p) {
     'RUOLO DEL DOCUMENTO: questo documento valuta e imposta i piani di allenamento e nutrizione: scrivi criteri e indicazioni, non ripetere il piano. Non scrivere serie, ripetizioni o note tecniche. Gli esercizi specifici stanno solo nel piano: se ne nomini uno, deve essere tra quelli elencati sopra; meglio un rinvio al lettore ("vedi il blocco Riscaldamento e mobilità", "vedi le sedute Pull"). Ogni criterio o priorità che indichi (rinforzo dei glutei, dei retrattori scapolari, core, stretching) deve avere almeno un esercizio corrispondente nell\'elenco sopra: se non c\'è, non indicarlo. ' +
     'ESERCIZI DEL BLOCCO MOBILITÀ: se ne parli, attribuisci a ogni esercizio il distretto che lavora come nel piano (per esempio Glute Bridge: glutei, non core). ' +
     'MOMENTI DEL BLOCCO MOBILITÀ: se ne parli, riporta gli stessi momenti del piano (attivazione e mobilità prima dell\'allenamento, stretching dopo): non scrivere che tutto il blocco si fa prima o dopo. ' +
+    REGOLA_STRETCHING + ' ' +
     'PROGRESSIONE (stessa regola del piano): ' + regolaPerLivello(REGOLA_PROGRESSIONE, p && p.livello) + ' ' +
     'LIMITAZIONI: non presentare esercizi come sicuri; per le limitazioni dichiarate o emerse dalla postura scrivi "vedi le note del piano di allenamento": lì l\'esercizio è scelto a minor rischio o con beneficio documentato. Non scrivere inviti a consultare il medico o altri professionisti e non riportare l\'avviso ⚠ del piano: la frase sul medico, quando serve, la aggiunge l\'app.';
 }
@@ -2196,6 +2197,129 @@ function unisciCelleInPiu(testo) {
     return '|' + c.slice(0, colonne - 1).join('|') + '| ' + note + ' |';
   }).join('\n');
 }
+// STRETCHING (decisione del 26/12/2026): a cosa servono stretching e attivazione. La regola è una sola per piano, assessment e chat.
+// Nell'assessment del 25/12 "questi momenti supportano la gestione della lordosi": gli studi sullo stretching da solo non lo confermano.
+// Diviso tra codice e modello: il codice trova le frasi e corregge quelle certe; le dubbie le riscrive il modello, una per una, e il codice controlla la risposta.
+const TESTO_STRETCHING = { s: 'lo stretching serve alla mobilità', g: 'il Glute Bridge attiva i glutei prima dei pesi' };
+const REGOLA_STRETCHING = 'STRETCHING E ATTIVAZIONE: quando spieghi a cosa servono, scrivi che ' + TESTO_STRETCHING.s + ' e che ' + TESTO_STRETCHING.g + '. Non scrivere che lo stretching, il Glute Bridge o il blocco Riscaldamento e mobilità riducono, migliorano, gestiscono o contrastano la lordosi, l\'antiversione o la posizione del bacino: puoi scrivere solo che sono inseriti in relazione a quel rilievo. Spalle in avanti: rinforzo dei muscoli tra le scapole e allungamento del pettorale, insieme, possono aiutare a migliorare la posizione delle spalle. Se scrivi che lo stretching previene gli infortuni o riduce l\'indolenzimento, riporta nella stessa frase la fonte del brano da cui lo prendi; senza fonte non scriverlo.';
+const STR_S = /stretching|allungament[oi]|\ballunga(?:re|ndo)\b/i;
+const STR_G = /glute bridge|ponte (?:per i )?glute\w*|attiva\w* (?:i |de[il]\w* )?glute\w*/i;
+const STR_B = /blocco (?:di )?(?:attivazione|riscaldamento|mobilità)/i;
+const STR_VERBO = '(?:support|gest|contrast|miglior|corregg|corre[tz]|ridu|attenu|allevi|compens|riequilibr|normalizz|limita|previen|preven|favori|contribu|agisc|ottimizz|controll)[a-zàèéìòù]*';
+const STR_RILIEVO = '(?:iper)?lordosi|ant(?:i|ero|e)versione|(?:posizione|assetto|inclinazione|allineamento|controllo) (?:del bacino|pelvic[oa])';
+const STR_CODA = '(?:\\s+(?:lombare|del bacino|pelvica|accentuata|marcata|lieve|evidente|rilevata|visibile|emersa|muscolar[ei]))*';
+const STR_DANNO = 'infortun\\w*|indolenziment\\w*|\\bdoms\\b|dolori muscolari';
+// verbo di beneficio … rilievo (con eventuali altri rilievi in elenco e la citazione che li segue)
+const STR_FRASE = new RegExp('\\b' + STR_VERBO + '([^.;:|]{0,70}?)(?:' + STR_RILIEVO + '|' + STR_DANNO + ')' + STR_CODA + '(?:\\s*(?:,|e|o)\\s+(?:(?:del|dell|la|il|l|gli|i|di|della|degli)\\b[\'’]?\\s*)?(?:rischio di\\s+)?(?:' + STR_RILIEVO + '|' + STR_DANNO + ')' + STR_CODA + ')*(?:\\s*\\([^()]*(?:\\d{4}|weider|AIS|NIH)[^()]*\\))?', 'i');
+const STR_SECONDO = new RegExp('^\\s*(?:,|e|,\\s*e)\\s+' + STR_VERBO + '[^.;:,|]{0,50}?(?:' + STR_RILIEVO + '|' + STR_DANNO + ')' + STR_CODA, 'i');
+// effetto scritto prima del mezzo: "per ridurre la lordosi fai lo stretching", "la lordosi si riduce con lo stretching", "iperlordosi: lo stretching la riduce"
+const STR_MEZZO = '(?:stretching|allungament[oi]|glute bridge|attivazione (?:dei )?glute)';
+const STR_INVERSA = [
+  new RegExp('\\bper ' + STR_VERBO + '[^.;:|]{0,40}?(?:' + STR_RILIEVO + '|' + STR_DANNO + ')[^.;:|]{0,60}?' + STR_MEZZO, 'i'),
+  new RegExp('(?:' + STR_RILIEVO + '|' + STR_DANNO + ')' + STR_CODA + '\\s+(?:si\\s+)?(?:(?:può|possono)\\s+)?' + STR_VERBO + '[^.;:|]{0,30}?(?:con|grazie|tramite|attraverso|facendo)\\b[^.;:|]{0,40}?' + STR_MEZZO, 'i'),
+  new RegExp('(?:' + STR_RILIEVO + ')' + STR_CODA + '\\*{0,2}:\\*{0,2}[^.;|]{0,40}?' + STR_MEZZO + '[^.;:|]{0,50}?\\bl[ao]\\s+' + STR_VERBO, 'i')
+];
+const STR_FONTE = /\([^()]*(?:\d{4}|weider)[^()]*\)|\[\[/i;
+const ALTRO_ESERCIZIO = /squat|leg press|deadlift|stacc[oh]|hip thrust|panca|plank|dead bug|bird dog|pallof|rematore|lat machine|face pull|affond[oi] (?:bulgar|con)|leg curl|leg extension|core/i;
+// "è inserito per contrastare…" senza lo scopo resterebbe a metà: si scrive lo scopo giusto
+function completa(t, s, g) {
+  if (!/(?:inserit|scelt|previst|indicat|collocat|propost|consigliat)[oaie]$/i.test(t)) return t;
+  return t + (s ? ' per la mobilità' : '') + (s && g ? ' e' : '') + (g ? ' per attivare i glutei prima dei pesi' : '');
+}
+// Una frase: { esito: 'ok' | 'corretta' | 'dubbia', testo }
+function analizzaStretching(f) {
+  const ok = { esito: 'ok', testo: f };
+  if (STR_INVERSA.some(function (re) { return re.test(f); }) && !STR_FONTE.test(f) && !/\bnon\b/i.test(f)) return { esito: 'dubbia', testo: f };
+  const m = STR_FRASE.exec(f);
+  if (!m) return ok;
+  const prima = f.slice(0, m.index);
+  let dopo = f.slice(m.index + m[0].length);
+  // secondo effetto in coda ("riduce la lordosi e previene gli infortuni")
+  for (let x; (x = STR_SECONDO.exec(dopo));) dopo = dopo.slice(x[0].length);
+  const danno = new RegExp(STR_DANNO, 'i').test(m[0]) && !new RegExp(STR_RILIEVO, 'i').test(m[0]);
+  const s = STR_S.test(prima), g = STR_G.test(prima), b = STR_B.test(prima);
+  if (!s && !g && !b) return ok;
+  if (danno && STR_FONTE.test(f)) return ok;                                    // con la fonte è ammesso (decisione del 26/12)
+  if (/\b(?:non|né|mai|senza|nessun[ao]?)\b[^,:;]*$/i.test(prima)) return ok;     // "non riduce la lordosi"
+  if (/in relazione|in presenza|in caso|considerat|visto|vista la|data la|dato|coerente|associat/i.test(m[1])) return ok; // il rilievo è il motivo, non l'effetto
+  // il soggetto del verbo è un altro esercizio ("lo stretching è dopo e la leg press riduce…")
+  const ultimo = Math.max.apply(null, [STR_S, STR_G, STR_B].map(function (re) { let p = -1, x; const gr = new RegExp(re.source, 'gi'); while ((x = gr.exec(prima))) p = x.index; return p; }));
+  const mezzo = prima.slice(ultimo);
+  const finale = /(?:\bper|\ba|\bda|\bdi|\bpuò|\bpossono)\s+$/i.test(prima);
+  if (ALTRO_ESERCIZIO.test(mezzo) && !finale) return ok;
+  const cosa = s && g ? TESTO_STRETCHING.s + ' e ' + TESTO_STRETCHING.g : g ? TESTO_STRETCHING.g : s ? TESTO_STRETCHING.s : TESTO_STRETCHING.g + ' e ' + TESTO_STRETCHING.s;
+  const chiuso = /^\s*(?:[.;|]|$|—|–|,\s*(?:come|secondo|vedi)|\((?:vedi|come))/i.test(dopo);
+  // a) frase aggiunta con un soggetto che riprende ("…: questi momenti supportano…")
+  let k = /\s*[:,;–—-]\s*(?:e\s+)?(?:quest[ieoa]|tali|entramb[ie]|insieme|tutt[ie]|ciò)\b[^:;.]*$/i.exec(prima);
+  if (k && chiuso) return { esito: 'corretta', testo: prima.slice(0, k.index) + ': ' + cosa + dopo };
+  k = /\s*:\s*(?:(?:può|possono)\s+)?(?:(?:aiuta\w*|contribui\w*|serv\w+)\s+(?:a|per)\s+)?$/i.exec(prima);
+  if (k && chiuso) return { esito: 'corretta', testo: prima.slice(0, k.index) + ': ' + cosa + dopo };
+  // b) coda di scopo: ", che può aiutare a…", "per contrastare…", ", utile per…", ", così da…"
+  k = /(?:\s*[,:(–—-]\s*|\s+)(?:(?:(?:il|la) )?(?:che|qual[ei])\s+(?:(?:può|possono)\s+)?(?:(?:aiuta\w*|contribui\w*|serv\w+)\s+(?:a|per)\s+)?|(?:(?:è |sono )?(?:util[ei]|important[ei]|fondamental[ei]|mirat[oaie]|indicat[oaie])\s+)?(?:per|a|al fine di|allo scopo di|con l['’]obiettivo di|in modo da|così da)\s+(?:(?:aiutare|contribuire)\s+a\s+)?)$/i.exec(prima);
+  const soggetto = /(?:serv\w+|aiuta\w*|contribui\w*|può|possono|util[ei]|important[ei]|fondamental[ei])\s*$/i;
+  if (k && chiuso && !/^\s*\(/.test(k[0]) && !soggetto.test(prima.slice(0, k.index)) && /\w{3,}.*\s\w+/.test(prima.slice(0, k.index))) return { esito: 'corretta', testo: completa(prima.slice(0, k.index).replace(/\s*[,:]$/, ''), s, g) + dopo };
+  // secondo verbo dello stesso soggetto: "attiva i glutei e contribuisce a ridurre…"
+  k = /\s*,?\s+e\s+(?:(?:può|possono)\s+)?(?:(?:aiuta\w*|contribui\w*|serv\w+)\s+(?:a|per)\s+)?$/i.exec(prima);
+  if (k && chiuso) return { esito: 'corretta', testo: completa(prima.slice(0, k.index), s, g) + dopo };
+  // c) il soggetto è lo stretching o il Glute Bridge e il verbo è quello principale
+  const sogg = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?(?:\*\*[^*]+\*\*:?\s*)?)((?:lo |il |la |gli |l['’]|un |uno )?(?:[^,:;.|]{0,90}?))(?:\s+(?:può|possono))?(?:\s+(?:aiuta\w*|contribui\w*|serv\w+)\s+(?:a|per))?\s*$/i.exec(prima);
+  if (sogg && chiuso) {
+    const maius = /^[A-ZÀ-Ý]/.test(sogg[2].trim()) || !sogg[1].trim();
+    if (s && g || b) return { esito: 'corretta', testo: sogg[1] + (maius ? cosa.charAt(0).toUpperCase() + cosa.slice(1) : cosa) + dopo };
+    if (!/\s(?:è|sono|va|vanno|si)\s/i.test(sogg[2])) return { esito: 'corretta', testo: sogg[1] + sogg[2].replace(/\s+$/, '') + (s ? (/^\s*(?:gli|i)\s/i.test(sogg[2]) ? ' servono alla mobilità' : ' serve alla mobilità') : ' attiva i glutei prima dei pesi') + dopo };
+  }
+  return { esito: 'dubbia', testo: f };
+}
+// Frasi da sistemare nel documento o nel piano: { riga, da, a, frase, esito, nuovo }. Nelle tabelle conta solo se la riga parla di stretching o Glute Bridge.
+function trovaStretching(testo) {
+  const out = [];
+  String(testo || '').split('\n').forEach(function (l, riga) {
+    if (/^\s*#/.test(l) || !/lordos|versione|bacino|pelvic|infortun|indolenz|doms|dolori muscolari/i.test(l)) return;
+    const tabella = l.trim().charAt(0) === '|';
+    if (tabella && !STR_S.test(l) && !/glute bridge|ponte (?:per i )?glute/i.test(l)) return;
+    let pos = 0;
+    (tabella ? l.split('|') : [l]).forEach(function (c) {
+      let p = pos;
+      segmentiRiga(c).forEach(function (f) {
+        const a = analizzaStretching(f);
+        if (a.esito !== 'ok') out.push({ riga: riga, da: p, a: p + f.length, frase: f, esito: a.esito, nuovo: a.testo });
+        p += f.length;
+      });
+      pos += c.length + 1;
+    });
+  });
+  return out;
+}
+// Ultima rete, se il modello non risponde o sbaglia: al posto della frase dubbia resta il testo approvato
+function fraseStretchingSicura(f) {
+  const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?(?:\*\*[^*]+\*\*:?\s*)?)/.exec(f)[1], fine = (/[.;!?]\s*$/.exec(f) || [''])[0];
+  const s = STR_S.test(f), g = STR_G.test(f);
+  const t = s && g ? TESTO_STRETCHING.s + ' e ' + TESTO_STRETCHING.g : g ? TESTO_STRETCHING.g : TESTO_STRETCHING.s;
+  return m + t.charAt(0).toUpperCase() + t.slice(1) + fine;
+}
+// Il codice corregge da solo le frasi certe; per quelle dubbie chiede al modello di riscrivere solo la frase e controlla la risposta.
+async function controllaStretching(testo, chiedi) {
+  const voci = trovaStretching(testo);
+  if (!voci.length) return testo;
+  let certe = 0, modello = 0, rete = 0;
+  for (let i = 0; i < voci.length; i++) {
+    const v = voci[i];
+    if (v.esito === 'corretta' && analizzaStretching(v.nuovo).esito === 'ok') { certe++; continue; }
+    let r = '';
+    if (chiedi && modello + rete < 3) {
+      try { r = String(await chiedi('Riscrivi questa frase italiana cambiando il meno possibile. ' + REGOLA_STRETCHING + ' Mantieni tutte le altre informazioni, non aggiungerne e non aggiungere numeri o fonti. Rispondi solo con la frase riscritta, senza virgolette.\nFrase: ' + v.frase.trim())).trim().replace(/^["«“]|["»”]$/g, ''); } catch (e) { console.warn('Stretching:', e); }
+    }
+    const numeri = function (x) { return (x.match(/\d+/g) || []); };
+    const buona = r && r.indexOf('\n') < 0 && r.indexOf('|') < 0 && r.length <= v.frase.length * 1.6 + 60 && r.length >= 15 && (STR_S.test(r) || STR_G.test(r)) &&
+      analizzaStretching(r).esito === 'ok' && !(new RegExp(STR_DANNO, 'i').test(r) && !STR_FONTE.test(r)) && numeri(r).every(function (n) { return numeri(v.frase).indexOf(n) >= 0; });
+    if (buona) { v.nuovo = (/^\s*/.exec(v.frase)[0]) + r + (/[.;!?]$/.test(r) ? '' : (/[.;!?](?=\s*$)/.exec(v.frase) || [''])[0]) + (/\s*$/.exec(v.frase)[0]); modello++; }
+    else { v.nuovo = fraseStretchingSicura(v.frase); rete++; }
+  }
+  const righe = String(testo).split('\n');
+  voci.slice().sort(function (x, y) { return x.riga - y.riga || y.da - x.da; }).forEach(function (v) { righe[v.riga] = righe[v.riga].slice(0, v.da) + v.nuovo + righe[v.riga].slice(v.a); });
+  console.info('Stretching: ' + voci.length + ' frasi sistemate (' + certe + ' dal codice, ' + modello + ' dal modello, ' + rete + ' con il testo fisso).');
+  return righe.join('\n');
+}
 // COERENZA-END
 
 // Core in ogni sessione (come nel piano generato dall'assessment).
@@ -2660,7 +2784,10 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   };
   let doc = rifinisci(gen.testo, fontiDoc);
   // Ultimi passaggi, uguali con e senza piano: ciò che la riscrittura non ha corretto si toglie, poi le parti scritte dall'app e le fonti
-  const chiudi = function () {
+  const chiudi = async function () {
+    try {
+      doc = await controllaStretching(doc, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 250, maxContinuazioni: 0, tentativi: 1 })).testo; });
+    } catch (e) { console.warn('Stretching documento:', e); }
     let x = togliNessoPosturaDisco(doc);
     if (testoPiano) x = togliMetodiFuoriPiano(x, testoPiano);
     return applicaFontiDocumento(applicaFraseSalute(applicaSezioneProiezione(x, p), p, r), fontiDoc);
@@ -5042,6 +5169,9 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     try {
       testoScheda = await controllaNoteRetroversione(testoScheda, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 150, maxContinuazioni: 0, tentativi: 1 })).testo; });
     } catch (e) { console.warn('Note tecniche:', e); }
+    try {
+      testoScheda = await controllaStretching(testoScheda, async function (d) { return (await chiamaClaude([{ role: 'user', content: d }], { useRAG: false, maxTokens: 250, maxContinuazioni: 0, tentativi: 1 })).testo; });
+    } catch (e) { console.warn('Stretching:', e); }
     testoScheda = applicaFontiDocumento(testoScheda, fontiScheda);
     const r6 = { piano_allenamento_completo: testoScheda };
     // Sanity check: se le kcal dei pasti non tornano, un solo tentativo di rigenerazione con l'errore esplicito.
@@ -6182,6 +6312,7 @@ Lavori sempre su tre dimensioni: coaching mentale (priorità assoluta), allename
 REGOLA SUI FATTI: quando affermi qualcosa sull'utente, distingui ciò che ha detto lui da ciò che deduci tu. Le deduzioni vanno poste come domanda o ipotesi ("mi sembra che...", "è così?"), mai come fatti. Non contraddire i fatti che l'utente ha dichiarato senza dire su quale base lo fai. Resta diretto e assertivo: sfida le sue interpretazioni, non i suoi dati.
 
 ${regolaPerLivello(REGOLE_COACH, livelloChat)}${REGOLA_SALUTE_CHAT}
+- ${REGOLA_STRETCHING}
 
 ${chatAssessmentContext}
 
