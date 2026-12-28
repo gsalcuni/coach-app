@@ -47,7 +47,7 @@ Metodo: 55 documenti veri dal 2/9 al 26/12 (18 menu, 19 piani, 18 assessment), s
 
 **Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Secondo pacchetto, pubblicato alle 14:02: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` a `dac7fd1`; test superati anche su GitHub).
 
-**Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
+**Punto di ripristino:** `688abc2` (25/12), l'ultimo pacchetto online prima di questo push: funziona, con difetti da verificare. Punto intermedio `61b2c25` (mattina, 455 test), solo per problemi del menu. Dettaglio e procedura provata in `docs/PUNTI_DI_RIPRISTINO.md`.
 
 **Master Document:** Rev. 8.8, aggiornato al commit `dac7fd1` (nella giornata anche Rev. 8.6 e 8.7).
 
@@ -209,6 +209,18 @@ Problema, soluzione e rischio di ognuno sono nei quattro task "Difetti ritest" s
 - Testo dei brani: interruttore a tre livelli (33, 60, 100%), dopo il registro dei token.
 - Rifacimento dell'assessment: al massimo 2 volte nei primi 7 giorni, poi blocco. Il check mensile resta lo stesso giorno del mese dopo il primo assessment. Infortunio: medico, gli esercizi non cambiano. Testo senza date. Si sviluppa con il multi-utente.
 - Lordosi e antiversione tra gli argomenti da cercare per la knowledge sulle limitazioni.
+
+### Ritest F16-E sul deploy `dac7fd1`: difetti trovati, da correggere
+
+Dai task Todoist creati nel pomeriggio, cause riprodotte. Il task del ritest resta aperto.
+
+| Data | Cosa | Problema | Soluzione prevista |
+|---|---|---|---|
+| 26/12 | Pacchetto 1 (gravi): calorie dei pasti | Titoli dei pasti con ### non letti: menu senza controllo, media 2.612 e 2.678 kcal invece di 2.240 (2 generazioni su 3) | Usare il lettore della scheda Nutrizione (6 formati su 6), formato fisso nella richiesta |
+| 26/12 | Pacchetto 1: spuntini | Per rientrare nelle kcal il codice dimezza la ricotta e lascia le gallette | Ridurre prima gallette e frutta, le proteine per ultime |
+| 26/12 | Pacchetto 1: lettere accentate | Lettura a blocchi nei proxy: la lettera tagliata a metà si perde e il salvataggio la rende permanente | `setEncoding('utf8')` nei tre punti di claude-proxy e jsonbin-proxy |
+| 26/12 | Pacchetto 1: razionale nelle sedute | Il paragrafo del razionale compare come ultimo esercizio | La riga apre una seduta solo se contiene serie e ripetizioni |
+| 26/12 | Pacchetti 2, 3 e 4 | Costi e accesso (due chiamate inutili, accesso scaduto), testi (avvisi ⚠, BIA, protrusione), chat (citazioni, fonti, ricerca web) | Dettaglio nei task Todoist |
 
 ### Documentazione
 
