@@ -6,6 +6,43 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 28 dicembre 2026
+
+**Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
+
+### Origine dei 18 difetti del ritest (richiesta di Gianluca: sono regressioni?)
+
+Metodo: 55 documenti veri dal 2/9 al 26/12 (18 menu, 19 piani, 18 assessment), storia di ogni riga del codice, richieste al modello catturate e confrontate parola per parola nelle versioni `3a604ab` (collaudo del 24/12 sera), `688abc2` e `dac7fd1`.
+
+| N. | Prima c'era? | Da quando | Origine |
+|---|---|---|---|
+| 1 Calorie dei pasti | No: 0 menu su 16 | 26/12 | **Regressione.** Aggiunti alla richiesta carboidrati (25/12), proteine e grassi per pasto (26/12): in 3 menu su 3 cambia il titolo del pasto, in 2 su 3 diventa `###`. Il codice legge un solo formato dal 29/11 |
+| 2 Proteine degli spuntini | Sì | 30/11 | Effetto collaterale del controllo delle kcal: media da 17-19 g a 12-17 g. Il caso da 412 kcal (ricotta 200 g) è nuovo e nasce dalla richiesta del 26/12 |
+| 3 Lettere accentate | Mai viste, 1 documento su 55 | 5/9 e 14/11 | Difetto latente: la lettura a blocchi non è mai cambiata |
+| 4 Razionale come esercizio | No: 0 piani su 18 | 22/11 | Difetto latente del lettore; il modello ha usato quella forma per la prima volta. La richiesta del razionale non è cambiata |
+| 5 Due chiamate inutili | Sì | 15/11 | Rimaste dopo l'arrivo del piano nutrizionale completo |
+| 6 Accesso scaduto | Sì, 24/12 | - | Netlify: accesso di un'ora. Nessuna modifica del codice |
+| 7 Avvisi ⚠ | Sì | 29/11 | 6 piani su 15 da quando esiste la regola |
+| 8 BIA | No nella forma falsa | 20/12 | **Effetto collaterale** delle ricerche nella knowledge: 2 assessment su 7 da allora, 0 su 11 prima. Lo studio Baranauskas 2024 usa la BIA; la richiesta non dice che il somatotipo viene dalle foto |
+| 9 Protrusione e postura | Sì, 24/12 | 24/12 | Stesso difetto con parole nuove |
+| 10 Istruzioni visibili | In parte (22/11) | 25 e 26/12 | **Regressione** per due frasi su tre |
+| 11 Carboidrati | Sì | 29/11 | La correzione del 25/12, solo nella richiesta, non basta |
+| 12 Imprecisioni | Sì, tranne "- -" | 20/12 | Testo del modello |
+| 13 Affettati | Non applicabile | 26/12 | Limite della funzione nuova |
+| 14 Citazioni in chat | Sì | 24/12 | Noto |
+| 15 Fonti non elencate in chat | Sì, 25/12 | 24/12 | Corretto nei documenti il 26/12, non in chat |
+| 16 Web | Prima partiva | 20 e 24/12 | **Effetto collaterale**: fino al 19/12 la knowledge non era collegata e il web partiva sempre; il 24/12 è partito per lo stacco; con la ricerca in due lingue il voto sale e parte ancora meno |
+| 17 Proteine per pasto in chat | Sì, 24 e 25/12 | 24/12 | Correzione del 25/12 incompleta: il codice usa 20 g, il modello 30-40 g |
+| 18 Menu in chat | Sì | sempre | La richiesta non ha mai contenuto le opzioni del menu (verificato in tre versioni) |
+
+**Correzione:** il dato "BIA in 4 assessment su 8" era sbagliato. Contava anche frasi giuste ("senza una misurazione diretta, plicometria o BIA"). Le frasi false sono 2, entrambe del 26/12.
+
+### Attendibilità dei test
+
+- I 490 test erano superati e nessuno dei 18 difetti è stato visto prima della prova vera.
+- I 6 menu veri usati nei test hanno tutti lo stesso formato dei titoli; il modello finto risponde con i documenti del 25/12. I test verificano il codice su testi già visti, non cosa scrive il modello quando la richiesta cambia.
+- Tra l'ultima generazione vera prima del ritest (24/12, `3a604ab`) e la prima del 26/12 ci sono 18 commit su `index.html`, con le richieste di scheda, menu e assessment modificate.
+
 ## Sessione del 26 dicembre 2026
 
 **Versione:** commit `46ccc28`, `bcdf725`, `5456141`, `e0b9b3f`, `ee48530`, `61b2c25` su branch `v2`, pubblicati alle 10:50. Secondo pacchetto, pubblicato alle 14:02: allergie, sostituti, proteine dei pasti, dieta vegana, spuntini e grassi per pasto (da `26773b3` a `dac7fd1`; test superati anche su GitHub).
@@ -146,7 +183,7 @@ Difetto trovato da Gianluca nell'app: il paragrafo del razionale compare come ul
 | 5 | S7 | Due chiamate inutili | 2 |
 | 6 | S9 | Accesso scaduto a metà generazione | 2 |
 | 7 | S2 | Avvisi ⚠ immotivati | 3 |
-| 8 | S5 | Somatotipo "tramite BIA" (4 assessment su 8 dal 20/12) | 3 |
+| 8 | S5 | Somatotipo "tramite BIA" (2 assessment, 26/12; il dato "4 su 8" era errato, vedi 28/12) | 3 |
 | 9 | S11 | Nesso tra protrusione e postura | 3 |
 | 10 | S3, S4, R6 | Istruzioni interne visibili | 3 |
 | 11 | S12 | Carboidrati "concentrati" dove non lo sono | 3 |
