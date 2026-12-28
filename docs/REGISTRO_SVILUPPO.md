@@ -16,7 +16,7 @@ Metodo: 55 documenti veri dal 2/9 al 26/12 (18 menu, 19 piani, 18 assessment), s
 
 | N. | Prima c'era? | Da quando | Origine |
 |---|---|---|---|
-| 1 Calorie dei pasti | No: 0 menu su 16 | 26/12 | **Regressione.** Aggiunti alla richiesta carboidrati (25/12), proteine e grassi per pasto (26/12): in 3 menu su 3 cambia il titolo del pasto, in 2 su 3 diventa `###`. Il codice legge un solo formato dal 29/11 |
+| 1 Calorie dei pasti | No: 0 menu su 14 (un quindicesimo non ha titoli con le kcal) | 26/12 | **Regressione.** Aggiunti alla richiesta carboidrati (25/12), proteine e grassi per pasto (26/12): in 3 menu su 3 cambia il titolo del pasto, in 2 su 3 diventa `###`. Il codice legge un solo formato dal 29/11 |
 | 2 Proteine degli spuntini | Sì | 30/11 | Effetto collaterale del controllo delle kcal: media da 17-19 g a 12-17 g. Il caso da 412 kcal (ricotta 200 g) è nuovo e nasce dalla richiesta del 26/12 |
 | 3 Lettere accentate | Mai viste, 1 documento su 55 | 5/9 e 14/11 | Difetto latente: la lettura a blocchi non è mai cambiata |
 | 4 Razionale come esercizio | No: 0 piani su 18 | 22/11 | Difetto latente del lettore; il modello ha usato quella forma per la prima volta. La richiesta del razionale non è cambiata |
