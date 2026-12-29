@@ -4921,11 +4921,12 @@ function provaValida(prova, frase, brani) {
   if (f.length && q.length && !f.every(function (x) { return q.some(function (y) { return x[0] >= y[0] - 1e-9 && x[1] <= y[1] + 1e-9; }); })) return 'g/kg diversi dalla fonte';
   return '';
 }
-// Motivo per cui la prova non regge, '' se va bene. Non si chiede se il proxy non manda i brani, per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento o conversazione.
+// Motivo per cui la prova non regge, '' se va bene. Non si chiede se il proxy non manda i brani, per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento.
 function esitoProva(voce, prove, frase, fonti, fisse) {
   if (PROVA_CITAZIONI === 'spenta' || !fonti || !Array.isArray(fonti.brani)) return '';
   const brani = fonti.brani.filter(function (b) { const c = classificaFonte(b.fonte); return c.chiavi.length && citazioneAmmessa(voce, [{ chiavi: c.chiavi, anni: c.anni }]); });
-  if (!prove.length) return citazioneAmmessa(voce, fisse) || (fonti.provate || []).some(function (e) { return voce.indexOf(e) >= 0; }) ? '' : 'prova mancante';
+  // In chat una fonte già provata non vale per un'altra affermazione (decisione del 29/12/2026): ogni citazione vuole la sua prova. In un documento sì, perché il testo è uno solo.
+  if (!prove.length) return citazioneAmmessa(voce, fisse) || (!fonti.chat && (fonti.provate || []).some(function (e) { return voce.indexOf(e) >= 0; })) ? '' : 'prova mancante';
   if (!brani.length) return citazioneAmmessa(voce, fisse) ? '' : 'nessun brano di questa fonte';
   let motivo = '';
   for (let i = 0; i < prove.length; i++) { motivo = provaValida(prove[i], frase, brani); if (!motivo) break; }

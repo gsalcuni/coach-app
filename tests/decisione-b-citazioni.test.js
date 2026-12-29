@@ -50,12 +50,13 @@ test('fonti delle regole dell\'app: nessuna prova richiesta; senza brani dal pro
   assert.strictEqual(C('Le proteine servono (Jäger 2017).', { knowledge: [JA], web: [] }), 'Le proteine servono (Jäger 2017).');
 });
 
-test('fonte già provata nello stesso documento o conversazione: si può riprendere senza una nuova prova', () => {
+test('fonte già provata: nello stesso documento si può riprendere senza nuova prova, in chat no (29/12/2026)', () => {
   const f = F(); const a = C('Servono proteine (Jäger 2017)[[prova: is sufficient for most exercising individuals]].', f);
   assert.strictEqual(a, 'Servono proteine (Jäger 2017).');
   assert.strictEqual(C(a, X.unisciFonti(f, { knowledge: [], web: [] })), a, 'riscrittura del documento');
   const conv = F(); X.controllaCitazioniChat('Servono proteine (Jäger 2017)[[prova: is sufficient for most exercising individuals]].', conv, '');
-  assert.strictEqual(X.controllaCitazioniChat('Come dicevo, servono proteine (Jäger 2017).', conv, ''), 'Come dicevo, servono proteine (Jäger 2017).');
+  assert.strictEqual(X.controllaCitazioniChat('Il collagene raddoppia la forza (Jäger 2017).', conv, ''), 'Il collagene raddoppia la forza.', 'in chat senza prova la citazione si toglie, la frase resta');
+  assert.strictEqual(X.controllaCitazioniChat('Servono proteine (Jäger 2017)[[prova: is sufficient for most exercising individuals]].', conv, ''), 'Servono proteine (Jäger 2017).', 'con una nuova prova resta');
 });
 
 test('la prova non arriva mai all\'utente: formati rotti, tabelle, titoli, errori', () => {
