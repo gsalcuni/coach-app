@@ -18,6 +18,14 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 - Soglie raggiunte (almeno 3 gravi su 4 e 10 su 17), la seconda di stretta misura.
 - Il dettaglio dei problemi nuovi sta nel documento privato della revisione: questo repository e' pubblico e non sono ancora corretti.
 
+### Correzioni per pacchetti (notte del 29/12)
+
+- 40 difetti aperti divisi in sette pacchetti. Per ognuno: problema, soluzione, simulazione, rischio, revisione di GPT. Si sviluppa solo ciò che passa.
+- Pacchetto 1: approvata e sviluppata in locale (`50f3587`, non pubblicata) la correzione delle lettere accentate divise tra due pezzi della risposta. Gli altri tre difetti sono stati respinti in sette revisioni; l'ottava versione è pronta e non ancora rivista.
+- Pacchetto 2 (allergie): soluzioni e simulazione pronte, prima revisione da fare.
+- Lavori fermi: il progetto OpenAI ha raggiunto il limite di spesa di 20 $ (circa 1,1 milioni di token in 8 revisioni riuscite).
+- I prototipi stanno nei rami locali `pacchetto1` e `pacchetto2`, mai inviati al repository pubblico.
+
 ## Sessione del 28 dicembre 2026
 
 **Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
