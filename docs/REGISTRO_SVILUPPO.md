@@ -6,6 +6,18 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ---
 
+## Sessione del 29 dicembre 2026
+
+**Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
+
+### Sistema di revisione indipendente (peer review)
+
+- Decisione di Gianluca: si parte solo con OpenAI (GPT-6.3 Astra), Fable si valuta dopo.
+- La revisione gira su un repository privato separato, mai collegato a Netlify. Chiave OpenAI dedicata, tetto di 20 $ al mese. Collaudo del collegamento riuscito.
+- Prova sulla versione `dac7fd1` e sui documenti del 26/12, con criteri scritti prima: 10 difetti noti ritrovati su 17 (3 gravi su 4), 1 falso allarme su 36 dovuto a un errore del pacchetto (durata 45 invece di 60 minuti), 22 problemi nuovi confermati riproducendoli o leggendo il codice.
+- Soglie raggiunte (almeno 3 gravi su 4 e 10 su 17), la seconda di stretta misura.
+- Il dettaglio dei problemi nuovi sta nel documento privato della revisione: questo repository e' pubblico e non sono ancora corretti.
+
 ## Sessione del 28 dicembre 2026
 
 **Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
