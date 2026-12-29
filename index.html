@@ -4408,7 +4408,10 @@ function dosiFuoriPiano(risposta, domande) {
   // "E quanto ne prendo?" dopo una domanda sul collagene parla ancora del collagene
   const tema = parla(ultima) || (!nominaPiano && ultima.length < 60 && /quant|dos[ei]|\bne\b/i.test(ultima) && parla(prima));
   const compatta = function (x) { return x.toLowerCase().replace(/\s+/g, '').replace('grammi', 'g').replace('milligrammi', 'mg'); };
-  const scritte = dette.reduce(function (o, d) { return o.concat((d.match(DOSE_RE) || []).map(compatta)); }, []);
+  // Una quantità scritta dall'utente vale solo per la sostanza di cui parlava (29/12/2026: "15 g di olio" nella domanda faceva passare "15 g di collagene")
+  const radici = function (t) { return (String(t).match(INTEGRATORI_FUORI_RE) || []).concat(String(t).match(INTEGRATORI_PIANO_RE) || []).map(function (x) { return x.toLowerCase().slice(0, 5); }); };
+  const scritte = dette.reduce(function (o, d) { return o.concat.apply(o, String(d).split(/[.?!;\n]+/).map(function (fr) { const r = radici(fr); return (fr.match(DOSE_RE) || []).map(function (q) { return { q: compatta(q), di: r }; }); })); }, []);
+  const giaScritta = function (q, f) { const rf = radici(f); return scritte.some(function (x) { return x.q === compatta(q) && x.di.length > 0 && (!rf.length || x.di.some(function (k) { return rf.indexOf(k) >= 0; })); }); };
   let titolo = '';
   const out = [];
   String(risposta || '').split('\n').forEach(function (l) {
@@ -4417,7 +4420,9 @@ function dosiFuoriPiano(risposta, domande) {
       const fuori = posizioni(INTEGRATORI_FUORI_RE, f), piano = posizioni(INTEGRATORI_PIANO_RE, f);
       const trovata = posizioni(DOSE_RE, f).some(function (d) {
         const q = f.substr(d[0], d[1]), dopo = f.slice(d[0] + d[1]);
-        if (scritte.indexOf(compatta(q)) >= 0) return false;
+        if (giaScritta(q, f)) return false;
+        // caffeina: la regola dell'app è al massimo 200 mg per dose (400 mg nella giornata, EFSA 2015)
+        if (/caffein/i.test(f) && /mg|milligrammi/i.test(q) && !fuori.length) { const n = Math.max.apply(null, q.match(/\d+(?:[.,]\d+)?/g).map(function (x) { return parseFloat(x.replace(',', '.')); })); if (n > 400 || (n > 200 && !/giornat|al giorno|in totale|sommando|complessiv/i.test(f))) return true; }
         if (/^\s*(?:al giorno\s+|totali\s+)?(?:di|d['’])\s*(?:proteine(?! di collagene)|carboidrat|grass|fibre|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|latte|spinaci)/i.test(dopo)) return false;
         // calcio, ferro, vitamine, omega-3 presenti negli alimenti non sono una dose di integratore
         if (fuori.length && NUTRIENTI_CIBO_RE.test(f) && CIBO_RE.test(f) && !/integrator|supplement|capsul|compress|polvere/i.test(f)) return false;
@@ -4619,7 +4624,16 @@ function sitoDi(url) { const m = /^https?:\/\/(?:www\.)?([^\/:?#\s]+)/i.exec(Str
 function controllaCitazioniChat(testo, fonti, domanda) {
   const siti = ((fonti && fonti.web) || []).map(function (w) { return w.sito || sitoDi(w.url); }).filter(Boolean)
     .concat(String(domanda || '').match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
-  const ricevuto = function (d) { return siti.some(function (x) { return x === d || x.endsWith('.' + d) || d.endsWith('.' + x); }); };
+  const stesso = function (x, d) { return x === d || x.endsWith('.' + d) || d.endsWith('.' + x); };
+  const ricevuto = function (d) { return siti.some(function (x) { return stesso(x, d); }); };
+  // 29/12/2026: bastava il sito giusto, anche con il titolo di un altro articolo. Se la citazione riporta un titolo deve somigliare a quello di un risultato ricevuto da quel sito.
+  const parole = function (x) { return String(x || '').toLowerCase().replace(/[^a-zà-ù0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); };
+  const titoloRicevuto = function (dentro, d) {
+    const ris = ((fonti && fonti.web) || []).filter(function (w) { return stesso((w.sito || sitoDi(w.url) || '').toLowerCase().replace(/^www\./, ''), d); });
+    const cit = parole(dentro.replace(SITO_RE, ' '));
+    if (!ris.length || cit.length < 2 || /\b(?:19|20)\d\d\b|et al/i.test(dentro)) return true;   // sito scritto dall'utente, citazione senza titolo, oppure autore e anno
+    return ris.some(function (w) { const t = parole(w.titolo); return cit.filter(function (x) { return t.indexOf(x) >= 0; }).length >= Math.max(2, Math.ceil(cit.length * 0.6)); });
+  };
   const salve = [], tolti = [];
   const salva = function (m) { salve.push(m); return '\u0001' + (salve.length - 1) + '\u0001'; };
   let t = String(testo || '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, function (m, etichetta, url) {
@@ -4629,7 +4643,7 @@ function controllaCitazioniChat(testo, fonti, domanda) {
   t = t.replace(/\s*\(([^()\n]{3,300})\)/g, function (m, dentro) {
     const d = (dentro.match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
     if (!d.length) return m;
-    if (d.every(ricevuto)) return salva(m);
+    if (d.every(ricevuto)) return d.every(function (x) { return titoloRicevuto(dentro, x); }) ? salva(m) : salva(' (' + d.join(', ') + ')');   // titolo di un altro articolo: resta solo il sito, il titolo vero è nell'elenco delle fonti
     tolti.push(dentro); return '';
   });
   const fc = { knowledge: (fonti && fonti.knowledge) || [], web: [], chat: true };

@@ -1,0 +1,26 @@
+// Pacchetto chat e fonti (29/12/2026)
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const vm = require('vm');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const b = n => html.match(new RegExp('// ' + n + '-START([\\s\\S]*?)// ' + n + '-END'))[1];
+const X = { console: { log() {}, info() {}, warn() {} } }; vm.createContext(X);
+vm.runInContext(['SCHEDA-FLEX', 'COERENZA', 'ALIMENTI-KCAL', 'ALLERGIE', 'NUTRI-CALC', 'INTEGRATORI', 'COACH-REGOLE'].map(b).join('\n') + ';Object.assign(this, { dosiFuoriPiano, controllaCitazioniChat });', X);
+
+test('dosi: la quantità scritta dall\'utente vale solo per la sostanza di cui parlava', () => {
+  assert.strictEqual(X.dosiFuoriPiano('Per le articolazioni prendi 15 g di collagene al giorno.', ['Uso 15 g di olio a pasto. Il collagene serve?']).length, 1);
+  assert.strictEqual(X.dosiFuoriPiano('15 g di collagene sono la dose usata in molti studi.', ['Prendo 15 g di collagene: sono troppi?']).length, 0);
+});
+test('dosi: caffeina oltre 200 mg per dose segnalata, il limite giornaliero di 400 mg no', () => {
+  assert.strictEqual(X.dosiFuoriPiano('Prendi 500 mg di caffeina prima della seduta.', ['Quanta caffeina?']).length, 1);
+  assert.strictEqual(X.dosiFuoriPiano('Prendi 300 mg di caffeina prima della seduta.', ['Quanta caffeina?']).length, 1);
+  assert.strictEqual(X.dosiFuoriPiano('Con la caffeina non superare 400 mg nella giornata, sommando caffè e tè.', ['Quanta caffeina?']).length, 0);
+  assert.strictEqual(X.dosiFuoriPiano('La dose di caffeina è 200 mg circa 60 minuti prima.', ['Quanta caffeina?']).length, 0);
+});
+test('citazione web: con il titolo di un altro articolo resta solo il sito', () => {
+  const fonti = { knowledge: [], web: [{ titolo: 'Melatonin and sleep quality in athletes', sito: 'pubmed.ncbi.nlm.nih.gov', url: 'https://pubmed.ncbi.nlm.nih.gov/1/' }] };
+  assert.strictEqual(X.controllaCitazioniChat('Aiuta il sonno (Magnesium for muscle cramps review, pubmed.ncbi.nlm.nih.gov).', fonti, 'melatonina?'), 'Aiuta il sonno (pubmed.ncbi.nlm.nih.gov).');
+  const giusta = 'Aiuta il sonno (Melatonin and sleep quality in athletes, pubmed.ncbi.nlm.nih.gov).';
+  assert.strictEqual(X.controllaCitazioniChat(giusta, fonti, 'melatonina?'), giusta);
+});
