@@ -2942,8 +2942,21 @@ function vincoliAssessmentDocumento(p) {
   return righe.join('\n');
 }
 
+// Accesso scaduto a metà generazione (29/12/2026: il piano si perdeva, con le chiamate già pagate). Durante la generazione dell'assessment
+// la chiamata fallita si ripete dopo che l'utente ha rifatto l'accesso in un'altra scheda; una sola richiesta anche se falliscono due chiamate insieme.
+let generazioneInCorso = false, confermaAccesso = null;
+function attendiNuovoAccesso() {
+  if (!confermaAccesso) {
+    confermaAccesso = Promise.resolve(confirm('Accesso scaduto durante la generazione. Il lavoro fatto finora non è perso.\n\nApri l\'app in un\'altra scheda, accedi, poi torna qui e premi OK per continuare. Annulla per interrompere.'));
+    confermaAccesso.then(function () { setTimeout(function () { confermaAccesso = null; }, 3000); });
+  }
+  return confermaAccesso;
+}
 async function chiamaClaude(messages, opz) {
-  return await callClaudeCompleto(function (u, o) { return fetchApp(u, o); }, messages, opz);
+  for (let giro = 0; ; giro++) {
+    try { return await callClaudeCompleto(function (u, o) { return fetchApp(u, o); }, messages, opz); }
+    catch (e) { if (!generazioneInCorso || !accessoScaduto || giro >= 3 || !(await attendiNuovoAccesso())) throw e; }
+  }
 }
 
 // Documento assessment generato DOPO il piano di allenamento: riceve gli esercizi scelti, rimanda al piano e usa la stessa regola di progressione.
@@ -4193,6 +4206,8 @@ function calcolaNutrizione(p) {
   const kcalMin = (prot * 4 + MIN_CARB * 4) / (1 - GRASSI_MIN_PCT);
   const mancano = Math.max(kcalMin - kcalRip(media), kcalMin - kcalAll(media), 0);
   if (mancano > 0) { media += mancano; out.avvisi.push('deficit_ridotto_per_carbo'); }
+  // Chi ha chiesto di calare o di ricomporsi non riceve mai più kcal del mantenimento (29/12/2026: i minimi portavano una donna di 55 kg da 1.436 a 1.455 kcal)
+  if (delta < 0 && media > mantenimento) { media = mantenimento; out.avvisi.push('deficit_non_possibile'); }
 
   out.ok = true; out.sesso = sesso; out.lavoro = lavoro; out.giorni = giorni; out.obiettivo = obiettivo; out.livello = livello;
   out.bmr = Math.round(bmr); out.fattore = fattore; out.mantenimento = Math.round(mantenimento);
@@ -5888,6 +5903,10 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
   if (!(parametriSalvati.giorni >= 2)) _mancanti.push('Giorni di allenamento');
   if (!(parametriSalvati.durata > 0)) _mancanti.push('Durata media della seduta');
   if (document.getElementById('p-cardio-tipo').value && !parametriSalvati.cardio) _mancanti.push('Minuti e sessioni del cardio (o togli il cardio)');
+  // Misure plausibili (29/12/2026): 1,85 nel campo dei centimetri dava un piano con 833 kcal di surplus
+  const _fuori = [['peso', 30, 300, 'Peso in kg (tra 30 e 300)'], ['altezza', 120, 230, 'Altezza in centimetri (tra 120 e 230, per esempio 185)'], ['eta', 18, 100, 'Età (tra 18 e 100 anni)']]
+    .filter(function (c) { const v = parametriSalvati[c[0]]; return v > 0 && (v < c[1] || v > c[2]); }).map(function (c) { return c[3]; });
+  if (_fuori.length) { parametriSalvati = null; alert('Controlla questi valori:\n- ' + _fuori.join('\n- ')); return; }
   const _cardio = cardioNonEntra(parametriSalvati);
   if (_cardio) { parametriSalvati = null; alert(_cardio); return; }
   if (_mancanti.length) {
@@ -5962,8 +5981,19 @@ document.getElementById('btn-torna-form').addEventListener('click', () => {
 document.getElementById('btn-nuovo-assessment').addEventListener('click', () => {
   document.getElementById('profilo-report').style.display = 'none';
   document.getElementById('profilo-benvenuto').style.display = 'block';
-  fotoFiles = { frontale: null, laterale: null, posteriore: null };
+  azzeraFoto();
 });
+// Nuovo assessment: file, anteprime, campi e pulsante tornano vuoti insieme (29/12/2026: restavano le vecchie anteprime e "✓ Tutte e tre le foto caricate" con i file vuoti)
+function azzeraFoto() {
+  fotoFiles = { frontale: null, laterale: null, posteriore: null };
+  ['frontale', 'laterale', 'posteriore'].forEach(function (k) {
+    const input = document.getElementById('input-' + k), prev = document.getElementById('prev-' + k), area = document.getElementById('area-' + k);
+    if (input) input.value = '';
+    if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+    if (area) { area.classList.remove('has-photo'); ['.foto-icon', '.foto-label', '.foto-sublabel'].forEach(function (c) { const e = area.querySelector(c); if (e) e.style.display = ''; }); }
+  });
+  aggiornaStatoFoto();
+}
 
 /* =========================================================
    PROFILO — FOTO UPLOAD PREVIEW
@@ -6019,7 +6049,10 @@ async function uploadFoto(file, nome) {
   formData.append('upload_preset', CLOUDINARY_PRESET);
   formData.append('public_id', `coach_${Date.now()}_${nome}`);
   const res = await fetch(CLOUDINARY_URL, { method: 'POST', body: formData });
-  const data = await res.json();
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  // Un errore del servizio non è un caricamento riuscito (29/12/2026: si salvava un assessment con l'indirizzo della foto mancante)
+  if (!res.ok || !data || !/^https?:\/\//.test(String(data.secure_url || ''))) throw new Error('Foto ' + nome + ' non caricata (' + res.status + ')');
   return data.secure_url;
 }
 
@@ -6072,6 +6105,7 @@ async function salvaNuovoAssessment(nuovo) {
 }
 document.getElementById('btn-genera-assessment').addEventListener('click', async () => {
   const interval = mostraSpinner();
+  generazioneInCorso = true;
 
   try {
     // 1. Upload foto su Cloudinary
@@ -6351,6 +6385,8 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     nascondiSpinner(interval);
     console.error('Assessment error:', err);
     alert(accessoScaduto ? MSG_ACCESSO_SCADUTO : err && err.incompleti ? 'La generazione è rimasta incompleta: ' + err.incompleti.join('; ') + '.\n\nNon ho salvato nulla: il piano che avevi resta valido. Riprova.' : 'Errore durante la generazione dell\'assessment. Riprova.');
+  } finally {
+    generazioneInCorso = false;
   }
 });
 
