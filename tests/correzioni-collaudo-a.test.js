@@ -929,6 +929,6 @@ test('F16-C chat: l\'assessment attuale prevale su memoria e storico, che restan
   assert.match(X.REGOLA_PRIORITA_CHAT, /prevalgono sulla memoria sul cliente e sui messaggi precedenti/);
   assert.match(X.REGOLA_PRIORITA_CHAT, /parti dagli esercizi e dalle varianti del piano attuale/);
   assert.ok(html.includes('${testoProfiloPerPrompt(memoria.profilo)}\n\n${chatDiarioContext}\n\n${REGOLA_PRIORITA_CHAT}'), 'la regola è nel prompt della chat, dopo memoria e diario');
-  assert.ok(html.includes("? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]"), 'lo storico della conversazione resta tutto');
+  assert.ok(html.includes("const messages = [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]"), 'lo storico della conversazione resta tutto');
   assert.ok(html.includes("ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}"));
 });

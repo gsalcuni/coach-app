@@ -749,7 +749,8 @@
         <div class="profilo-field" id="campo-allergie"><label>Allergie e intolleranze alimentari</label>
           <div class="allergie-nota">Tocca quelle che hai. Se non ne hai, lascia vuoto.</div>
           <div class="allergie-chip" id="p-allergie" role="group" aria-label="Allergie e intolleranze alimentari"></div>
-          <input type="text" id="p-allergie-altro" maxlength="120" placeholder="Altro, es. kiwi, nichel" aria-label="Altre allergie o intolleranze alimentari">
+          <input type="text" id="p-allergie-altro" maxlength="400" placeholder="Altro, es. kiwi, nichel" aria-label="Altre allergie o intolleranze alimentari" aria-describedby="allergie-lette">
+          <div class="allergie-nota" id="allergie-lette" role="status" style="margin-top:8px;"></div>
         </div>
         <div class="profilo-field"><label>Preferenze alimentari</label>
           <textarea id="p-alimentari" rows="2" placeholder="Es. non mangio carne, amo la pizza..."></textarea>
@@ -3347,13 +3348,13 @@ const ALLERGENI = [
     sicuro: new RegExp('\\b(?:latte|yogurt|bevanda|panna|formaggio|gelato|burro|crema) ' + ALTRO_VEGETALE + '(?![a-zà-ù])', 'g'),
     versione: /\b(?:fiocchi di latte|latte|yogurt|skyr|kefir|ricotta|mozzarella|stracchino|crescenza|robiola|mascarpone|cottage|burro|panna|whey protein|whey|proteine in polvere|gelato|latticini|formaggi[oe]? (?:fresc|spalm)\w*)(?![a-zà-ù])/, senza: 'senza lattosio' },
   { k: 'latte', nome: 'Allergia al latte', testo: 'latte e derivati (allergia)', evita: 'latte, yogurt, tutti i formaggi, burro, panna, siero di latte, caseina, cioccolato, granola',
-    dichiara: /\blatte\b(?! (?:di|d'|vegetal))|latticin|caseina|proteine del latte|proteine vaccine|formaggi/,
+    dichiara: new RegExp('\\blatte\\b(?! ' + ALTRO_VEGETALE + ')|latticin|caseina|proteine del latte|proteine vaccine|formaggi'),
     cibo: /\b(?:fiocchi di latte|latte|yogurt|skyr|kefir|ricotta|mozzarella|parmigiano|grana(?! di)|pecorino|formaggi[oe]?|stracchino|crescenza|robiola|feta|scamorza|provol\w+|gorgonzola|asiago|mascarpone|cottage|burro|panna|besciamella|whey|siero|caseina|proteine in polvere|gelato|cioccolat\w*|granola|latticini|pesto|caseinat[oi]|lattoalbumin\w+|lattosio|salumi cotti|prosciutto cotto|prodotti da forno|brioche|cornett[oi]|tort[ae]|biscott[oi])(?![a-zà-ù])/,
     sicuro: new RegExp('\\b(?:latte|yogurt|bevanda|panna|formaggio|gelato|burro|crema) ' + ALTRO_VEGETALE + '(?![a-zà-ù])', 'g') },
   { k: 'uova', nome: 'Uova', testo: 'uova', evita: 'uova, albume, frittate, maionese, pasta all\'uovo',
     dichiara: /\buov[ao]\b|album[ei]|tuorl/, cibo: /\b(?:uov[ao]|ovett[oi]|album[ei]|tuorl[oi]|frittat[ae]|omelette|maiones[ei]|tagliatell[ae]|carbonara|pancake|mering\w+|crespell[ae]|impanat\w+|albumina|lisozima|brioche|cornett[oi]|tort[ae]|biscott[oi]|(?:pasta|gnocchi|lasagne) all'uovo)(?![a-zà-ù])/ },
   { k: 'pesce', nome: 'Pesce', testo: 'pesce', evita: 'tutti i pesci, tonno in scatola, acciughe, surimi',
-    dichiara: /\bpesce\b|\bpesci\b|tonno|salmone|merluzzo/, cibo: /\b(?:pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\S+|halibut|surimi|bottarga|caviale|salsa worcester|pescato)(?![a-zà-ù])/ },
+    dichiara: /\bpesce\b|\bpesci\b|tonno|salmone|merluzzo|nasello|branzino|spigola|\borata\b|sgombr|sardin|acciug|\balic[ei]\b|\btrot[ae]\b|platessa|sogliola|baccal|halibut/, cibo: /\b(?:pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\S+|halibut|surimi|bottarga|caviale|salsa worcester|pescato)(?![a-zà-ù])/ },
   { k: 'crostacei', nome: 'Crostacei', testo: 'crostacei', evita: 'gamberi, scampi, granchio, aragosta, surimi',
     dichiara: /crostace|gamber|scamp[io]|granchi|aragost|frutti di mare/, cibo: /\b(?:crostace[oi]|gamber\w+|scamp[io]|granchi\w*|aragost[ae]|astic[ei]|mazzancoll[ae]|surimi|frutti di mare)(?![a-zà-ù])/ },
   { k: 'molluschi', nome: 'Molluschi', testo: 'molluschi', evita: 'cozze, vongole, calamari, polpo, seppie',
@@ -3396,14 +3397,40 @@ function espressioneParola(parola) {
 // "Intollerante al latte" o "ai latticini" vale come intolleranza al lattosio (decisione del 26/12/2026): solo l'allergia, o le proteine del latte, tolgono tutti i latticini
 function latteComeLattosio(t) {
   return normCibo(t).replace(/intolleran\w*(?:(?!allerg)[^.;\n])*/g, function (m) {
-    return /protein|casein/.test(m) ? m : m.replace(/\b(?:latte(?: e (?:i )?(?:suoi )?derivati)?(?! (?:di|d'|vegetal))|latticin[io]|formaggi[oe]?)(?![a-zà-ù])/g, 'lattosio');
+    return /protein|casein/.test(m) ? m : m.replace(new RegExp('\\b(?:latte(?: e (?:i )?(?:suoi )?derivati)?(?! ' + ALTRO_VEGETALE + ')(?: di (?:mucca|vacca|capra|pecora|bufala)| vaccino)?|latticin[io]|formaggi[oe]?)(?![a-zà-ù])', 'g'), 'lattosio');
   });
 }
+// Parole che accompagnano un alimento e non sono un'allergia a sé
+const CONTORNO_VOCE = /^(?:di|d|e|ed|o|a|al|alla|ai|agli|alle|del|della|dei|delle|il|lo|la|i|gli|le|l|un|una|con|in|da|per|su|anche|molto|poco|tutt[oaie]|ogni|tip[oi]|specie|soprattutto|solo|qualsiasi|deriva\w*|tracc\w*|grav[ei]|liev[ei]|forte|sever[aoie]|proteine|farin[ae]|semi|olio|crud[aoie]|cott[aoie]|fresc\w*|secc\w*|brasilian\w*|vaccin[oa]|mucca|vacca|capra|pecora|bufala|inter[oa]|allergi\w*|intolleran\w*|reazion\w*|confermat\w*|sono|ho|fresca|essiccat\w*|simili|vari[ae]?|latte)$/;
+// "latte uova soia kiwi" senza virgole: ogni alimento diventa una voce, e una parola sconosciuta resta comunque (29/12/2026: il kiwi si perdeva)
+function spezzaVoce(v) {
+  const out = []; let resto = v;
+  ALLERGENI.concat(GRUPPI_LIBERI).forEach(function (a) {
+    resto = resto.replace(new RegExp(a.dichiara.source, 'g'), function (m, x) { const w = m.trim(); if (w && out.indexOf(w) < 0) out.push(w); return ' ; '; });
+  });
+  resto = resto.replace(/\bburro d(?:i|')?\s*;/g, ' ; ');   // "burro di arachidi" è una voce sola
+  const parole = v.split(' ').filter(function (w) { return !CONTORNO_VOCE.test(w); });
+  if (!out.length) {
+    const noti = parole.filter(function (w) { return trovaAlimento(w); }), chiavi = noti.map(function (w) { return trovaAlimento(w).k; }).filter(function (k, i, l) { return l.indexOf(k) === i; });
+    if (parole.length < 2 || chiavi.length < 2 || trovaAlimento(v) && chiavi.indexOf(trovaAlimento(v).k) < 0) return [v];
+    return parole;
+  }
+  if (parole.length < 2) return [v];
+  resto.split(';').forEach(function (x) {
+    const p = x.trim().split(/\s+/).filter(function (w) { return w.length >= 3 && !CONTORNO_VOCE.test(w); });
+    p.forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); });
+  });
+  return out.length > 1 ? out : [v];
+}
 function vociLibere(t) {
-  return normCibo(t).split(/[,;.\n\/]|\s+ed?\s+/).map(function (x) {
+  const voci = [];
+  normCibo(t).split(/[,;.\n\/+]|\s+ed?\s+/).map(function (x) {
     return x.replace(/[^a-zà-ù0-9' -]/g, ' ').replace(/\s+/g, ' ').trim()
       .replace(/^(?:sono |ho |ho un'|un'|una )*(?:molto |forte |lieve )?(?:allergi\w*|intolleran\w*)?\s*(?:(?:a|ad|al|allo|alla|ai|agli|alle|di|del|della|dei|delle|il|lo|la|i|gli|le) |(?:all'|dell'|l'))?/, '').trim();
-  }).filter(function (x) { return x.length >= 3 && x.length <= 40 && !/^(?:no|niente|nulla|nessun[oa]?|non|altro|nessuna allergia)\b/.test(x); }).slice(0, 8);
+  }).filter(function (x) { return x.length >= 3 && !/^(?:no|niente|nulla|nessun[oa]?|non|altro|nessuna allergia)\b|^(?:(?:i )?suoi )?derivat[io]$/.test(x); }).forEach(function (x) {
+    spezzaVoce(x).forEach(function (v) { if (v.length <= 40 && voci.indexOf(v) < 0) voci.push(v); });
+  });
+  return voci;
 }
 // Allergie scritte in un altro campo o in chat: conta solo ciò che segue "allergico", "intollerante", "celiaco", e non se è negato.
 // soloLui (chat): serve la prima persona ("sono allergico", "ho scoperto un'intolleranza"), non una domanda generica o un'altra persona
@@ -3477,7 +3504,28 @@ function cibiVietati(testo, al) {
 // Frase che nomina il cibo per dire di evitarlo o che lo contiene: non è una proposta
 function fraseEvita(f) { return /\b(?:evit\w+|esclu\w+|elimin\w+|vietat\w+|allerg\w+|intolleran\w+|celiac\w+|contien\w*|contengono|al posto d\w+|invece d\w+|sostitu\w+|priv[oaie] d\w+|non (?:usare|mangiare|consumare|inserire|prendere|bere|puoi|devi|va|vanno|è adatt\w+|sono adatt\w+))(?![a-zà-ù])/i.test(f); }
 function senzaNegati(f) { return normCibo(f).replace(/\bsenza (?:il |lo |la |i |gli |le |l')?[a-zà-ù]+(?: di [a-zà-ù]+)?/g, function (m) { return /senza (?:glutine|lattosio)/.test(m) ? m : ' '; }); }
-function propostaVietata(f, al) { return fraseEvita(f) ? [] : cibiVietati(senzaNegati(f), al); }
+// "Sostituisci il tonno con tofu", "evita le uova e usa yogurt": la frase evita un cibo ma ne propone un altro. Si controlla solo ciò che propone (29/12/2026).
+const PROPONE_RE = /\b(?:usa|scegli|preferisci|prendi|mangia|metti|aggiungi|inserisci|bevi|consuma|prova|opta per|punta su|passa a|puoi (?:usare|mangiare|bere|prendere|scegliere|mettere|aggiungere|sostituir\w+ con)|vanno bene|va bene)(?![a-zà-ù])/g;
+function parteProposta(f) {
+  const t = normCibo(f), out = [];
+  if (!fraseEvita(f)) return t;
+  let m;
+  const fino = function (da) { const x = t.slice(da), k = x.search(/[;.]|\b(?:evit\w+|esclu\w+|elimin\w+|al posto d|invece d|non |senza |ma non|perch[eé]|perché|dato che|se sei|se hai|chi è|contien|contengono)/); return k < 0 ? x : x.slice(0, k); };
+  PROPONE_RE.lastIndex = 0;
+  while ((m = PROPONE_RE.exec(t))) if (!/(?:\bnon|\bmai|\bsenza|evit\w* di|evit\w*)\s*$/.test(t.slice(0, m.index))) out.push(fino(m.index + m[0].length));
+  const re = /\bsostitu(?:isci|ire|iscil[oaie]|iamo|irl[oaie]|iscilo)\b[^;.]*?\bcon\b/g;
+  while ((m = re.exec(t))) if (!/(?:\bnon|\bmai)\s*$/.test(t.slice(0, m.index))) out.push(fino(m.index + m[0].length));
+  return out.join(' ; ');
+}
+function propostaVietata(f, al) { return cibiVietati(senzaNegati(parteProposta(f)), al); }
+// Titolo con un cibo vietato ("Colazione con uova"): si toglie la parte che lo nomina
+function titoloSenzaVietati(l, al) {
+  if (fraseEvita(l) || !cibiVietati(l, al).length) return l;
+  const x = l.replace(/\s+(?:con|e|al|alla|alle|allo|ai|agli|all'|a base di)\s+[^—–:(|+]*/gi, function (m) { return cibiVietati(m, al).length ? ' ' : m; }).replace(/\s*\([^()]*\)/g, function (m) { return cibiVietati(m, al).length ? '' : m; }).replace(/\s{2,}/g, ' ').replace(/\s+$/, '');
+  if (!cibiVietati(x, al).length) return x;
+  const y = x.replace(/\s*[—–:]\s*[^—–:]*$/, function (m) { return cibiVietati(m, al).length ? '' : m; });
+  return cibiVietati(y, al).length ? (/^\s*#+\s*/.exec(l) || ['## '])[0] + 'Pasto' : y;
+}
 // Alimenti che esistono in versione "senza glutine" o "senza lattosio": il codice aggiunge la scritta, il resto non cambia
 function adattaVersioni(testo, al) {
   let t = String(testo || '');
@@ -3803,7 +3851,7 @@ function trovaAllergeni(testo, al) {
   if (!al || al.nessuna) return out;
   let pasto = 0, giorno = false;
   String(testo || '').split('\n').forEach(function (l, riga) {
-    if (/^\s*#/.test(l)) { giorno = /GIORNO|ALLENAMENTO|RIPOSO/i.test(l); pasto++; return; }
+    if (/^\s*#/.test(l)) { giorno = /GIORNO|ALLENAMENTO|RIPOSO/i.test(l); pasto++; if (titoloSenzaVietati(l, al) !== l) out.push({ tipo: 'titolo', riga: riga, testo: l, vietati: cibiVietati(l, al) }); return; }
     const punto = /^(\s*[-*•]\s+)(?!\*)(.+)$/.exec(l);
     if (!punto && /kcal/i.test(l)) pasto++;
     if (punto && (/\s\+\s/.test(l) || (giorno && /\d\s*(?:g|ml)\b/.test(l)))) {
@@ -3840,7 +3888,7 @@ function pastoPrincipale(righe, riga) {
 }
 async function controllaAllergeni(testo, al, chiedi, extra) {
   if (!al || al.nessuna) return testo;
-  let t = String(testo || '').split('\n').map(function (l) { return /^\s*#/.test(l) ? l : adattaVersioni(l, al); }).join('\n');
+  let t = String(testo || '').split('\n').map(function (l) { return /^\s*#/.test(l) ? titoloSenzaVietati(l, al) : adattaVersioni(l, al); }).join('\n');
   const voci = trovaAllergeni(t, al);
   if (!voci.length) { if (t !== testo) console.info('Allergie: aggiunta la versione senza glutine o senza lattosio.'); return t; }
   const risposte = {};
@@ -3901,13 +3949,23 @@ async function controllaAllergeni(testo, al, chiedi, extra) {
   });
   t = righe.filter(function (l, n) { return !togli[n]; }).join('\n');
   console.info('Allergie: ' + voci.length + ' punti con alimenti vietati (' + modello + ' riscritti dal modello, ' + sostituite + ' sostituiti e ' + rete + ' tolti dal codice).');
-  if (trovaAllergeni(t, al).length) console.warn('Allergie: restano alimenti vietati', trovaAllergeni(t, al).map(function (v) { return v.testo; }));
+  // Se dopo tutto resta un cibo vietato la riga si toglie; se nemmeno questo basta lo dice il riquadro, non solo la console
+  let restano = trovaAllergeni(t, al);
+  if (restano.length) {
+    console.warn('Allergie: restano alimenti vietati', restano.map(function (v) { return v.testo; }));
+    const via = {}; restano.forEach(function (v) { via[v.riga] = true; });
+    t = t.split('\n').filter(function (l, n) { return !via[n]; }).join('\n');
+    restano = trovaAllergeni(t, al);
+  }
+  al.restano = restano.reduce(function (o, v) { return o.concat(v.vietati.filter(function (x) { return o.indexOf(x) < 0; })); }, []);
   return t;
 }
 // Riquadro fisso del piano nutrizionale: lo scrive l'app
 function bloccoAllergie(al) {
   const L = ['## ALLERGIE E INTOLLERANZE', '', '**Hai dichiarato: ' + al.testi.join(', ') + '.** ' + (al.altri.some(function (x) { return !x.cibi.length; }) ? 'Il menu è costruito senza gli alimenti che l\'app può riconoscere: leggi le note qui sotto.' : 'Il menu è costruito senza questi alimenti.'), '',
     '- Controlla sempre l\'etichetta, anche dei prodotti che compri di solito: l\'app non vede gli ingredienti nascosti e le tracce.'];
+  if (al.restano && al.restano.length) L.push('- **Attenzione:** in qualche punto del menu possono comparire ancora ' + al.restano.join(', ') + '. Non usarli.');
+  if (al.voci.some(function (k) { return ['latte', 'lattosio', 'uova', 'soia', 'glutine'].indexOf(k) >= 0; }) && alimentoAmmesso('tacchino affettato', al)) L.push('- Tacchino affettato e altri affettati: alcuni contengono, o possono contenere, latte, uova, soia o glutine. Scegli quelli la cui etichetta esclude ciò che devi evitare.');
   if (al.voci.indexOf('glutine') >= 0) {
     L.push('- Pane, pasta, gallette e altri prodotti confezionati: solo con la scritta "senza glutine". La pasta è quella di riso o di mais.');
     L.push('- Se sei allergico al grano, evita anche i prodotti "senza glutine" con amido di frumento deglutinato tra gli ingredienti.');
@@ -4127,18 +4185,21 @@ function sezioneIntegratori(p, proteineGiorno) {
   }
   L.push('**Proteine in polvere (solo se servono)**');
   L.push('- Sono un alimento, non un integratore con un effetto proprio. Usale solo se con i pasti non raggiungi ' + (r.proteineGiorno ? r.proteineGiorno + ' g di proteine al giorno, il fabbisogno' : 'il fabbisogno di proteine') + ' del tuo piano: 20-40 g per dose (Kerksick 2018).');
-  const polveri = (ha('latte') ? [] : ha('lattosio') ? ['siero di latte senza lattosio', 'caseina senza lattosio'] : ['latte', 'siero di latte', 'caseina']).concat(ha('uova') ? [] : ['uovo']);
+  // stesse esclusioni del menu, comprese le voci scritte nel campo libero (il lattosio ha già il suo caso)
+  const altre = al && !al.nessuna ? Object.assign({}, al, { voci: al.voci.filter(function (k) { return k !== 'lattosio'; }) }) : null;
+  const via = function (cibo) { return !!altre && cibiVietati(cibo, altre).length > 0; };
+  const polveri = (ha('latte') || via('latte') || via('siero di latte') ? [] : ha('lattosio') ? ['siero di latte senza lattosio', 'caseina senza lattosio'] : ['latte', 'siero di latte', 'caseina']).concat(ha('uova') || via('uova') || via('albume') ? [] : ['uovo']);
   if (polveri.length) L.push('- Scegli proteine complete: ' + (polveri.length > 1 ? polveri.slice(0, -1).join(', ') + ' o ' + polveri[polveri.length - 1] : polveri[0]) + ' (Kerksick 2018).');
   else {
     const veg = POLVERI.filter(function (k) { return alimentoAmmesso(k, al); });
     const prove = { pisello: 'quelle di pisello, 25 g due volte al giorno per 12 settimane, non sono risultate diverse dal siero di latte in uno studio su uomini giovani, ma nel gruppo intero nemmeno nettamente migliori del placebo (Babault 2015)',
       riso: 'quelle di riso, 48 g al giorno per 8 settimane, hanno dato risultati simili al siero di latte in uno studio (Jäger 2017)' };
-    const altre = veg.filter(function (k) { return !/soia/.test(k); }).map(function (k) { return /riso/.test(k) ? 'riso' : 'pisello'; });
-    const elenco = altre.map(function (k) { return 'proteine di ' + k; }).join(' o '), motivi = altre.map(function (k) { return prove[k]; }).join('; ');
-    if (!ha('soia') && veg.length > altre.length) {
+    const pr = veg.filter(function (k) { return !/soia/.test(k); }).map(function (k) { return /riso/.test(k) ? 'riso' : 'pisello'; });
+    const elenco = pr.map(function (k) { return 'proteine di ' + k; }).join(' o '), motivi = pr.map(function (k) { return prove[k]; }).join('; ');
+    if (!ha('soia') && veg.length > pr.length) {
       L.push('- Latte e uova sono esclusi per te: la prima scelta è la soia, una proteina completa anche se di qualità un po\' più bassa (Jäger 2017).');
-      if (altre.length) L.push('- In alternativa ' + elenco + ', con meno prove: ' + motivi + '.');
-    } else if (altre.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
+      if (pr.length) L.push('- In alternativa ' + elenco + ', con meno prove: ' + motivi + '.');
+    } else if (pr.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
     else L.push('- Latte, uova e soia sono esclusi per te: copri le proteine con i pasti. Per una polvere alternativa chiedi al medico o a un dietista.');
   }
   if (al && al.testi.length) L.push('- Allergie e intolleranze (' + al.testi.join(', ') + '): controlla l\'etichetta di ogni polvere o integratore prima di comprarlo.');
@@ -4156,8 +4217,9 @@ function sezioneIntegratori(p, proteineGiorno) {
   }
   L.push('**Non inclusi nel piano**');
   L.push('- Beta-alanina, BCAA, HMB, glutammina, arginina, carnitina, booster del testosterone, pre-allenamento e miscele: per i tuoi obiettivi le prove sono scarse o assenti, oppure i rischi superano i benefici (AIS; Kerksick 2018).');
-  L.push(ha('pesce') ? '- Omega-3: la fonte migliore è il pesce grasso, che per te è escluso; le capsule non sono nel piano (Jäger 2025). Chiedi al medico o a un dietista come coprirli.'
-    : '- Omega-3: la fonte migliore è il pesce grasso (salmone, sgombro, sardine); le capsule non sono nel piano (Jäger 2025).');
+  const grassi = ['salmone', 'sgombro', 'sardine'].filter(function (x) { return !via(x); });
+  L.push(ha('pesce') || !grassi.length ? '- Omega-3: la fonte migliore è il pesce grasso, che per te è escluso; le capsule non sono nel piano (Jäger 2025). Chiedi al medico o a un dietista come coprirli.'
+    : '- Omega-3: la fonte migliore è il pesce grasso (' + grassi.join(', ') + '); le capsule non sono nel piano (Jäger 2025).');
   L.push('');
   L.push('**Solo su indicazione del medico**');
   L.push('- Vitamina D, ferro, calcio, zinco e multivitaminici servono in caso di carenza, che si accerta con un esame o una visita.');
@@ -5734,10 +5796,18 @@ function disegnaAllergieForm() {
 function leggiAllergieForm() {
   return { voci: Array.from(document.querySelectorAll('#p-allergie .chip-al[aria-pressed="true"]')).map(function (b) { return b.dataset.al; }), altro: document.getElementById('p-allergie-altro').value.trim() };
 }
+// Ciò che l'app ha capito, prima di generare il piano
+function mostraAllergieLette() {
+  const al = allergieDi({ allergie: leggiAllergieForm(), preferenze_alimentari: document.getElementById('p-alimentari').value, limitazioni: document.getElementById('p-limitazioni').value });
+  const ignote = al.altri.filter(function (x) { return !x.cibi.length; }).map(function (x) { return '"' + x.testo + '"'; });
+  document.getElementById('allergie-lette').textContent = !al.testi.length ? '' : 'L\'app escluderà: ' + al.testi.join(', ') + '.' +
+    (ignote.length ? ' ' + ignote.join(', ') + (ignote.length > 1 ? ' non sono alimenti che l\'app conosce' : ' non è un alimento che l\'app conosce') + ': controlla il riquadro Allergie nel piano.' : '') + ' Se manca qualcosa, scrivi un alimento per volta separato da una virgola.';
+}
+['p-allergie-altro', 'p-alimentari', 'p-limitazioni'].forEach(function (id) { document.getElementById(id).addEventListener('input', mostraAllergieLette); });
 disegnaAllergieForm();
 document.getElementById('p-allergie').addEventListener('click', function (e) {
   const b = e.target.closest('.chip-al');
-  if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  if (b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); mostraAllergieLette(); }
 });
 
 // Campi condizionali: ritmo (solo Perdita peso / Definizione; moderato solo con BMI >= 25) e fase di vita (solo donne)
@@ -7033,10 +7103,13 @@ function normalizzaMemoria(raw) {
   if (o.profilo && typeof o.profilo === 'object' && !Array.isArray(o.profilo)) m.profilo = o.profilo;
   return m;
 }
-function aggiungiMessaggioMemoria(mem, ruolo, testo, ts) {
+// aggiunte: avvisi e fonti scritti dall'app sotto la risposta. Si rimostrano alla riapertura, non vanno al modello (29/12/2026: restava il consiglio senza il suo avviso)
+function aggiungiMessaggioMemoria(mem, ruolo, testo, ts, aggiunte) {
   const t = String(testo || '').trim().slice(0, MEMORIA_MAX_CHAR_MSG);
   if (!t || (ruolo !== 'user' && ruolo !== 'assistant')) return mem;
-  const storico = mem.storico.concat([{ r: ruolo, t: t, ts: ts || new Date().toISOString() }]).slice(-MEMORIA_MAX_MSG);
+  const voce = { r: ruolo, t: t, ts: ts || new Date().toISOString() };
+  if (aggiunte && String(aggiunte).trim()) voce.a = String(aggiunte).slice(0, MEMORIA_MAX_CHAR_MSG);
+  const storico = mem.storico.concat([voce]).slice(-MEMORIA_MAX_MSG);
   return { userId: mem.userId, storico: storico, profilo: mem.profilo };
 }
 function messaggiNonSintetizzati(mem) {
@@ -7055,6 +7128,16 @@ function messaggiPerModello(mem) {
   const ultimi = mem.storico.slice(-MEMORIA_CONTESTO_MSG).map(function (x) { return { role: x.r, content: x.t }; });
   while (ultimi.length && ultimi[0].role !== 'user') ultimi.shift();
   return ultimi;
+}
+// Gli stessi messaggi, come si mostrano alla riapertura. avviso(testo) ricalcola l'avviso sugli allergeni per i messaggi salvati prima che esistesse il campo a.
+function messaggiDaMostrare(mem, avviso) {
+  const ultimi = mem.storico.slice(-MEMORIA_CONTESTO_MSG);
+  while (ultimi.length && ultimi[0].r !== 'user') ultimi.shift();
+  return ultimi.map(function (x) {
+    let aggiunte = x.r === 'assistant' && typeof x.a === 'string' ? x.a : '';
+    if (x.r === 'assistant' && avviso && !/hai dichiarato [\s\S]*Non usarli/.test(aggiunte)) aggiunte = avviso(x.t) + aggiunte;
+    return { role: x.r, content: x.t + aggiunte };
+  });
 }
 const MEMORIA_CAMPI = [
   ['obiettivi', 'Obiettivi dichiarati'], ['pattern', 'Abitudini e pattern ricorrenti'], ['resistenze', 'Resistenze e ostacoli dichiarati'],
@@ -7102,7 +7185,10 @@ function testoProfiloPerPrompt(profilo) {
 
 let chatHistory = [];
 let chatAssessmentContext = '';
-let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 8 secondi)
+let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 20 secondi)
+let chatSenzaDati = true;       // true finché piano, limitazioni e allergie non sono stati letti (29/12/2026: dopo 8 secondi la risposta partiva senza)
+const AVVISO_SENZA_DATI = '**Non riesco a leggere il tuo profilo.** In questa risposta non tengo conto di allergie, limitazioni e piano: non usarla per scegliere cibi, integratori o esercizi. Riprova tra poco.';
+const REGOLA_SENZA_DATI = '\n\nDATI NON DISPONIBILI (viene prima di ogni altra indicazione): il profilo dell\'utente non è stato caricato e non conosci allergie, limitazioni e piano. Non proporre alimenti, ricette, integratori, esercizi o carichi, neanche come esempio. Rispondi solo in generale o sull\'aspetto mentale e di\' di riprovare tra poco per i consigli personali.';
 let saluteAssessmentChat = [];   // dichiarate nell'assessment attuale
 let fontiConversazioneChat = null;   // tutte le fonti ricevute in questa conversazione
 const saluteSegnalateChat = [];  // segnalate in questa conversazione (decisione A)
@@ -7155,8 +7241,8 @@ function avvisaMemoria() {
   aggiungiMessaggio('thinking', 'Nota: questa conversazione per ora non viene salvata, l\'archivio non risponde. Puoi continuare a scrivere.');
 }
 let memoriaCoda = Promise.resolve();   // i salvataggi vanno uno alla volta
-function registraInMemoria(domanda, risposta, tsDomanda) {
-  memoriaInAttesa.push([domanda, risposta, tsDomanda, new Date().toISOString()]);
+function registraInMemoria(domanda, risposta, tsDomanda, aggiunte) {
+  memoriaInAttesa.push([domanda, risposta, tsDomanda, new Date().toISOString(), aggiunte]);
   memoriaCoda = memoriaCoda.then(salvaMemoria);
   return memoriaCoda;
 }
@@ -7168,7 +7254,7 @@ async function salvaMemoria() {
     if (!memoriaLetta) { avvisaMemoria(); return; }
     const n = memoriaInAttesa.length;
     let nuova = memoria;
-    memoriaInAttesa.forEach(function (x) { nuova = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(nuova, 'user', x[0], x[2]), 'assistant', x[1], x[3]); });
+    memoriaInAttesa.forEach(function (x) { nuova = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(nuova, 'user', x[0], x[2]), 'assistant', x[1], x[3], x[4]); });
     if (!(await binPatchMulti(BIN_MEMORIA, { userId: nuova.userId, storico: nuova.storico }))) { avvisaMemoria(); console.warn('Memoria non salvata: si riprova al prossimo messaggio.'); return; }
     memoriaInAttesa = memoriaInAttesa.slice(n);
     memoria = { userId: nuova.userId, storico: nuova.storico, profilo: memoria.profilo };
@@ -7181,9 +7267,11 @@ async function salvaMemoria() {
 async function caricaContextoAssessment() {
   const giaCaricato = /ASSESSMENT ATTUALE/.test(chatAssessmentContext);
   try {
-    const raw = await binGet(BIN_ALLENAMENTO);
-    if (!raw && giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.'); return; }
-    const data = raw ? JSON.parse(raw) : {};
+    const letto = await binLeggiOggetto(BIN_ALLENAMENTO, 3);
+    if (!letto.ok && giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.'); return; }
+    const data = letto.ok ? letto.dati : storicoLetto ? storico : null;   // in alternativa la copia letta all'avvio
+    chatSenzaDati = !data;
+    if (!data) throw new Error('archivio non raggiungibile');
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
@@ -7280,7 +7368,10 @@ async function inviaMessaggioChat() {
   const tsInvio = new Date().toISOString();
   input.value = '';
   sendBtn.disabled = true;
-  if (chatInCaricamento) await Promise.race([chatInCaricamento, new Promise(function (r) { setTimeout(r, 8000); })]);
+  const attesa = chatInCaricamento || chatSenzaDati ? aggiungiMessaggio('thinking', 'Leggo i tuoi dati...') : null;
+  if (chatInCaricamento) await Promise.race([chatInCaricamento, new Promise(function (r) { setTimeout(r, 20000); })]);
+  else if (chatSenzaDati) await caricaContextoAssessment();   // la lettura precedente non era riuscita: si riprova a ogni messaggio
+  if (attesa) attesa.remove();
   aggiungiMessaggio('user', testo);
   chatHistory.push({ role: 'user', content: testo });
 
@@ -7304,7 +7395,7 @@ ${testoProfiloPerPrompt(memoria.profilo)}
 
 ${chatDiarioContext}
 
-${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}
+${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}${chatSenzaDati ? REGOLA_SENZA_DATI : ''}
 
 ${REGOLA_INTEGRATORI_CHAT}
 
@@ -7312,9 +7403,7 @@ ${REGOLA_CITAZIONI_CHAT}
 
 Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## per titoli, **grassetto**, - per liste).`;
 
-    const messages = chatAssessmentContext
-      ? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]
-      : chatHistory.slice();
+    const messages = [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory];   // le regole di sicurezza partono sempre
     if (extra) extra.forEach(function (m) { messages.push(m); });
 
     const res = await fetchApp('/.netlify/functions/claude-proxy', {
@@ -7373,8 +7462,9 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     chatHistory.push({ role: 'assistant', content: risposta });
     let avvisoAl = allergiaNuova;
     try { avvisoAl = avvisoAllergeniChat(risposta, allergieDi(parametriChat, allergieSegnalateChat)) + allergiaNuova; } catch (e) { console.warn('Allergie in chat:', e); }
-    aggiungiMessaggio('assistant', risposta + avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) })));
-    registraInMemoria(testo, risposta, tsInvio);
+    const aggiunte = avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) }));
+    aggiungiMessaggio('assistant', (chatSenzaDati ? AVVISO_SENZA_DATI + '\n\n' : '') + risposta + aggiunte);
+    registraInMemoria(testo, risposta, tsInvio, aggiunte);
 
   } catch(e) {
     thinking.remove();
@@ -7482,7 +7572,10 @@ async function preparaChat() {
     const precedenti = messaggiPerModello(memoria);
     if (precedenti.length) {
       chatHistory = precedenti.slice();
-      precedenti.forEach(function (m) { aggiungiMessaggio(m.role, m.content); });
+      // le allergie dette nelle conversazioni passate valgono ancora, e ogni consiglio torna con il suo avviso
+      memoria.storico.forEach(function (x) { if (x.r === 'user') try { avvisoAllergiaNuova(x.t, parametriChat, allergieSegnalateChat); } catch (e) { console.warn('Allergie dallo storico:', e); } });
+      const al = allergieDi(parametriChat, allergieSegnalateChat);
+      messaggiDaMostrare(memoria, function (t) { return avvisoAllergeniChat(t, al); }).forEach(function (m) { aggiungiMessaggio(m.role, m.content); });
     } else {
       aggiungiMessaggio('assistant', 'Ciao! Sono il tuo Coach AI. Posso aiutarti su allenamento, nutrizione, coaching mentale o qualsiasi domanda sul tuo percorso. Di cosa hai bisogno?');
     }

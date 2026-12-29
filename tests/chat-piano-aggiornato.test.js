@@ -6,11 +6,11 @@ const vm = require('vm');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const fn = n => { const a = html.indexOf('async function ' + n + '('); return html.slice(a, html.indexOf('\n}\n', a) + 3); };
 function ambiente(risposta) {
-  const c = { console: { warn() {}, log() {} }, BIN_ALLENAMENTO: 'a', binGet: async () => { const r = risposta(); if (r instanceof Error) throw r; return r; }, dichiarazioniSalute: () => [], pianoPerChat: () => '', contestoPianoChat: () => '', datiCalcolatiChat: () => '' };
+  const c = { console: { warn() {}, log() {} }, BIN_ALLENAMENTO: 'a', storicoLetto: false, storico: {}, binLeggiOggetto: async () => { const r = risposta(); if (r instanceof Error || r === null) return { ok: false, dati: null }; try { return { ok: true, dati: JSON.parse(r) }; } catch (e) { return { ok: false, dati: null }; } }, dichiarazioniSalute: () => [], pianoPerChat: () => '', contestoPianoChat: () => '', datiCalcolatiChat: () => '' };
   vm.createContext(c);
   // le funzioni non definite qui restituiscono testo vuoto: interessa solo quale assessment viene usato
   const corpo = fn('caricaContextoAssessment'); (corpo.match(/\b[a-z][A-Za-z]+(?=\()/g) || []).forEach(f => { if (!(f in c) && !['function', 'if', 'catch', 'test', 'parse', 'isArray', 'warn', 'map', 'join', 'filter'].includes(f)) c[f] = () => ''; });
-  vm.runInContext("var chatAssessmentContext='', livelloChat='', saluteAssessmentChat=[];" + corpo + ';this.f=caricaContextoAssessment;', c);
+  vm.runInContext("var chatAssessmentContext='', livelloChat='', saluteAssessmentChat=[], chatSenzaDati=true;" + corpo + ';this.f=caricaContextoAssessment;', c);
   return c;
 }
 const dati = ob => JSON.stringify({ assessment: { completato: true, data: '2026-12-25', parametri: { peso: '82', altezza: '185', eta: '49', obiettivo: ob }, report: { salute_dichiarata: [] } } });
