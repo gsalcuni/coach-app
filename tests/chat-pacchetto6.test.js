@@ -6,7 +6,7 @@ const vm = require('vm');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const b = n => html.match(new RegExp('// ' + n + '-START([\\s\\S]*?)// ' + n + '-END'))[1];
 const X = { console: { log() {}, info() {}, warn() {} } }; vm.createContext(X);
-vm.runInContext(['SCHEDA-FLEX', 'COERENZA', 'ALIMENTI-KCAL', 'ALLERGIE', 'NUTRI-CALC', 'INTEGRATORI', 'COACH-REGOLE'].map(b).join('\n') + ';Object.assign(this, { dosiFuoriPiano, controllaCitazioniChat });', X);
+vm.runInContext(['SCHEDA-FLEX', 'COERENZA', 'ALIMENTI-KCAL', 'ALLERGIE', 'NUTRI-CALC', 'INTEGRATORI', 'COACH-REGOLE'].map(b).join('\n') + ';Object.assign(this, { dosiFuoriPiano, controllaCitazioniChat, rigaFontiChat, fontiCitateInChat, CLASSIFICAZIONE_FONTI });', X);
 
 test('dosi: la quantità scritta dall\'utente vale solo per la sostanza di cui parlava', () => {
   assert.strictEqual(X.dosiFuoriPiano('Per le articolazioni prendi 15 g di collagene al giorno.', ['Uso 15 g di olio a pasto. Il collagene serve?']).length, 1);
@@ -23,4 +23,12 @@ test('citazione web: con il titolo di un altro articolo resta solo il sito', () 
   assert.strictEqual(X.controllaCitazioniChat('Aiuta il sonno (Magnesium for muscle cramps review, pubmed.ncbi.nlm.nih.gov).', fonti, 'melatonina?'), 'Aiuta il sonno (pubmed.ncbi.nlm.nih.gov).');
   const giusta = 'Aiuta il sonno (Melatonin and sleep quality in athletes, pubmed.ncbi.nlm.nih.gov).';
   assert.strictEqual(X.controllaCitazioniChat(giusta, fonti, 'melatonina?'), giusta);
+});
+test('fonti in chat: quelle citate nella risposta compaiono anche se non vengono dall\'ultima ricerca', () => {
+  assert.match(X.rigaFontiChat(null, 'Gli esercizi multiarticolari reclutano il core (Behm 2024).'), /Fonti consultate dall'app[\s\S]*Behm/);
+  assert.strictEqual(X.rigaFontiChat(null, 'Nessuna citazione qui.'), '');
+  const c = X.CLASSIFICAZIONE_FONTI.find(x => (x[3] || []).length && (x[4] || []).length);
+  const cit = 'Lo dice (' + c[3][0] + ' ' + c[4][0] + ').';
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(X.fontiCitateInChat(null, { knowledge: [c[0] + '.pdf', 'altro-file.pdf'] }, cit).knowledge)), [c[0] + '.pdf']);
+  assert.strictEqual(X.fontiCitateInChat(null, { knowledge: [c[0] + '.pdf'] }, 'Nessuna citazione.'), null);
 });

@@ -4667,8 +4667,18 @@ function logWeb(fonti) {
   const a = fonti.web || [], b = fonti.web_scartate || [];
   if (a.length || b.length) console.info('Ricerca web: ammesse ' + a.length + (a.length ? ' [' + a.map(riga).join(' | ') + ']' : '') + '; scartate per pertinenza ' + b.length + (b.length ? ' [' + b.map(riga).join(' | ') + ']' : ''));
 }
-function rigaFontiChat(fonti) {
-  const L = righeFontiGruppi(fonti);
+// risposta: se c'è, l'elenco comprende anche le fonti citate nel testo che non vengono dall'ultima ricerca (29/12/2026: Behm 2024 e Kerksick 2018
+// erano citati ma non elencati): quelle scritte nelle regole dell'app e quelle ricevute prima nella stessa conversazione.
+function fontiCitateInChat(fontiUltime, fontiConversazione, risposta) {
+  const t = senzaAccenti(String(risposta || '')).toLowerCase();
+  const citate = ((fontiConversazione && fontiConversazione.knowledge) || []).filter(function (f) {
+    const c = classificaFonte(f);
+    return c.chiavi.length > 0 && c.chiavi.some(function (k) { return t.indexOf(String(k).toLowerCase()) >= 0; }) && (!c.anni.length || c.anni.some(function (a) { return t.indexOf(String(a)) >= 0; }));
+  });
+  return citate.length ? unisciFonti(fontiUltime, { knowledge: citate }) : fontiUltime;
+}
+function rigaFontiChat(fonti, risposta) {
+  const L = righeFontiGruppi(fonti, false, risposta ? fontiFisseCitate(risposta) : undefined);
   if (!L.length) return '';
   return ['', '---', '**Fonti consultate dall\'app**'].concat(L).join('\n');
 }
@@ -7615,7 +7625,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
     chatHistory.push({ role: 'assistant', content: risposta });
     let avvisoAl = allergiaNuova;
     try { avvisoAl = avvisoAllergeniChat(risposta, allergieDi(parametriChat, allergieSegnalateChat)) + allergiaNuova; } catch (e) { console.warn('Allergie in chat:', e); }
-    const aggiunte = avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) }));
+    const aggiunte = avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiCitateInChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) }), fontiConversazioneChat, risposta), risposta);
     aggiungiMessaggio('assistant', (chatSenzaDati ? AVVISO_SENZA_DATI + '\n\n' : '') + risposta + aggiunte);
     registraInMemoria(testo, risposta, tsInvio, aggiunte);
 
