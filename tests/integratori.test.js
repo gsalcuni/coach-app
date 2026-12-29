@@ -106,7 +106,7 @@ test('senza note: la sezione va in fondo; il resto del piano non cambia', () => 
 test('prompt: il modello non scrive più la supplementazione e l\'app aggiunge la sezione dopo i controlli kcal', () => {
   assert.doesNotMatch(html, /SUPPLEMENTAZIONE: cosa e quando/);
   assert.match(html, /4\)NOTE pratiche\. Non scrivere integratori/);
-  assert.match(html, /applicaAvvisoKcalOpzioni\(testoNutrizione\);\n\s*testoNutrizione = applicaSezioneIntegratori\(testoNutrizione, parametriSalvati, _prot\);/);
+  assert.match(html, /applicaAvvisoKcalOpzioni\(testoNutrizione\);\n[^\n]*applicaNoteMenu[^\n]*\n\s*testoNutrizione = applicaSezioneIntegratori\(testoNutrizione, parametriSalvati, _prot\);/);
 });
 
 test('caso di controllo: uomo 45 anni, 75 kg, massa, 4 sedute → creatina sì, caffeina no, proteine 150 g', () => {

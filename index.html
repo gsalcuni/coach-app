@@ -3250,6 +3250,12 @@ function analizzaOpzione(riga) {
   });
   return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, illeggibile: comps.some(function (c) { return c.illeggibile; }), quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
 }
+// Titolo di un pasto con le sue kcal. Un solo lettore per tutti i controlli (29/12/2026): i titoli scritti con ### non venivano letti,
+// quindi kcal e proteine di quei pasti restavano senza controllo. Formati: "**Pranzo — 717 kcal**", "### Pranzo – 717 kcal | P 54 g | …".
+function titoloPasto(riga) {
+  const m = /^(?:\*\*|#{3,4}\s+)\s*([^*|#]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\b/.exec(String(riga || '').trim());
+  return m && !/GIORNO|TOTALE/i.test(m[1]) ? { nome: m[1].trim(), kcal: parseInt(m[2], 10) } : null;
+}
 function arrotonda5(x) { return Math.max(5, Math.round(x / 5) * 5); }
 // Riporta ogni opzione al target del suo pasto in due passaggi, senza rigenerare nulla:
 // 1) scala la fonte principale di carboidrati (grammi, arrotondati a 5 g), che lascia invariate le fonti proteiche;
@@ -3298,10 +3304,10 @@ function equilibraOpzioniPasto(testo, tolleranza) {
   let inGiorno = false, target = null, pasto = '';
   for (let i = 0; i < righe.length; i++) {
     const r = righe[i];
-    if (/^#{1,3}\s/.test(r)) { inGiorno = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(r); target = null; continue; }
+    const mh = titoloPasto(r);
+    if (!mh && /^#{1,3}\s/.test(r)) { inGiorno = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(r); target = null; continue; }
     if (!inGiorno) continue;
-    const mh = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(r.trim());
-    if (mh) { target = parseInt(mh[2], 10); pasto = mh[1].trim(); continue; }
+    if (mh) { target = mh.kcal; pasto = mh.nome; continue; }
     if (!target || !/^\s*[-*]\s+/.test(r)) continue;
     const an = analizzaOpzione(r);
     if (an.illeggibile || an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
@@ -3788,10 +3794,10 @@ function completaProteine(testo, al, macro) {
   const righe = String(testo || '').split('\n');
   let tipo = null, n = -1, kcal = 0, usati = [], cambiate = 0, scarse = 0;
   righe.forEach(function (l, i) {
-    if (/^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; n = -1; return; }
+    const mh = titoloPasto(l);
+    if (!mh && /^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; n = -1; return; }
     if (!tipo) return;
-    const mh = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(l.trim());
-    if (mh) { n++; kcal = parseInt(mh[2], 10); usati = []; for (let j = i + 1; j < righe.length && !/kcal\*\*|^#/.test(righe[j]); j++) usati = usati.concat(chiaviOpzione(righe[j].replace(/^\s*[-*•]\s+/, ''))); return; }
+    if (mh) { n++; kcal = mh.kcal; usati = []; for (let j = i + 1; j < righe.length && !titoloPasto(righe[j]) && !/^#/.test(righe[j]); j++) usati = usati.concat(chiaviOpzione(righe[j].replace(/^\s*[-*•]\s+/, ''))); return; }
     const m = /^(\s*[-*•]\s+)(?!\*)(.+)$/.exec(l), pasto = macro[tipo][n];
     if (!m || !pasto || !/\s\+\s/.test(l)) return;
     const r = completaOpzione(menoUova(m[2].trim(), kcal), al, n === 2 || n === 4, kcal, pasto.proteine, usati);
@@ -3801,6 +3807,43 @@ function completaProteine(testo, al, macro) {
   al.scarse = scarse;
   if (cambiate) console.info('Proteine: ' + cambiate + ' opzioni completate con le fonti ammesse.');
   return righe.join('\n');
+}
+// Note calcolate sul menu finito (29/12/2026), per tutti e non solo nel riquadro delle allergie:
+// 1) proteine del giorno: ogni opzione può fermarsi al 75% del suo pasto, quindi il totale può restare lontano dall'obiettivo senza che nessuno lo dica;
+// 2) proteine in polvere: la regola delle due porzioni al giorno va detta quando la polvere compare in tre o più pasti.
+// proteine = { All: grammi, Rip: grammi }. Se un'opzione non è leggibile la nota 1 non si scrive: il conto sarebbe sbagliato.
+const NOTA_PROTEINE_GIORNO = '- **Proteine del giorno:** ', NOTA_POLVERI = '- **Proteine in polvere:** al massimo due porzioni al giorno. Se scegli l\'opzione con la polvere in due pasti, negli altri scegline una senza.';
+function leggiGiorniMenu(testo) {
+  const giorni = {}; let tipo = null, pasto = null;
+  String(testo || '').split('\n').forEach(function (l) {
+    const t = titoloPasto(l);
+    if (!t && /^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; pasto = null; if (tipo && !giorni[tipo]) giorni[tipo] = []; return; }
+    if (!tipo) return;
+    if (t) { pasto = { nome: t.nome, kcal: t.kcal, opzioni: [] }; giorni[tipo].push(pasto); return; }
+    const m = /^\s*[-*•]\s+(?!\*)(.+)$/.exec(l);
+    if (m && pasto && /\d/.test(m[1])) pasto.opzioni.push(m[1].trim());
+  });
+  return giorni;
+}
+function applicaNoteMenu(testo, proteine, polveriGiaDette) {
+  let t = String(testo || '').split('\n').filter(function (l) { return l.indexOf(NOTA_PROTEINE_GIORNO) !== 0 && l.indexOf('- **Proteine in polvere:**') !== 0; }).join('\n');
+  const g = leggiGiorniMenu(t), note = [], parti = [];
+  let polveri = false;
+  [['All', 'di allenamento'], ['Rip', 'di riposo']].forEach(function (x) {
+    const pasti = (g[x[0]] || []).filter(function (p) { return p.opzioni.length; }), obiettivo = proteine && proteine[x[0]];
+    if (pasti.filter(function (p) { return p.opzioni.some(function (o) { return /in polvere|\bwhey\b/i.test(o); }); }).length >= 3) polveri = true;
+    if (!(obiettivo > 0) || pasti.length < 4) return;
+    let min = 0, max = 0, leggibile = true;
+    pasti.forEach(function (p) {
+      const v = p.opzioni.map(function (o) { const an = analizzaOpzione(o); if (an.illeggibile || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) leggibile = false; return proteineOpzione(an); });
+      min += Math.min.apply(null, v); max += Math.max.apply(null, v);
+    });
+    if (leggibile && (max < obiettivo * 0.9 || min < obiettivo * QUOTA_PROTEINE_MIN)) parti.push('nei giorni ' + x[1] + ' da ' + Math.round(min) + ' a ' + Math.round(max) + ' g (obiettivo ' + Math.round(obiettivo) + ' g)');
+  });
+  if (parti.length) note.push(NOTA_PROTEINE_GIORNO + 'secondo le opzioni che scegli, con questo menu arrivi ' + parti.join(' e ') + '. Per avvicinarti all\'obiettivo preferisci in ogni pasto l\'opzione con più proteine.');
+  if (polveri && !polveriGiaDette) note.push(NOTA_POLVERI);   // nel riquadro delle allergie la regola c'è già
+  if (!note.length) return t;
+  return t.indexOf(AVVISO_KCAL_NOTE) >= 0 ? t.replace(AVVISO_KCAL_NOTE, function (x) { return x + '\n' + note.join('\n'); }) : t.replace(/\s+$/, '') + '\n\n' + note.join('\n') + '\n';
 }
 // DIETA VEGANA (26/12/2026): i cibi animali si trattano come i cibi vietati (elenco filtrato, controllo, sostituti), ma non è un'allergia: niente riquadro e niente avvisi in chat.
 const CARNE_PESCE = "carn[ei]|angus|scottona|roast ?beef|pollo|tacchino|manzo|vitello|vitellone|maiale|lonza|agnello|coniglio|anatra|bresaola|prosciutt[oi]|salum[ei]|salame|speck|mortadella|pancetta|wurstel|salsicci[ae]|bistecc[ah]e?|girello|fesa|ragù|affettat[oi]|hamburger|pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\\S+|surimi|gamber\\w+|scamp[io]|crostace[oi]|cozz[ae]|vongol[ae]|calamar\\w+|polp[oi]|seppi[ae]|frutti di mare";
@@ -6214,6 +6257,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     // dopo le kcal: il pareggio delle kcal riduce anche yogurt e ricotta. Vale per tutti, anche senza allergie (decisione del 26/12/2026)
     try { testoNutrizione = completaProteine(testoNutrizione, allergie, { All: macroPerPasto(_nut.allenamento, 'All'), Rip: macroPerPasto(_nut.riposo, 'Rip') }); } catch (e) { console.warn('Proteine dei pasti:', e); }
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
+    try { testoNutrizione = applicaNoteMenu(testoNutrizione, { All: _nut.allenamento.proteine, Rip: _nut.riposo.proteine }, !!(allergie && !allergie.nessuna && polveriNelMenu(allergie))); } catch (e) { console.warn('Note sul menu:', e); }
     testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);
     testoNutrizione = applicaBloccoAllergie(testoNutrizione, allergie);
     testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);
