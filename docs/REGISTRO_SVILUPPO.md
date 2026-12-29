@@ -26,6 +26,14 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 - Lavori fermi: il progetto OpenAI ha raggiunto il limite di spesa di 20 $ (circa 1,1 milioni di token in 8 revisioni riuscite).
 - I prototipi stanno nei rami locali `pacchetto1` e `pacchetto2`, mai inviati al repository pubblico.
 
+### Sviluppo dei difetti aperti (29/12, pomeriggio e sera)
+
+- Protocollo di sviluppo e revisione 2.2 confermato: gruppi piccoli, prove prima della revisione, al massimo due revisioni, limite di spesa.
+- Su richiesta, sviluppo in locale di tutti i difetti aperti senza revisione di GPT (limite di spesa OpenAI raggiunto): la revisione resta da fare prima della pubblicazione.
+- Ramo locale `sviluppo` (mai inviato al repository pubblico), 14 commit, uno per gruppo: 30 difetti sviluppati, 6 in parte, 3 fermi in attesa di una decisione. 562 test superati, 1 segnato come limite noto.
+- Sono cambiate alcune richieste al modello (chat, documento assessment, due chiamate sostituite dal calcolo dell'app): serve una generazione vera prima di pubblicare.
+- Stato per difetto nel documento "Coach App v2: correzioni per pacchetti".
+
 ## Sessione del 28 dicembre 2026
 
 **Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
