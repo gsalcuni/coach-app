@@ -461,6 +461,11 @@ test('razionale: "10-16 serie per seduta", "entro le 120 serie" e "ridotto a 16"
   assert.ok(r.startsWith(PIANO_VOL.slice(0, PIANO_VOL.indexOf('## 5) RAZIONALE'))), 'le sedute non cambiano');
   assert.strictEqual(X.applicaVolumeReale(r, { giorni: 2, durata: 90, cardio: { tipo: 'ellittica', minuti: 30, sessioni: 1 } }), r, 'idempotente');
 });
+test('razionale: un massimo riferito a un muscolo non diventa il totale della scheda', () => {
+  const frase = 'Per il petto esegui al massimo 10 serie a settimana.';
+  const r = X.applicaVolumeReale(PIANO_VOL + '\n' + frase, { giorni: 2, durata: 90 });
+  assert.ok(r.includes(frase), r.slice(-200));
+});
 test('razionale: senza sezione razionale o senza sedute il testo resta uguale; il prompt non fa citare il tetto come volume', () => {
   const senza = sedutaV(1, ['Panca | 4x8'], false);
   assert.strictEqual(X.applicaVolumeReale(senza, { giorni: 2, durata: 60 }), senza);

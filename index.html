@@ -1077,6 +1077,12 @@ function normalizzaCardio(c) {
   if (!CARDIO_MINUTI.includes(minuti) || !(sessioni >= 1)) return null;
   return { tipo: c.tipo, minuti: minuti, sessioni: sessioni };
 }
+// Il cardio deve lasciare il tempo per il riscaldamento e almeno 3 serie (29/12/2026: si potevano chiedere 45 minuti di cardio in una seduta da 30)
+function cardioNonEntra(p) {
+  const c = normalizzaCardio(p && p.cardio), d = parseInt(p && p.durata, 10) || 0;
+  const libero = d - SCHEDA_RISCALDAMENTO_MIN - Math.ceil(3 * SCHEDA_MIN_PER_SERIE);
+  return c && d > 0 && c.minuti > libero ? 'Il cardio da ' + c.minuti + ' minuti non sta in una seduta da ' + d + ' minuti: servono anche il riscaldamento e almeno 3 serie di pesi. Scegli al massimo ' + (CARDIO_MINUTI.filter(function (m) { return m <= libero; }).pop() || 0) + ' minuti di cardio, oppure allunga la seduta.' : '';
+}
 function riepilogoScheda(p) {
   const strutt = strutturaSedute(p && p.giorni, p && p.durata);
   if (!strutt) return { ok: false, errore: 'Giorni di allenamento fuori da 2-6' };
@@ -1238,6 +1244,16 @@ function validaPianoSedute(parsed, p) {
   if (!parsed.nuovo || parsed.sessioni.length !== r.n) problemi.push('Servono esattamente ' + r.n + ' sedute intitolate "GIORNO n — titolo"; ne ho trovate ' + (parsed.nuovo ? parsed.sessioni.length : 0) + '.');
   const coreAtteso = corePerDurata(r.durata);
   if (r.durata <= 45 && parsed.core && parsed.core.length > coreAtteso.length) problemi.push('Il core ha ' + parsed.core.length + ' esercizi: con sedute da ' + r.durata + ' minuti deve avere solo ' + coreAtteso.map(function (x) { return x.join(' '); }).join(' e ') + '. Togli gli altri dalla tabella e dal razionale.');
+  // 29/12/2026: senza core, con una seduta al posto di un'altra o con troppe serie nelle sedute con cardio la scheda passava
+  if (!parsed.core || !parsed.core.length) problemi.push('Manca la tabella del core con ' + coreAtteso.map(function (x) { return x.join(' '); }).join(', ') + '.');
+  const chiave = function (x) { return String(x || '').toLowerCase().replace(/\(.*$/, '').replace(/[^a-z+ ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  if (parsed.nuovo && parsed.sessioni.length === r.n) parsed.sessioni.forEach(function (s, i) {
+    if (chiave(s.titolo).indexOf(chiave(r.strutt[i])) !== 0) problemi.push('La seduta ' + (i + 1) + ' deve essere "' + r.strutt[i] + '": ho trovato "' + s.titolo + '".');
+  });
+  if (r.cardio && r.capCardio < r.capPieno) {
+    const piene = parsed.sessioni.filter(function (s) { return s.serie > r.capCardio + 1; }).length;
+    if (piene > r.n - r.cardio.sessioni) problemi.push('Con il cardio, ' + r.cardio.sessioni + (r.cardio.sessioni === 1 ? ' seduta deve' : ' sedute devono') + ' restare entro ' + r.capCardio + ' serie: ora quelle che lo superano sono ' + piene + ' su ' + r.n + '.');
+  }
   const minEs = r.durata <= 30 ? 2 : 3;
   parsed.sessioni.forEach(function (s, i) {
     if (s.esercizi.length < minEs) problemi.push('La seduta ' + (i + 1) + ' ha meno di ' + minEs + ' esercizi.');
@@ -1296,6 +1312,8 @@ function validaBloccoMobilita(testo, postura, p) {
   const blocco = parseBloccoMobilita(testo);
   const min = poco ? 1 : 2;
   if (blocco.length < min) { problemi.push('Manca la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con almeno ' + min + (min === 1 ? ' esercizio.' : ' esercizi.')); return problemi; }
+  const max = poco ? 2 : 4;
+  if (blocco.length > max) problemi.push('Il blocco Riscaldamento e mobilità ha ' + blocco.length + ' esercizi: devono essere al massimo ' + max + '.');
   blocco.forEach(function (x) {
     if (x.quando === 'dopo' && dicePrimaAllenamento(x.testo) && !diceDopoAllenamento(x.testo)) problemi.push('Lo stretching "' + x.nome + '" va fatto DOPO l\'allenamento: correggi la nota.');
     if (x.quando === 'prima' && diceDopoAllenamento(x.testo) && !dicePrimaAllenamento(x.testo)) problemi.push('"' + x.nome + '" è attivazione o mobilità e va fatto PRIMA dell\'allenamento: correggi la nota.');
@@ -1371,7 +1389,11 @@ function applicaVolumeReale(testo, p) {
   let coda = t.slice(i);
   coda = coda.replace(/\d+\s*[-–]\s*\d+(\s*serie\s+(?:a|per)\s+seduta)/gi, function (m, resto) { return fascia + resto; });
   coda = coda.replace(/(per seduta[^.\n]{0,40}?)\d+\s*[-–]\s*\d+(\s*serie)/gi, function (m, pre, resto) { return pre + fascia + resto; });
-  coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?/gi, 'di ' + vol.totale + ' serie');
+  // Non quando la frase parla di un muscolo, di un gruppo o di un esercizio (29/12/2026): "per il petto al massimo 10 serie a settimana" diventava "di 62 serie"
+  coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?(?!\s+(?:per|a)\s+(?:seduta|gruppo|muscolo|esercizio))/gi, function (m, pos, tutto) {
+    const frase = tutto.slice(Math.max(0, pos - 120), pos).split(/[.;:\n]/).pop();
+    return /petto|pettoral|schiena|dors|spall|deltoid|gamb|quadricip|femoral|glute|bicip|tricip|bracci|polpacc|\bcore\b|addom|gruppo|muscol|esercizio|distretto/i.test(frase) ? m : 'di ' + vol.totale + ' serie';
+  });
   // F16-C: "rispettando il tetto di 33 serie complessive" (33 = massimo settimanale, il piano ne aveva 31). Solo se la cifra è il massimo settimanale: il tetto per seduta resta.
   if (r.ok) coda = coda.replace(/\b(?:il|un)\s+tetto(?:\s+(?:complessivo|settimanale|massimo))?\s+di\s+(\d+)\s+serie(?!\s+(?:per|a)\s+seduta)/gi, function (m, cifra) {
     return parseInt(cifra, 10) === r.serieSettimana && r.serieSettimana !== vol.totale ? 'un volume di ' + vol.totale + ' serie' : m;
@@ -5838,6 +5860,8 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
   if (!(parametriSalvati.giorni >= 2)) _mancanti.push('Giorni di allenamento');
   if (!(parametriSalvati.durata > 0)) _mancanti.push('Durata media della seduta');
   if (document.getElementById('p-cardio-tipo').value && !parametriSalvati.cardio) _mancanti.push('Minuti e sessioni del cardio (o togli il cardio)');
+  const _cardio = cardioNonEntra(parametriSalvati);
+  if (_cardio) { parametriSalvati = null; alert(_cardio); return; }
   if (_mancanti.length) {
     parametriSalvati = null;
     alert('Compila prima: ' + _mancanti.join(', ') + '. Servono per calcolare i target e costruire la scheda.');
