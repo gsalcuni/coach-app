@@ -20,9 +20,10 @@ function jsonbinRequest(method, binId, bodyObj) {
         ...(body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {})
       }
     }, (res) => {
-      let data = '';
-      res.on('data', c => data += c);
+      const pezzi = [];
+      res.on('data', c => pezzi.push(Buffer.from(c)));   // prima i byte, poi il testo: una lettera accentata divisa tra due pezzi si perdeva e veniva risalvata rotta
       res.on('end', () => {
+        const data = Buffer.concat(pezzi).toString('utf8');
         try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
         catch (e) { resolve({ status: res.statusCode, body: data }); }
       });

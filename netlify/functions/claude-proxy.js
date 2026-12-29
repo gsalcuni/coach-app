@@ -2,6 +2,9 @@ const https = require('https');
 // Ultima istruzione letta dal modello, subito dopo i brani: qui "in modo preciso" lo portava a riportare le dosi degli studi (collagene, 25/12/2026)
 const SENZA_DOSI = " Se un testo qui sopra riporta la dose di un integratore che non è nel piano dell'utente, non scriverla: di' solo quale effetto è stato trovato.";
 
+// La risposta arriva a pezzi e una lettera accentata occupa due byte: si uniscono i byte e poi si legge il testo (29/12/2026, "pu\uFFFD\uFFFD" al posto di "può")
+function testoDaPezzi(pezzi) { return Buffer.concat(pezzi).toString('utf8'); }
+
 // Funzione per fare fetch HTTPS senza dipendenze esterne
 function httpsPost(url, data, headers) {
   return new Promise((resolve, reject) => {
@@ -18,9 +21,10 @@ function httpsPost(url, data, headers) {
       }
     };
     const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
+      const pezzi = [];
+      res.on('data', chunk => pezzi.push(Buffer.from(chunk)));
       res.on('end', () => {
+        const data = testoDaPezzi(pezzi);
         try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
         catch(e) { resolve({ status: res.statusCode, body: data }); }
       });
@@ -41,9 +45,10 @@ function httpsGet(url, headers) {
       headers: headers || {}
     };
     const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
+      const pezzi = [];
+      res.on('data', chunk => pezzi.push(Buffer.from(chunk)));
       res.on('end', () => {
+        const data = testoDaPezzi(pezzi);
         try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
         catch(e) { resolve({ status: res.statusCode, body: data }); }
       });
