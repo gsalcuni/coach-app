@@ -6,7 +6,7 @@ const vm = require('vm');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const b = n => html.match(new RegExp('// ' + n + '-START([\\s\\S]*?)// ' + n + '-END'))[1];
 const X = { console: { log() {}, info() {}, warn() {} } }; vm.createContext(X);
-vm.runInContext(['SCHEDA-FLEX', 'COERENZA', 'ALIMENTI-KCAL', 'ALLERGIE'].map(b).join('\n') + ';Object.assign(this, { titoloPasto, equilibraOpzioniPasto, analizzaOpzione, applicaNoteMenu, leggiGiorniMenu, completaProteine, allergieDi, proteineOpzione, applicaAvvisoKcalOpzioni });', X);
+vm.runInContext(['SCHEDA-FLEX', 'COERENZA', 'ALIMENTI-KCAL', 'ALLERGIE'].map(b).join('\n') + ';Object.assign(this, { titoloPasto, equilibraOpzioniPasto, analizzaOpzione, applicaNoteMenu, leggiGiorniMenu, completaProteine, allergieDi, proteineOpzione, applicaAvvisoKcalOpzioni, documentiIncompleti });', X);
 const J = v => JSON.parse(JSON.stringify(v));
 const menu = (titolo, opz) => '## 1 · GIORNO ALLENAMENTO — 2390 kcal\n' + titolo + '\n' + opz.map(o => '- ' + o).join('\n') + '\n';
 
@@ -38,4 +38,17 @@ test('polveri: la regola delle due porzioni si dice quando la polvere è in tre 
   const g = k => '## GIORNO RIPOSO — 2000 kcal\n' + ['Colazione', 'Spuntino', 'Pranzo', 'Merenda'].map((n, i) => pasto(n, i < k ? 'Proteine di soia in polvere 25g + banana 1 (120g)' : 'Tofu 150g + riso basmati 60g')).join('');
   assert.match(X.applicaNoteMenu(g(3), null), /Proteine in polvere:\*\* al massimo due porzioni al giorno/);
   assert.doesNotMatch(X.applicaNoteMenu(g(2), null), /Proteine in polvere/);
+});
+test('controllo finale: documenti senza pasti, con sedute mancanti o interrotti non si salvano', () => {
+  const pasto = n => '**' + n + ' — 400 kcal**\n- Petto di pollo 150g + riso basmati 60g\n- Tofu 150g + riso basmati 60g\n';
+  const giorno = t => '## GIORNO ' + t + ' — 2000 kcal\n' + ['Colazione', 'Spuntino', 'Pranzo', 'Merenda', 'Cena'].map(pasto).join('');
+  const menu = giorno('ALLENAMENTO') + giorno('RIPOSO');
+  const scheda = [1, 2, 3].map(n => '## GIORNO ' + n + ' — PUSH\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n| 1 | Panca piana | 3x8 | a |\n| 2 | Lento avanti | 3x10 | b |\n').join('\n');
+  const doc = 'x'.repeat(500), p = { giorni: 3 };
+  assert.deepStrictEqual(J(X.documentiIncompleti(scheda, menu, doc, p, [])), []);
+  assert.match(X.documentiIncompleti(scheda, menu.replace(/^- .*\n/gm, ''), doc, p, []).join(), /menu del giorno di allenamento \(0 pasti completi\).*menu del giorno di riposo/);
+  assert.match(X.documentiIncompleti(scheda, giorno('ALLENAMENTO'), doc, p, []).join(), /^menu del giorno di riposo/);
+  assert.match(X.documentiIncompleti(scheda.split('## GIORNO 3')[0], menu, doc, p, []).join(), /scheda di allenamento \(2 sedute su 3\)/);
+  assert.match(X.documentiIncompleti(scheda, menu, '', p, ['menu']).join(), /documento assessment,menu \(testo interrotto\)/);
+  assert.ok(html.includes("if (incompleti.length) { const e = new Error(") && html.indexOf('documentiIncompleti(testoScheda') < html.indexOf('let salvato = await salvaNuovoAssessment'));
 });
