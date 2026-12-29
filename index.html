@@ -1501,6 +1501,22 @@ function istruzioniRimaste(testo) {
     .replace(/((?:^|[.!?]\s+|\n[ \t]*(?:[-*•][ \t]+|\d+[.)][ \t]+)?)Per [^.,;:!?\n]{3,60},? )rimanda (al|alla|alle|ai) (piano|proiezione|sezion[ei]|note|sedute)\b/gi, function (m, prima, art, cosa) { return prima + 'vedi ' + { al: 'il', alla: 'la', alle: 'le', ai: 'i' }[art.toLowerCase()] + ' ' + cosa; })
     .replace(/\bmedia settimanale (?:di |è di |pari a )?(\d{1,2}[.,]?\d{3}) kcal(?!\s*(?:al giorno|\/\s*(?:giorno|die)))/gi, 'media di $1 kcal al giorno');
 }
+// Istruzioni e calcoli interni finiti nei documenti (29/12/2026): "(4+3+3+3+3 = 16 serie)", "avviso previsto dalla regola sulle limitazioni fisiche",
+// "Sottrai mentalmente quella quota prima di aggiungere olio". Vale per scheda, menu e assessment. Anche il doppio trattino a inizio riga ("- - Proteine di soia").
+const ISTRUZIONE_VISIBILE_RE = /previst[oaie] dall[ae] regol[ae]|regol[ae] sulle limitazioni|come (?:da|richiesto dall[ae]|previsto dall[ae]) (?:istruzion|regol|prompt)|secondo le (?:istruzioni|regole) (?:ricevute|dell['’]app|interne)/i;
+function togliIstruzioniVisibili(testo) {
+  let t = String(testo || '').replace(/^[ \t]*\*?\(\s*\d+(?:\s*\+\s*\d+){2,}\s*=\s*\d+(?:\s*serie)?[^)\n]{0,30}\)\*?[ \t]*\n/gm, '')
+    .replace(/[ \t]*\*?\(\s*\d+(?:\s*\+\s*\d+){2,}\s*=\s*\d+(?:\s*serie)?[^)\n]{0,30}\)\*?/g, '').replace(/^([ \t]*)-[ \t]+-[ \t]+/gm, '$1- ')
+    // l'informazione resta ("i grassi indicati includono quelli già presenti negli alimenti"), l'istruzione no
+    .replace(/\s*[:;,]\s*sottrai mentalmente[^.\n]*/gi, '').replace(/(^|[.!?]\s+)Sottrai mentalmente[^.\n]*\.[ \t]*/gm, '$1');
+  if (ISTRUZIONE_VISIBILE_RE.test(t)) t = togliFrasiDocumento(t, function (f) { return ISTRUZIONE_VISIBILE_RE.test(f); });
+  return t;
+}
+// Esami mai fatti (29/12/2026): "classificazione ottenuta tramite BIA". L'app usa solo foto e misure dichiarate.
+const REGOLA_ESAMI = 'ESAMI: la valutazione usa solo le foto e le misure dichiarate. Non attribuire nessun dato a esami non eseguiti (BIA o bioimpedenziometria, plicometria, DEXA) e non scrivere che un valore è stato misurato con uno strumento.';
+function togliEsamiNonEseguiti(testo) {
+  return String(testo || '').replace(/\b(ottenut[aoie]|determinat[aoie]|calcolat[aoie]|stimat[aoie]|rilevat[aoie]|misurat[aoie]|ricavat[aoie]|effettuat[aoie]|eseguit[aoie])\s+(?:tramite|mediante|attraverso|con|da|dai|dalla|dall['’])\s*(?:(?:i|la|le|l['’]|un['’]?|una)\s*)?(?:parametri\s+(?:della\s+|di\s+)?|analisi\s+|esame\s+)?(?:BIA|bioimpedenz\w+|plicometri\w+|DEXA|DXA)\b/gi, '$1 da foto e misure dichiarate');
+}
 // Documento assessment: niente inviti liberi a consultare medico, fisioterapista o professionisti (decisione del 20/12/2026).
 // Il disclaimer fisso dell'app resta.
 // Verbo di invito seguito, nella stessa frase, da una figura sanitaria ("palla medica" e "il medico non è richiesto" non contano).
@@ -2274,6 +2290,9 @@ function togliNessoPosturaDisco(testo) {
   const legato = function (l, pos) { const prima = l.slice(0, pos).split(/[.;|]\s/).pop(); return POST.test(prima) && !SCELTA.test(prima); };
   const riga = function (l) { return DISCO.test(l) && POST.test(l); };
   let t = String(testo || '');
+  // 29/12/2026: "La protrusione L5-S1 è coerente con questo pattern." rimanda alla frase prima, quindi nella frase non c'è una parola di postura
+  const rinvio = new RegExp(DISCO_SRC + '[^.;|\\n]{0,60}?\\s(?:(?:è|sono)\\s+' + NESSO_AGG + '|' + NESSO_VERBO + ')\\s+' + NESSO_RESTO + '(?:quest[oaie]|tale|tali|quel|quell[oaie]|simil[ei])\\s+(?:pattern|quadro|assetto|atteggiament\\w+|schema|alterazion\\w+|postur\\w+|riliev\\w+|squilibri\\w*|compens\\w+)', 'i');
+  if (rinvio.test(t)) t = togliFrasiDocumento(t, function (f) { return rinvio.test(f) && !SCELTA.test(f); });
   if (!t.split('\n').some(riga)) return t;
   if (inversoFrase.test(t)) t = togliFrasiDocumento(t, function (f) { return inversoFrase.test(f) && !SCELTA.test(f); });
   return t.split('\n').map(function (l) {
@@ -2969,6 +2988,8 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano, p) : '';
   const allergie = allergieDi(p);
   if (!allergie.nessuna) vincoli = (vincoli ? vincoli + '\n' : '') + vincoloAllergie(allergie).trim();
+  // regole che prima arrivavano solo alla chat e ai piani: nesso tra postura e disco, esami mai fatti
+  vincoli = (vincoli ? vincoli + '\n' : '') + (typeof REGOLA_POSTURA_DISCO === 'string' ? REGOLA_POSTURA_DISCO + '\n' : '') + REGOLA_ESAMI;
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   let deltaDoc;
   try { const nd = calcolaNutrizione(p); if (nd && nd.ok) deltaDoc = nd.delta; } catch (e) {}
@@ -2980,6 +3001,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     let x = String(t).trim();
     try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); x = x.replace(/\s*\[\[\s*prova\b[^\]\n|]*\]?\]?/gi, ''); }
     x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x))));
+    x = togliEsamiNonEseguiti(togliIstruzioniVisibili(x));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
     try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
@@ -6361,6 +6383,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaVariantePolpacci(testoScheda, parametriSalvati);
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
+    testoScheda = togliIstruzioniVisibili(testoScheda);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
     testoScheda = allineaSeparatoriTabella(unisciCelleInPiu(testoScheda));
@@ -6399,6 +6422,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
     // dopo le kcal: il pareggio delle kcal riduce anche yogurt e ricotta. Vale per tutti, anche senza allergie (decisione del 26/12/2026)
     try { testoNutrizione = completaProteine(testoNutrizione, allergie, { All: macroPerPasto(_nut.allenamento, 'All'), Rip: macroPerPasto(_nut.riposo, 'Rip') }); } catch (e) { console.warn('Proteine dei pasti:', e); }
+    testoNutrizione = togliIstruzioniVisibili(testoNutrizione);
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
     try { testoNutrizione = applicaNoteMenu(testoNutrizione, { All: _nut.allenamento.proteine, Rip: _nut.riposo.proteine }, !!(allergie && !allergie.nessuna && polveriNelMenu(allergie))); } catch (e) { console.warn('Note sul menu:', e); }
     testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);
