@@ -89,10 +89,10 @@ test('la normalizzazione è idempotente e non tocca le righe senza avviso', () =
 });
 
 test('risposta di chat: la frase ⚠ libera diventa la frase fissa', () => {
-  const chat = 'Lavora sulla postura.\n⚠ Detto questo: non ti dico che è sicuro. Con la tua postura va valutata con un medico o fisioterapista.';
-  const n = X.normalizzaAvvisiLimitazione(chat);
+  // 29/12/2026: in chat diventa fissa solo la frase che dice soltanto di valutare con un medico, il resto non si tocca (archivio.test.js)
+  const chat = 'Lavora sulla postura.\n⚠ Va valutata con un medico o fisioterapista. Con la tua postura va valutata.';
+  const n = X.normalizzaAvvisiLimitazione(chat, true);
   assert.ok(n.includes(A + '.'));
-  assert.ok(!/Detto questo/.test(n));
   assert.ok(n.includes('Con la tua postura va valutata'), 'il resto del testo resta');
 });
 
@@ -291,7 +291,7 @@ test('piano nella chat: esercizi, serie x rip e avvisi, senza note tecniche; liv
 });
 
 test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', () => {
-  assert.ok(html.includes('risposta = normalizzaAvvisiLimitazione(risposta);'));
+  assert.ok(html.includes('risposta = normalizzaAvvisiLimitazione(risposta, true);'));
   assert.ok(html.includes('const probCura = verificaParoleDiCura(risposta);'));
   assert.strictEqual((html.match(/Riscrivi la tua ultima risposta correggendo questo/g) || []).length, 1, 'un solo nuovo tentativo');
   assert.ok(html.includes('async function chiamaProxy(tentativo, extra, senzaRicerca)'));

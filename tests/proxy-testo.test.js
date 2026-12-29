@@ -39,3 +39,19 @@ test('claude-proxy: testo intatto con la risposta tagliata a ogni byte', async (
   const r = await chiama(cl, { model: 'm', max_tokens: 10, useRAG: false, messages: [{ role: 'user', content: 'ciao' }] });
   assert.strictEqual(JSON.parse(r.body).content[0].text, FRASE);
 });
+test('risposta interrotta: non è un archivio vuoto, non si riscrive niente', async () => {
+  for (const t of ['{"record":{"payl', '', '{"messaggio":"x"}', 'null', '{"record":[]}', '{"record":{"assessment":{}}}']) {
+    let inviati = rispondi(t);
+    assert.strictEqual((await chiama(jb, { op: 'get', bin: 'allenamento' })).statusCode, 502, t);
+    inviati = rispondi(t);
+    assert.strictEqual((await chiama(jb, { op: 'patch', bin: 'allenamento', key: 'Panca', value: [] })).statusCode, 502, t);
+    assert.ok(!inviati.some(x => x.metodo === 'PUT'), 'nessuna scrittura: ' + t);
+  }
+  rispondi('{"record":{}}');
+  assert.strictEqual((await chiama(jb, { op: 'get', bin: 'allenamento' })).statusCode, 200, 'un bin nuovo resta leggibile');
+});
+
+test('scrittura completa: confermata solo se la risposta riporta i dati inviati', async () => {
+  rispondi('{}');
+  assert.deepStrictEqual(JSON.parse((await chiama(jb, { op: 'set', bin: 'allenamento', value: '{"a":1}' })).body), { ok: true, da_verificare: true });
+});
