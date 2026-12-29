@@ -32,3 +32,13 @@ test('fonti in chat: quelle citate nella risposta compaiono anche se non vengono
   assert.deepStrictEqual(JSON.parse(JSON.stringify(X.fontiCitateInChat(null, { knowledge: [c[0] + '.pdf', 'altro-file.pdf'] }, cit).knowledge)), [c[0] + '.pdf']);
   assert.strictEqual(X.fontiCitateInChat(null, { knowledge: [c[0] + '.pdf'] }, 'Nessuna citazione.'), null);
 });
+test('ricerca web: per un integratore fuori dal piano la knowledge vale solo se i brani nominano la sostanza', async () => {
+  vm.runInContext('this.termini = terminiIntegratori;', X);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(X.termini('La melatonina e il magnesio aiutano il sonno?'))), ['melato', 'magnes']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(X.termini('Serve il ferro?'))), ['iron']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(X.termini('Quante serie per il petto?'))), []);
+  const src = fs.readFileSync(__dirname + '/../netlify/functions/claude-proxy.js', 'utf8');
+  assert.ok(src.includes("if (contesto && termini.length && !termini.some(x => contesto.testo.toLowerCase().includes(x))) { fontiCoach.fuori_tema = termini; contesto = null; }"));
+  assert.ok(src.indexOf('fontiCoach.fuori_tema = termini') < src.indexOf('const web = await cercaTavily('));
+  assert.ok(html.includes('terminiChat: terminiIntegratori(testo).length ? terminiIntegratori(testo) : undefined,'));
+});

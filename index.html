@@ -4398,6 +4398,17 @@ const CONSIGLIO_DOSE_RE = /\b(prend(?:i|ere|ine)|assum(?:i|ere)|usa(?:re)?|aggiu
 const DOSE_CIBO_RE = /protein|carboidrat|grass[io]|fibre|kcal|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|alimenti|\/\s*kg|per kg/i;
 const NUTRIENTI_CIBO_RE = /omega-?\s?3|\bepa\b|\bdha\b|vitamin[ae]|zinco|\bferro\b|\bcalcio\b|magnesi|nitrat/i;
 const CIBO_RE = /yogurt|latte|formaggi|parmigiano|pollo|pesce|salmone|sgombro|sardine|uova|pasta|riso|pane|frutta|mandorle|noci|semi|legumi|lenticchie|carne|verdur|spinaci|broccoli|alimenti|cibo|dieta/i;
+// Radici dei nomi degli integratori fuori dal piano nominati nella domanda, come compaiono nei testi (quasi tutti in inglese): servono al proxy
+// per capire se i brani della knowledge parlano davvero di quella sostanza.
+const RADICI_INGLESI = { ferro: 'iron', zinco: 'zinc', calcio: 'calcium', curcum: 'curcum', glutam: 'glutam', bicarb: 'bicarb' };
+function terminiIntegratori(domanda) {
+  const out = [];
+  (String(domanda || '').toLowerCase().match(INTEGRATORI_FUORI_RE) || []).forEach(function (x) {
+    const r = x.replace(/[^a-z0-9]/g, '').slice(0, 6), k = RADICI_INGLESI[r] || RADICI_INGLESI[r.slice(0, 5)] || r;
+    if (k.length >= 3 && out.indexOf(k) < 0) out.push(k);
+  });
+  return out.slice(0, 6);
+}
 function posizioni(re, t) { const out = []; t.replace(re, function (m) { out.push([arguments[arguments.length - 2], m.length]); return m; }); return out; }
 function distanza(a, lista) { return lista.reduce(function (min, b) { return Math.min(min, b[0] >= a[0] ? b[0] - (a[0] + a[1]) : a[0] - (b[0] + b[1])); }, Infinity); }
 // domande = messaggi dell'utente, dal più vecchio all'ultimo. Restituisce le frasi con una dose di un integratore che non è nel piano.
@@ -7577,6 +7588,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
         max_tokens: 1000,   // 800 + spazio per le prove delle citazioni
         etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
         ricercaChat: ricerca.frase || undefined, senzaWeb: ricerca.nessuna || undefined,
+        terminiChat: terminiIntegratori(testo).length ? terminiIntegratori(testo) : undefined,
         useRAG: senzaRicerca ? false : undefined,
         messages: messages
       })
