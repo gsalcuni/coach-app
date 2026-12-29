@@ -9,6 +9,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 ## Sessione del 29 dicembre 2026
 
 **Versione:** pacchetto delle correzioni inviato su v2 nel pomeriggio, su richiesta di Gianluca. Punto di ripristino: `dac7fd1`.
+Commit di oggi su `v2`: `50f3587`, `0d485d1`, `1cb1f4f`, `a2b53a2`, `c2c743c`, `2807d53`, `4c6b72a`, `5553a57`, `c5651e2`, `37e7c3b`, `76ea0c7`, `0cad0f4`, `0c3d825`, `c5e52fc`, `9a6b895`, `0756f7a`, `512a909` (unione), `e88c6cc`.
 
 ### Sistema di revisione indipendente (peer review)
 
@@ -39,6 +40,41 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 - Dopo le decisioni di Gianluca: 31 difetti sviluppati, 6 in parte, 1 rinviato alla knowledge sulle limitazioni, 1 da monitorare. In chat ogni citazione vuole la sua prova.
 - 562 test superati, 1 segnato come limite noto. Ripristino a `dac7fd1` provato su una copia.
 - **Non fatto:** revisione di GPT (solo le lettere accentate sono approvate) e generazione con il modello vero. Il collaudo dopo la pubblicazione è quindi il primo controllo reale.
+
+### Chiuso
+
+I numeri tra parentesi sono i difetti del ritest (1-18) e della revisione (G). Tutto è in attesa di revisione, tranne le lettere accentate.
+
+| Data | Cosa | Problema | Soluzione |
+|---|---|---|---|
+| 29/12 | Lettere accentate (K3, `50f3587`) | Lettere rovinate quando cadono tra due pezzi della risposta | I pezzi delle risposte si leggono come byte. Approvata da GPT |
+| 29/12 | Pacchetto 1, ottava versione (`0d485d1`) | Sicurezza e dati | Avviso 112, letture fallite, backup |
+| 29/12 | Pacchetto 2, allergie (`1cb1f4f`) | Difetti sulle allergie | Prima versione |
+| 29/12 | Suite sui casi storici (`a2b53a2`) | - | Test di regressione per i pacchetti 1 e 2 |
+| 29/12 | Menu (1, 2, G10, G33, `c2c743c`) | Titoli dei pasti letti in un solo formato; proteine degli spuntini | Un solo lettore dei titoli dei pasti; note su proteine del giorno e polveri |
+| 29/12 | Salvataggio (G22, `2807d53`) | - | Controllo finale di completezza prima del salvataggio |
+| 29/12 | Scheda (G24, G30, G31, `4c6b72a`) | - | Controlli su core, struttura, cardio, mobilità e serie del razionale |
+| 29/12 | Scheda (4, G15, `5553a57`) | Razionale letto come esercizi | Razionale escluso; avvisi tolti solo se la limitazione riguarda la schiena |
+| 29/12 | Avvio e chiamate (5, G17 in parte, G19, `c5651e2`) | Due chiamate al modello inutili | Sostituite dal calcolo; scritture in coda; ricerche senza dati personali |
+| 29/12 | Avvio (6, G32, G36, `37e7c3b`) | Accesso scaduto a metà generazione | Ripresa dopo l'accesso scaduto; niente surplus per chi vuole calare; misure plausibili; foto |
+| 29/12 | Chat (G23, G29, `76ea0c7`) | - | Dosi legate alla sostanza, tetto alla caffeina, citazioni web legate al risultato |
+| 29/12 | Chat (15, `0cad0f4`) | Fonti citate ma non elencate | L'elenco delle fonti comprende quelle citate nella risposta |
+| 29/12 | Chat (16, `0c3d825`) | La ricerca web non partiva | Ricerca web quando la knowledge non parla dell'integratore chiesto |
+| 29/12 | Chat (17, 18, `c5e52fc`) | Menu assente in chat; due soglie per le proteine per pasto | Menu del piano per le domande sul cibo; una sola soglia |
+| 29/12 | Testi (8, 9, 10, parte di 12, `9a6b895`) | Nesso postura-disco, istruzioni visibili, esami mai fatti | Testi corretti |
+| 29/12 | Chat (14, `0756f7a`) | Citazioni poco verificate | Ogni citazione vuole la sua prova; una fonte già provata non vale per altre affermazioni |
+| 29/12 | Pubblicazione (`512a909`, `e88c6cc`) | - | Correzioni unite su v2; registro e punto di ripristino `dac7fd1` |
+
+### Next steps
+
+1. Collaudo dopo la pubblicazione con una generazione vera del modello (ritest F16-E, P1).
+2. Revisione di GPT delle correzioni pubblicate oggi (approvate finora solo le lettere accentate).
+3. Collaudo finale F16-D: perdita di peso, principiante, 4 sedute, una limitazione, diario ≥ 7 voci (P1).
+4. Registro dei token per chiamata e per assessment, base dei limiti di costo (P2, poi il tetto P1).
+5. Knowledge su esercizi e limitazioni fisiche, a cui è rinviato un difetto (P2).
+6. Check mensile: flusso completo con analisi delta e reminder (P1).
+
+---
 
 ## Sessione del 28 dicembre 2026
 
