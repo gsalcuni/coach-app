@@ -8,7 +8,7 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 
 ## Sessione del 29 dicembre 2026
 
-**Versione:** nessuna modifica al codice. Online resta `dac7fd1`.
+**Versione:** pacchetto delle correzioni inviato su v2 nel pomeriggio, su richiesta di Gianluca. Punto di ripristino: `dac7fd1`.
 
 ### Sistema di revisione indipendente (peer review)
 
@@ -33,6 +33,12 @@ Lo storico precedente al 12/12/2026 è nel Master Document, Parte II (Fasi 1-6).
 - Ramo locale `sviluppo` (mai inviato al repository pubblico), 14 commit, uno per gruppo: 30 difetti sviluppati, 6 in parte, 3 fermi in attesa di una decisione. 562 test superati, 1 segnato come limite noto.
 - Sono cambiate alcune richieste al modello (chat, documento assessment, due chiamate sostituite dal calcolo dell'app): serve una generazione vera prima di pubblicare.
 - Stato per difetto nel documento "Coach App v2: correzioni per pacchetti".
+
+### Pubblicazione su v2 (29/12, 17:40)
+
+- Dopo le decisioni di Gianluca: 31 difetti sviluppati, 6 in parte, 1 rinviato alla knowledge sulle limitazioni, 1 da monitorare. In chat ogni citazione vuole la sua prova.
+- 562 test superati, 1 segnato come limite noto. Ripristino a `dac7fd1` provato su una copia.
+- **Non fatto:** revisione di GPT (solo le lettere accentate sono approvate) e generazione con il modello vero. Il collaudo dopo la pubblicazione è quindi il primo controllo reale.
 
 ## Sessione del 28 dicembre 2026
 

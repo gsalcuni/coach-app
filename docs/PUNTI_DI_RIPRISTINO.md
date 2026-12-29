@@ -4,8 +4,17 @@ A quale versione tornare se un nuovo deploy dà problemi. Il punto più recente 
 
 | Punto | Commit | Stato |
 |---|---|---|
+| **ATTUALE** | `dac7fd1` (26/12/2026) | Ultimo pacchetto online prima del push del 29/12. Funziona, provato con il modello vero nelle tre prove del 26/12. 490 test. Con difetti noti, corretti nel pacchetto del 29/12 |
 | Intermedio | `61b2c25` (26/12/2026, mattina) | Online dalle 10:50 al push del pomeriggio. 455 test superati. Da usare se il problema riguarda solo il menu: allergie, dieta vegana, proteine, spuntini o grassi. Mai provato con il modello vero |
-| **ATTUALE** | `688abc2` (25/12/2026) | Ultimo pacchetto online prima del push del 26/12. Funziona. 434 test superati. Con difetti ancora da verificare, sotto |
+| Precedente | `688abc2` (25/12/2026) | Ultimo pacchetto online prima del push del 26/12. Funziona. 434 test superati. Con difetti ancora da verificare, sotto |
+
+## `dac7fd1`: cosa sappiamo
+
+- Conosce allergie, intolleranze e dieta vegana, ma con i difetti trovati il 26 e 29/12.
+- **Attenzione dopo un ripristino:** all'apertura Nutrizione usa valori di esempio, senza il peso e senza le allergie, finché non si apre il Profilo. Aprire prima il Profilo.
+- **Non importare backup** con questa versione.
+- I dati salvati dal pacchetto del 29/12 restano leggibili: il campo nuovo della memoria della chat viene ignorato.
+- Stessa procedura qui sotto, con `dac7fd1` al posto di `688abc2`. Provata il 29/12 su una copia.
 
 ## `688abc2`: cosa sappiamo
 
