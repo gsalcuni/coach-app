@@ -112,7 +112,7 @@ test('regola: caso 3 con citazioni solo delle fonti ricevute; collegamento in ch
   assert.doesNotMatch(ctx.R, /è un errore/);
   assert.doesNotMatch(ctx.R, /se è pertinente, citando la fonte/);
   assert.match(html, /if \(!extra\) \{ fontiChat = data\.fonti_coach \|\| null;/);
-  assert.match(html, /aggiungiMessaggio\('assistant', risposta \+ avvisoAl \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiChat && Object\.assign\(\{\}, fontiChat, \{ web: fontiWebUsate\(risposta, fontiChat\.web\) \}\)\)\);/);
+  assert.match(html, /const aggiunte = avvisoAl \+ fraseSaluteChat\(segnale\.voci, saluteSegnalateChat, saluteAssessmentChat\) \+ rigaFontiChat\(fontiCitateInChat\(fontiChat && Object\.assign\(\{\}, fontiChat, \{ web: fontiWebUsate\(risposta, fontiChat\.web\) \}\), fontiConversazioneChat, risposta\), risposta\);/);
   assert.match(html, /chatHistory\.push\(\{ role: 'assistant', content: risposta \}\);/);
 });
 

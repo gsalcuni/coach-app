@@ -321,12 +321,17 @@ exports.handler = async (event) => {
             contesto = costruisciContesto(matches, 0.4, etichetteValide(body.etichetteFonti));
           }
 
+          // Integratori fuori dal piano (29/12/2026): se nessun brano nomina la sostanza chiesta la knowledge è fuori tema e si passa al web.
+          // Prima bastava un voto sopra la soglia: su melatonina e magnesio arrivavano brani che parlavano d'altro e il web non partiva.
+          const termini = (Array.isArray(body.terminiChat) ? body.terminiChat : []).filter(x => typeof x === 'string' && /^[a-z0-9-]{3,12}$/.test(x)).slice(0, 6);
+          if (contesto && termini.length && !termini.some(x => contesto.testo.toLowerCase().includes(x))) { fontiCoach.fuori_tema = termini; contesto = null; }
           if (contesto) {
             // Knowledge base trovata — usa come contesto
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.${SENZA_DOSI}\n\n`;
             fontiCoach.knowledge = contesto.fonti;
             if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
-          } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true) {
+          } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true && (inglese || domanda.length <= 400)) {
+            // Sul web va solo la domanda della chat, tradotta o breve (29/12/2026): un prompt lungo contiene i dati fisici e sanitari dell'utente
             // Fallback web search: solo se la knowledge non ha dato nulla in nessuna lingua
             const web = await cercaTavily(inglese || domanda);
             const webRisultati = web.testo;

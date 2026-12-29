@@ -476,6 +476,7 @@
       <button type="button" class="info-btn" id="nut-info-btn" aria-label="Come usarlo" aria-haspopup="dialog" aria-controls="nut-info-sheet"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
     </div>
 
+    <p id="nut-non-letto" role="status" style="font-size:13px;line-height:1.5;color:#8a3b2a;margin:0 0 12px;">Sto caricando i tuoi dati: per ora vedi valori di esempio.</p>
     <div class="day-switch" role="group" aria-label="Tipo di giorno">
       <button type="button" class="day-pill active" id="btn-allenamento" aria-pressed="true">
         <div class="t1">Giorno Allenamento</div><div class="t2">Giorni a scelta</div>
@@ -642,6 +643,7 @@
         <div class="profilo-stato-titolo">Configura il tuo profilo</div>
         <div class="profilo-stato-desc">Carica tre foto e inserisci i tuoi dati. L'AI analizza il tuo corpo, genera un piano personalizzato e configura l'app per te.</div>
       </div>
+      <p id="profilo-non-letto" style="display:none;font-size:13px;line-height:1.5;color:#8a3b2a;margin:12px 0;">Archivio non raggiungibile: se hai già fatto un assessment non è perso. Riapri questa scheda tra poco.</p>
       <button class="profilo-btn-primary" id="btn-inizia-assessment">Inizia Assessment</button>
     </div>
 
@@ -747,7 +749,8 @@
         <div class="profilo-field" id="campo-allergie"><label>Allergie e intolleranze alimentari</label>
           <div class="allergie-nota">Tocca quelle che hai. Se non ne hai, lascia vuoto.</div>
           <div class="allergie-chip" id="p-allergie" role="group" aria-label="Allergie e intolleranze alimentari"></div>
-          <input type="text" id="p-allergie-altro" maxlength="120" placeholder="Altro, es. kiwi, nichel" aria-label="Altre allergie o intolleranze alimentari">
+          <input type="text" id="p-allergie-altro" maxlength="400" placeholder="Altro, es. kiwi, nichel" aria-label="Altre allergie o intolleranze alimentari" aria-describedby="allergie-lette">
+          <div class="allergie-nota" id="allergie-lette" role="status" style="margin-top:8px;"></div>
         </div>
         <div class="profilo-field"><label>Preferenze alimentari</label>
           <textarea id="p-alimentari" rows="2" placeholder="Es. non mangio carne, amo la pizza..."></textarea>
@@ -886,6 +889,7 @@
         <button class="backup-btn" id="import-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg>Importa backup</button>
         <input type="file" id="import-input" accept=".json">
       </div>
+      <div class="salvataggio-msg" id="backup-msg" role="status"></div>
     </div>
 
   </div>
@@ -1073,6 +1077,12 @@ function normalizzaCardio(c) {
   if (!CARDIO_MINUTI.includes(minuti) || !(sessioni >= 1)) return null;
   return { tipo: c.tipo, minuti: minuti, sessioni: sessioni };
 }
+// Il cardio deve lasciare il tempo per il riscaldamento e almeno 3 serie (29/12/2026: si potevano chiedere 45 minuti di cardio in una seduta da 30)
+function cardioNonEntra(p) {
+  const c = normalizzaCardio(p && p.cardio), d = parseInt(p && p.durata, 10) || 0;
+  const libero = d - SCHEDA_RISCALDAMENTO_MIN - Math.ceil(3 * SCHEDA_MIN_PER_SERIE);
+  return c && d > 0 && c.minuti > libero ? 'Il cardio da ' + c.minuti + ' minuti non sta in una seduta da ' + d + ' minuti: servono anche il riscaldamento e almeno 3 serie di pesi. Scegli al massimo ' + (CARDIO_MINUTI.filter(function (m) { return m <= libero; }).pop() || 0) + ' minuti di cardio, oppure allunga la seduta.' : '';
+}
 function riepilogoScheda(p) {
   const strutt = strutturaSedute(p && p.giorni, p && p.durata);
   if (!strutt) return { ok: false, errore: 'Giorni di allenamento fuori da 2-6' };
@@ -1167,7 +1177,7 @@ function formatoSchedaBreve(p) {
 function parsePianoSessioni(testo) {
   const LEG = { PUSH: ['lunedi', 'Push'], PULL: ['mercoledi', 'Pull'], TOTAL_BODY: ['venerdi', 'Total Body'] };
   const core = [], sess = {}, ordine = [];
-  let cur = null, nuovo = false;
+  let cur = null, nuovo = false, spiegazioni = false;
   const nomePulito = function (s) { return String(s).replace(/\*\*/g, '').replace(/\s*\d+\s*[x×]\s*\d.*$/i, '').trim(); };
   const serieDi = function (s) { const m = String(s).match(/(\d+)\s*[x×]\s*\d/i); return m ? parseInt(m[1], 10) : 0; };
   const apri = function (chiave, titolo) {
@@ -1190,6 +1200,9 @@ function parsePianoSessioni(testo) {
     const tabella = t.startsWith('|');
     let m = !tabella && t.match(/^[#\s\-\d).]*GIORNO\s*(\d+)\s*[—–:\-]*\s*([^:|]*?)\s*(?::\s*(.*))?$/i);
     if (m) {
+      // nel razionale "GIORNO 1 — Push: lavoro su petto; spalle" è una spiegazione, non un elenco di esercizi (29/12/2026)
+      if (spiegazioni && !/^#/.test(t)) return;
+      spiegazioni = false;
       nuovo = true;
       cur = 'giorno' + parseInt(m[1], 10);
       apri(cur, m[2].trim());
@@ -1201,7 +1214,7 @@ function parsePianoSessioni(testo) {
       else if (/PUSH|LUNED[ÌI]/i.test(t)) { cur = LEG.PUSH[0]; apri(cur, LEG.PUSH[1]); }
       else if (/PULL|MERCOLED[ÌI]/i.test(t)) { cur = LEG.PULL[0]; apri(cur, LEG.PULL[1]); }
       else if (/TOTAL.BODY|VENERD[ÌI]/i.test(t)) { cur = LEG.TOTAL_BODY[0]; apri(cur, LEG.TOTAL_BODY[1]); }
-      else cur = null;
+      else { cur = null; if (/RAZIONALE|NOTE|PROGRESSION|MOTIVAZION|SPIEGAZION/i.test(t)) spiegazioni = true; }
       return;
     }
     if (!tabella) {
@@ -1234,6 +1247,16 @@ function validaPianoSedute(parsed, p) {
   if (!parsed.nuovo || parsed.sessioni.length !== r.n) problemi.push('Servono esattamente ' + r.n + ' sedute intitolate "GIORNO n — titolo"; ne ho trovate ' + (parsed.nuovo ? parsed.sessioni.length : 0) + '.');
   const coreAtteso = corePerDurata(r.durata);
   if (r.durata <= 45 && parsed.core && parsed.core.length > coreAtteso.length) problemi.push('Il core ha ' + parsed.core.length + ' esercizi: con sedute da ' + r.durata + ' minuti deve avere solo ' + coreAtteso.map(function (x) { return x.join(' '); }).join(' e ') + '. Togli gli altri dalla tabella e dal razionale.');
+  // 29/12/2026: senza core, con una seduta al posto di un'altra o con troppe serie nelle sedute con cardio la scheda passava
+  if (!parsed.core || !parsed.core.length) problemi.push('Manca la tabella del core con ' + coreAtteso.map(function (x) { return x.join(' '); }).join(', ') + '.');
+  const chiave = function (x) { return String(x || '').toLowerCase().replace(/\(.*$/, '').replace(/[^a-z+ ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  if (parsed.nuovo && parsed.sessioni.length === r.n) parsed.sessioni.forEach(function (s, i) {
+    if (chiave(s.titolo).indexOf(chiave(r.strutt[i])) !== 0) problemi.push('La seduta ' + (i + 1) + ' deve essere "' + r.strutt[i] + '": ho trovato "' + s.titolo + '".');
+  });
+  if (r.cardio && r.capCardio < r.capPieno) {
+    const piene = parsed.sessioni.filter(function (s) { return s.serie > r.capCardio + 1; }).length;
+    if (piene > r.n - r.cardio.sessioni) problemi.push('Con il cardio, ' + r.cardio.sessioni + (r.cardio.sessioni === 1 ? ' seduta deve' : ' sedute devono') + ' restare entro ' + r.capCardio + ' serie: ora quelle che lo superano sono ' + piene + ' su ' + r.n + '.');
+  }
   const minEs = r.durata <= 30 ? 2 : 3;
   parsed.sessioni.forEach(function (s, i) {
     if (s.esercizi.length < minEs) problemi.push('La seduta ' + (i + 1) + ' ha meno di ' + minEs + ' esercizi.');
@@ -1292,6 +1315,8 @@ function validaBloccoMobilita(testo, postura, p) {
   const blocco = parseBloccoMobilita(testo);
   const min = poco ? 1 : 2;
   if (blocco.length < min) { problemi.push('Manca la sezione "## 3) RISCALDAMENTO E MOBILITÀ" con almeno ' + min + (min === 1 ? ' esercizio.' : ' esercizi.')); return problemi; }
+  const max = poco ? 2 : 4;
+  if (blocco.length > max) problemi.push('Il blocco Riscaldamento e mobilità ha ' + blocco.length + ' esercizi: devono essere al massimo ' + max + '.');
   blocco.forEach(function (x) {
     if (x.quando === 'dopo' && dicePrimaAllenamento(x.testo) && !diceDopoAllenamento(x.testo)) problemi.push('Lo stretching "' + x.nome + '" va fatto DOPO l\'allenamento: correggi la nota.');
     if (x.quando === 'prima' && diceDopoAllenamento(x.testo) && !dicePrimaAllenamento(x.testo)) problemi.push('"' + x.nome + '" è attivazione o mobilità e va fatto PRIMA dell\'allenamento: correggi la nota.');
@@ -1367,7 +1392,11 @@ function applicaVolumeReale(testo, p) {
   let coda = t.slice(i);
   coda = coda.replace(/\d+\s*[-–]\s*\d+(\s*serie\s+(?:a|per)\s+seduta)/gi, function (m, resto) { return fascia + resto; });
   coda = coda.replace(/(per seduta[^.\n]{0,40}?)\d+\s*[-–]\s*\d+(\s*serie)/gi, function (m, pre, resto) { return pre + fascia + resto; });
-  coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?/gi, 'di ' + vol.totale + ' serie');
+  // Non quando la frase parla di un muscolo, di un gruppo o di un esercizio (29/12/2026): "per il petto al massimo 10 serie a settimana" diventava "di 62 serie"
+  coda = coda.replace(/(?:entro|fino a|al massimo)\s+(?:le\s+)?\d+\s+serie(?:\s+(?:a settimana|settimanali|in totale))?(?!\s+(?:per|a)\s+(?:seduta|gruppo|muscolo|esercizio))/gi, function (m, pos, tutto) {
+    const frase = tutto.slice(Math.max(0, pos - 120), pos).split(/[.;:\n]/).pop();
+    return /petto|pettoral|schiena|dors|spall|deltoid|gamb|quadricip|femoral|glute|bicip|tricip|bracci|polpacc|\bcore\b|addom|gruppo|muscol|esercizio|distretto/i.test(frase) ? m : 'di ' + vol.totale + ' serie';
+  });
   // F16-C: "rispettando il tetto di 33 serie complessive" (33 = massimo settimanale, il piano ne aveva 31). Solo se la cifra è il massimo settimanale: il tetto per seduta resta.
   if (r.ok) coda = coda.replace(/\b(?:il|un)\s+tetto(?:\s+(?:complessivo|settimanale|massimo))?\s+di\s+(\d+)\s+serie(?!\s+(?:per|a)\s+seduta)/gi, function (m, cifra) {
     return parseInt(cifra, 10) === r.serieSettimana && r.serieSettimana !== vol.totale ? 'un volume di ' + vol.totale + ' serie' : m;
@@ -1472,6 +1501,22 @@ function istruzioniRimaste(testo) {
     .replace(/((?:^|[.!?]\s+|\n[ \t]*(?:[-*•][ \t]+|\d+[.)][ \t]+)?)Per [^.,;:!?\n]{3,60},? )rimanda (al|alla|alle|ai) (piano|proiezione|sezion[ei]|note|sedute)\b/gi, function (m, prima, art, cosa) { return prima + 'vedi ' + { al: 'il', alla: 'la', alle: 'le', ai: 'i' }[art.toLowerCase()] + ' ' + cosa; })
     .replace(/\bmedia settimanale (?:di |è di |pari a )?(\d{1,2}[.,]?\d{3}) kcal(?!\s*(?:al giorno|\/\s*(?:giorno|die)))/gi, 'media di $1 kcal al giorno');
 }
+// Istruzioni e calcoli interni finiti nei documenti (29/12/2026): "(4+3+3+3+3 = 16 serie)", "avviso previsto dalla regola sulle limitazioni fisiche",
+// "Sottrai mentalmente quella quota prima di aggiungere olio". Vale per scheda, menu e assessment. Anche il doppio trattino a inizio riga ("- - Proteine di soia").
+const ISTRUZIONE_VISIBILE_RE = /previst[oaie] dall[ae] regol[ae]|regol[ae] sulle limitazioni|come (?:da|richiesto dall[ae]|previsto dall[ae]) (?:istruzion|regol|prompt)|secondo le (?:istruzioni|regole) (?:ricevute|dell['’]app|interne)/i;
+function togliIstruzioniVisibili(testo) {
+  let t = String(testo || '').replace(/^[ \t]*\*?\(\s*\d+(?:\s*\+\s*\d+){2,}\s*=\s*\d+(?:\s*serie)?[^)\n]{0,30}\)\*?[ \t]*\n/gm, '')
+    .replace(/[ \t]*\*?\(\s*\d+(?:\s*\+\s*\d+){2,}\s*=\s*\d+(?:\s*serie)?[^)\n]{0,30}\)\*?/g, '').replace(/^([ \t]*)-[ \t]+-[ \t]+/gm, '$1- ')
+    // l'informazione resta ("i grassi indicati includono quelli già presenti negli alimenti"), l'istruzione no
+    .replace(/\s*[:;,]\s*sottrai mentalmente[^.\n]*/gi, '').replace(/(^|[.!?]\s+)Sottrai mentalmente[^.\n]*\.[ \t]*/gm, '$1');
+  if (ISTRUZIONE_VISIBILE_RE.test(t)) t = togliFrasiDocumento(t, function (f) { return ISTRUZIONE_VISIBILE_RE.test(f); });
+  return t;
+}
+// Esami mai fatti (29/12/2026): "classificazione ottenuta tramite BIA". L'app usa solo foto e misure dichiarate.
+const REGOLA_ESAMI = 'ESAMI: la valutazione usa solo le foto e le misure dichiarate. Non attribuire nessun dato a esami non eseguiti (BIA o bioimpedenziometria, plicometria, DEXA) e non scrivere che un valore è stato misurato con uno strumento.';
+function togliEsamiNonEseguiti(testo) {
+  return String(testo || '').replace(/\b(ottenut[aoie]|determinat[aoie]|calcolat[aoie]|stimat[aoie]|rilevat[aoie]|misurat[aoie]|ricavat[aoie]|effettuat[aoie]|eseguit[aoie])\s+(?:tramite|mediante|attraverso|con|da|dai|dalla|dall['’])\s*(?:(?:i|la|le|l['’]|un['’]?|una)\s*)?(?:parametri\s+(?:della\s+|di\s+)?|analisi\s+|esame\s+)?(?:BIA|bioimpedenz\w+|plicometri\w+|DEXA|DXA)\b/gi, '$1 da foto e misure dichiarate');
+}
 // Documento assessment: niente inviti liberi a consultare medico, fisioterapista o professionisti (decisione del 20/12/2026).
 // Il disclaimer fisso dell'app resta.
 // Verbo di invito seguito, nella stessa frase, da una figura sanitaria ("palla medica" e "il medico non è richiesto" non contano).
@@ -1505,6 +1550,10 @@ function togliRinviiMedicoDocumento(testo) {
 }
 // Toglie dal documento le frasi indicate, tenendo in ordine elenchi, numeri e grassetti. Titoli e tabelle non si toccano.
 function togliFrasiDocumento(testo, daTogliere, prima) {
+  const p = proteggiAvvisi(testo);
+  return p.ripristina(togliFrasiSenzaProtezione(p.testo, daTogliere, prima));
+}
+function togliFrasiSenzaProtezione(testo, daTogliere, prima) {
   let tolte = 0;   // voci numerate tolte nell'elenco corrente: le successive si rinumerano
   const righe = String(testo || '').split('\n').map(function (line) {
     if (/^\s*\|/.test(line) || /^\s*#/.test(line)) { tolte = 0; return line; }
@@ -1686,6 +1735,56 @@ function frasi(testo) {
 // Avviso unico: ogni avviso ⚠ diventa esattamente AVVISO_LIMITAZIONE, senza parole in più (nelle tabelle fino a fine cella, nel testo fino a fine frase).
 // Il simbolo ⚠ è riservato all'avviso sulle limitazioni: gli altri avvisi (principiante, tempo insufficiente) non vanno toccati.
 const ALTRI_AVVISI = /principiant|prime armi|motivazione|aderenza|tempo a disposizione|serie settimanali|Behm/i;
+// Avvisi che non si riscrivono mai (29/12/2026): "⚠ Fermati subito e chiama il 112" diventava "⚠ Da valutare con un medico specialista prima di eseguire".
+const AVVISO_SALUTE = /(?:(?:chiam\w*|telefon\w*|contatt\w*|compon\w*|avvis\w*|allert\w*)\b[^.;\n+|]{0,30}?|(?:numero|\bil|\bal)\s+)\b11[28]\b(?!\s*(?:[.,]\d|[-–]\s*\d|[x×%]|(?:k?g|gr|grammi|m[gl]|cl|litri|kcal|calorie|cm|mm|bpm|battiti|sec\w*|min\w*|ore|volte|ripetizion\w*|passi)(?![a-zà-ù])))|\b(?:pronto soccorso|emergenz\w*|ambulanz\w*|soccors\w*|dolore al (?:petto|torace)|svien\w*|sven\w*|gravidanz\w*|incinta|allatt\w*|farmac\w*|medicinal\w*|cardi[ao]\w*|infart\w*|ictus|ipertens\w*|pressione (?:alta|arteriosa|sanguigna)|diabet\w*)(?![a-zà-ù])/i;
+// Un invito urgente ad agire: "chiama il 112", "vai al pronto soccorso".
+// Non lo sono "yogurt 112 g", "spuntino di emergenza" e i consigli di prevenzione ("per ridurre il rischio di ictus...").
+const EMERGENZA = /\b(?:chiam|telefon|contatt|compon|avvis|allert|vai|andare|recat|recar|corri|corret|rivolg|port)\w*\b[^.;\n|]{0,60}?(?:\b11[28]\b(?!\s*(?:[.,]\d|[-–]\s*\d|[x×%]|(?:k?g|gr|grammi|m[gl]|cl|litri|kcal|calorie|cm|mm|bpm|battiti|sec\w*|min\w*|ore|volte|ripetizion\w*|passi)(?![a-zà-ù])))|\b(?:pronto soccorso|ambulanz\w*|soccorsi|numer\w (?:di |per le )?emergenz\w*|guardia medica)(?![a-zà-ù]))/i;
+// In chat il ⚠ serve anche per altro (dosi, allergie, divieti, "fatti accompagnare in ospedale"): diventa la frase fissa solo la frase che dice soltanto
+// "da valutare con un medico" o "con cautela". Tutto il resto resta com'è: meglio un testo meno uniforme che un avviso perso.
+const FIGURE_AVVISO = '(?:medic\\w+|specialist\\w+|fisioterap\\w+|ortoped\\w+|fisiatr\\w+)';
+const INVITO_PRUDENZA = new RegExp("^\\s*(?:(?:è|va|da|meglio|sempre|fall[oa])\\s+)*(?:valut\\w+|consult\\w+|rinvi\\w+|verific\\w+|concord\\w+|discut\\w+)(?:\\s+(?:prima|sempre))?\\s+(?:(?:con|al|dal|da|il|lo|un|uno|col|tuo)\\s+)*" + FIGURE_AVVISO + "(?:\\s+specialist\\w+)?(?:\\s+(?:o|e)\\s+(?:(?:con|al|dal|il|lo|un|uno)\\s+)*" + FIGURE_AVVISO + ")?(?:\\s+prima di (?:eseguir\\w*|farl[oa]|procedere|inserirl[oa]))?\\s*$|^\\s*(?:(?:indica|usa|esegui\\w*|con)\\s+)+(?:massima |molta )?(?:prudenza|cautela)\\s*$", 'i');
+// Un avviso che nessun filtro successivo deve togliere: un'emergenza, oppure un ⚠ che parla di una condizione di salute
+function avvisoSanitario(t) { return EMERGENZA.test(t) || (/⚠/.test(t) && AVVISO_SALUTE.test(t.slice(t.indexOf('⚠')))); }
+// Mette al riparo le frasi con un avviso sanitario mentre un filtro toglie o riscrive testo. Se la riga è stata riscritta, l'avviso torna in fondo: non si perde mai.
+function proteggiAvvisi(testo, soloEmergenze) {
+  const salvati = [], va = function (x) { return soloEmergenze ? EMERGENZA.test(x) : avvisoSanitario(x); };
+  const segna = function (x) {
+    const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)([\s\S]*?)(\s*)$/.exec(x);
+    salvati.push(m[2]);
+    return m[1] + '\uE000' + (salvati.length - 1) + '\uE001.' + m[3];
+  };
+  const t = String(testo || '').split('\n').map(function (l) {
+    if (!va(l) || /^\s*#/.test(l)) return l;
+    if (/^\s*\|/.test(l) && soloEmergenze) { salvati.push(l); return '\uE000' + (salvati.length - 1) + '\uE001.'; }   // riga di tabella: dose e invito possono stare in due colonne
+    if (/^\s*\|/.test(l)) return l.replace(/⚠[^|]*/g, function (m) { return va(m) ? segna(m) : m; });
+    return frasiDocumento(l).map(function (f) { return va(f) ? segna(f) : f; }).join('');
+  }).join('\n');
+  return {
+    testo: t,
+    salvati: salvati,
+    ripristina: function (out) {
+      let r = String(out === null || out === undefined ? '' : out);
+      const persi = [];
+      salvati.forEach(function (x, i) {
+        const k = '\uE000' + i + '\uE001.';
+        if (r.indexOf(k) >= 0) r = r.split(k).join(x); else persi.push(x);
+      });
+      return persi.length ? r.replace(/\s+$/, '') + '\n\n' + persi.join('\n') : r;
+    }
+  };
+}
+// Dopo una riscrittura del modello: gli avvisi che mancano tornano in cima
+function rimettiAvvisi(testo, avvisi) {
+  const chiave = function (x) { return String(x).replace(/\([^()]*\)/g, function (y) { return EMERGENZA.test(y) ? y : ''; }).toLowerCase().replace(/[^a-zà-ù0-9]/g, ''); };
+  const t = String(testo || ''), c = chiave(t);
+  const persi = (avvisi || []).filter(function (x) { return c.indexOf(chiave(x)) < 0; }).map(function (x) { return x.trim(); });
+  return persi.length ? persi.join('\n') + '\n\n' + t : t;
+}
+function avvisoDaLasciare(frase, inChat) {
+  if (ALTRI_AVVISI.test(frase) || AVVISO_SALUTE.test(frase)) return true;
+  return !!inChat && !INVITO_PRUDENZA.test(frase);
+}
 // Indice del punto che chiude la frase (seguito da maiuscola o fine riga); non si ferma sulle abbreviazioni ("et al.", "ecc.").
 function fineFraseAvviso(s) {
   const re = /\.(?=\s+[A-ZÀ-Ý*(]|\s*$)/g;
@@ -1696,10 +1795,11 @@ function fineFraseAvviso(s) {
   }
   return -1;
 }
-function normalizzaAvvisiLimitazione(testo) {
+// inChat: la risposta della chat, dove l'avviso può parlare di qualsiasi cosa
+function normalizzaAvvisiLimitazione(testo, inChat) {
   return String(testo || '').split('\n').map(function (line) {
     if (line.indexOf('⚠') < 0) return line;
-    if (line.trim().charAt(0) === '|') return line.replace(/⚠[^|]*/g, function (m) { return AVVISO_LIMITAZIONE + (/\s$/.test(m) ? ' ' : ''); });
+    if (line.trim().charAt(0) === '|') return line.replace(/⚠[^|]*/g, function (m) { return avvisoDaLasciare(m, inChat) ? m : AVVISO_LIMITAZIONE + (/\s$/.test(m) ? ' ' : ''); });
     let out = '', resto = line;
     for (;;) {
       const i = resto.indexOf('⚠');
@@ -1708,7 +1808,7 @@ function normalizzaAvvisiLimitazione(testo) {
       const dopo = resto.slice(i + 1);
       const fine = fineFraseAvviso(dopo);
       const frase = fine >= 0 ? dopo.slice(0, fine) : dopo;
-      if (!ALTRI_AVVISI.test(frase)) {
+      if (!avvisoDaLasciare(frase, inChat)) {
         out += AVVISO_LIMITAZIONE + (fine >= 0 ? '.' : '');
         resto = fine >= 0 ? dopo.slice(fine + 1) : '';
         if (fine < 0) break;
@@ -1737,7 +1837,7 @@ function applicaAvvisoPrincipiante(testo, p) {
 }
 // Esercizi con una variante a minor carico/rischio: se la variante meno rischiosa è già nel piano, l'avviso non serve né sull'una né sull'altra.
 const ALTERNATIVE_MINOR_RISCHIO = [
-  { famiglia: 'stacco', alto: /(stacchi?|romanian deadlift|rdl|deadlift)[^|]*(bilanciere|da terra)/i, basso: /(romanian deadlift|rdl|stacchi? rumeni?)[^|]*(manubri|kettlebell)/i },
+  { famiglia: 'stacco', alto: /(stacc(?:o|hi)|romanian deadlift|rdl|deadlift)[^|]*(bilanciere|da terra)/i, basso: /(romanian deadlift|rdl|stacc(?:o|hi) rumen[oi])[^|]*(manubri|kettlebell)/i },
   { famiglia: 'rematore', alto: /rematore[^|]*bilanciere|barbell row|bent.?over/i, basso: /rematore[^|]*(cavi|cavo|manubri|chest|multipower|macchina|seduto|petto)|pulley|t-?bar/i },
   { famiglia: 'squat', alto: /squat[^|]*(libero|bilanciere|frontale)|back squat/i, basso: /squat[^|]*(multipower|smith)|goblet/i },
   { famiglia: 'shoulder press', alto: /(shoulder press|military press|lento avanti|overhead press)[^|]*bilanciere/i, basso: /(shoulder press|lento avanti)[^|]*(manubri|multipower|macchina)/i }
@@ -1763,12 +1863,18 @@ function righePiano(testoPiano) {
     if (celle.length > 1 && /^#$|^\d+$|^[—–-]$/.test(celle[0])) i = 1;
     const nome = celle[i] || '';
     if (!nome || /^(esercizio|serie|note|#)$/i.test(nome)) return;
-    out.push({ sezione: sez, titolo: titolo, nome: nome, sr: celle[i + 1] || '', avviso: t.indexOf('⚠') >= 0 });
+    const av = t.indexOf('⚠') >= 0 ? t.slice(t.indexOf('⚠') + 1).split('|')[0].trim() : null;
+    const speciale = av !== null && AVVISO_SALUTE.test(av);   // "⚠ Con dolore al petto chiama il 112": resta con le sue parole
+    out.push({ sezione: sez, titolo: titolo, nome: nome, sr: celle[i + 1] || '', avviso: av !== null && !speciale, avvisoSalute: speciale ? av : '' });
   });
   return out;
 }
 // Controlla gli avvisi del piano: nessun avviso su un esercizio che ha già una variante a minor rischio nel piano, e nessuna variante più rischiosa con l'avviso se la meno rischiosa c'è.
-function verificaAvvisiPiano(testoPiano) {
+// limitazioni: testo dichiarato. Le varianti "a minor rischio" lo sono per il carico sulla schiena: se la limitazione riguarda un'altra parte del corpo
+// (spalla, ginocchio...) l'avviso su quella variante non si fa togliere (29/12/2026: si chiedeva di toglierlo guardando solo il nome dell'esercizio).
+const ALTRI_DISTRETTI_RE = /spall|ginocch|\banc[ah]|polso|gomit|cavigl|menisc|cuffia|tendin|legament|crociat|rotul|collo del piede/i;
+function verificaAvvisiPiano(testoPiano, limitazioni) {
+  const soloSchiena = !ALTRI_DISTRETTI_RE.test(String(limitazioni || ''));
   const righe = righePiano(testoPiano);
   const problemi = [];
   const visti = {};
@@ -1778,7 +1884,7 @@ function verificaAvvisiPiano(testoPiano) {
       if (!r.avviso) return;
       const chiave = f.famiglia + '|' + r.nome;
       if (visti[chiave]) return;
-      if (f.basso.test(r.nome)) { visti[chiave] = 1; problemi.push('"' + r.nome + '" è già la variante a minor rischio: togli l\'avviso.'); }
+      if (f.basso.test(r.nome)) { if (!soloSchiena) return; visti[chiave] = 1; problemi.push('"' + r.nome + '" è già la variante a minor rischio: togli l\'avviso.'); }
       else if (f.alto.test(r.nome) && haBasso) { visti[chiave] = 1; problemi.push('"' + r.nome + '" ha già una variante a minor rischio nel piano: usa quella in tutte le sedute al posto di "' + r.nome + '" e togli l\'avviso.'); }
     });
   });
@@ -1804,7 +1910,8 @@ function applicaVariantePolpacci(testo, p) {
     usati[sez] = v === CALF_SEDUTO ? 'seduto' : 'gamba';
     scelta = scelta || v;
     const c = l.split('|'), i = c.length > 5 ? 2 : 1;
-    c[i] = ' ' + v.nome + ' '; c[i + 2] = ' ' + v.note + ' ';
+    const av = /⚠.*/.exec(c[i + 2] || '');   // la nota cambia, un avviso sanitario no
+    c[i] = ' ' + v.nome + ' '; c[i + 2] = ' ' + v.note + (av && avvisoSanitario(av[0]) ? ' ' + av[0].trim() : '') + ' ';
     return c.join('|');
   });
   if (!scelta) return t;
@@ -1814,7 +1921,7 @@ function applicaVariantePolpacci(testo, p) {
     if (/^\s*(?:\||#)/.test(l) || !/calf|polpacc/i.test(l)) return l;
     const m = /^(\s*(?:[-*•]\s+|\d+[.)]\s+)?)([\s\S]*)$/.exec(l);
     const out = frasiDocumento(m[2]).map(function (f) {
-      if (!/calf|polpacc/i.test(f) || !/in piedi|multipower|smith|bilanciere|manubri|standing|avviso|variante a minor/i.test(f) || /leg press|squat|stacc|deadlift|femoral/i.test(f)) return f;
+      if (avvisoSanitario(f) || !/calf|polpacc/i.test(f) || !/in piedi|multipower|smith|bilanciere|manubri|standing|avviso|variante a minor/i.test(f) || /leg press|squat|stacc|deadlift|femoral/i.test(f)) return f;
       if (scritta) return '';
       scritta = true;
       return /^\s*/.exec(f)[0] + frase + /\s*$/.exec(f)[0];
@@ -1834,7 +1941,8 @@ function applicaProgressione(testo, p) {
   const t = String(testo || '');
   const re = /^([ \t]*(?:[-*•][ \t]+)?)\*\*Progressione:?\*\*:?[^\n]*$/m;   // anche come voce di elenco ("- **Progressione**: …")
   if (!re.test(t)) return t;
-  return t.replace(re, function (m, rientro) { return rientro + '**Progressione:** ' + testoProgressione(p); });
+  const av = proteggiAvvisi(t);
+  return av.ripristina(av.testo.replace(re, function (m, rientro) { return rientro + '**Progressione:** ' + testoProgressione(p); }));
 }
 // C'è una limitazione che attiva la regola: dichiarata dall'utente, oppure emersa dall'analisi posturale e riportata nelle note (sezione 4) del piano.
 function haLimitazioniNelPiano(testoPiano, p) {
@@ -1881,7 +1989,7 @@ function pianoPerChat(testoPiano) {
     if (!per[r.sezione]) { per[r.sezione] = { titolo: r.titolo, voci: [] }; ordine.push(r.sezione); }
     if (/^[—–\-\s]*$/.test(r.nome)) return;
     const mom = r.sezione === 'MOBILITÀ' ? ' [' + (momentoMobilita(r.nome) === 'dopo' ? 'dopo' : 'prima') + ']' : '';
-    per[r.sezione].voci.push(r.nome + (/\d/.test(r.sr) ? ' ' + r.sr.replace(/\s+/g, ' ') : '') + mom + (r.avviso ? ' ⚠' : ''));
+    per[r.sezione].voci.push(r.nome + (/\d/.test(r.sr) ? ' ' + r.sr.replace(/\s+/g, ' ') : '') + mom + (r.avvisoSalute ? ' (⚠ ' + r.avvisoSalute + ')' : r.avviso ? ' ⚠' : ''));
   });
   return ordine.map(function (k) { return k + (per[k].titolo ? ' — ' + per[k].titolo : '') + ': ' + per[k].voci.join('; '); }).join('\n');
 }
@@ -1932,7 +2040,7 @@ function pastiPocheProteine(n, peso) {
   if (!a.length && !r.length) return '';
   return 'Pasti sotto ' + formatoDecimale(soglia, 1) + ' g di proteine (quota utile per pasto: 0,25 g per kg, almeno 20 g): ' +
     [a.length ? 'nei giorni di allenamento ' + elencoItaliano(a) : '', r.length ? 'nei giorni di riposo ' + elencoItaliano(r) : ''].filter(Boolean).join('; ') +
-    '. Dillo solo se l\'utente chiede come distribuire le proteine o quante metterne in un pasto, e precisa che conta di più il totale del giorno, che il piano rispetta. Non è un errore del piano: non proporre di cambiarlo.';
+    '. Dillo solo se l\'utente chiede come distribuire le proteine o quante metterne in un pasto. Usa solo questa soglia e non citarne altre per pasto (per esempio 30-40 g). Precisa che conta di più il totale del giorno: i target dei pasti del piano lo raggiungono, mentre le quantità reali dipendono dalle opzioni scelte. Non è un errore del piano: non proporre di cambiarlo.';
 }
 // Tabelle del piano: la riga dei trattini sotto l'intestazione deve avere lo stesso numero di colonne dell'intestazione.
 // Se il modello ne scrive di meno o di più, la tabella può non essere resa: il codice la riscrive (nessuna chiamata al modello).
@@ -2182,6 +2290,9 @@ function togliNessoPosturaDisco(testo) {
   const legato = function (l, pos) { const prima = l.slice(0, pos).split(/[.;|]\s/).pop(); return POST.test(prima) && !SCELTA.test(prima); };
   const riga = function (l) { return DISCO.test(l) && POST.test(l); };
   let t = String(testo || '');
+  // 29/12/2026: "La protrusione L5-S1 è coerente con questo pattern." rimanda alla frase prima, quindi nella frase non c'è una parola di postura
+  const rinvio = new RegExp(DISCO_SRC + '[^.;|\\n]{0,60}?\\s(?:(?:è|sono)\\s+' + NESSO_AGG + '|' + NESSO_VERBO + ')\\s+' + NESSO_RESTO + '(?:quest[oaie]|tale|tali|quel|quell[oaie]|simil[ei])\\s+(?:pattern|quadro|assetto|atteggiament\\w+|schema|alterazion\\w+|postur\\w+|riliev\\w+|squilibri\\w*|compens\\w+)', 'i');
+  if (rinvio.test(t)) t = togliFrasiDocumento(t, function (f) { return rinvio.test(f) && !SCELTA.test(f); });
   if (!t.split('\n').some(riga)) return t;
   if (inversoFrase.test(t)) t = togliFrasiDocumento(t, function (f) { return inversoFrase.test(f) && !SCELTA.test(f); });
   return t.split('\n').map(function (l) {
@@ -2461,7 +2572,12 @@ async function fetchApp(url, opz) {
   return res;
 }
 
-async function proxyCall(payload) {
+// CODA-SCRITTURE-START
+// Le scritture sullo stesso archivio partono una alla volta (29/12/2026): il proxy legge tutto, cambia una chiave e riscrive tutto,
+// quindi due salvataggi partiti insieme (due esercizi, oppure un esercizio e un nuovo assessment) risultavano riusciti ma uno andava perso.
+// Vale per questa finestra dell'app; due dispositivi che salvano nello stesso istante restano un limite dell'archivio attuale.
+const codaScritture = {};
+async function proxyInvia(payload) {
   const res = await fetchApp(JSONBIN_PROXY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2471,17 +2587,100 @@ async function proxyCall(payload) {
   try { data = await res.json(); } catch (e) {}
   return { status: res.status, data };
 }
-
-async function binGet(bin) {
-  try {
-    const r = await proxyCall({ op: 'get', bin });
-    console.log('binGet', bin, r.status);
-    if (r.status !== 200 || !r.data) return null;
-    const p = r.data.payload;
-    if (p === null || p === undefined) return null;
-    return typeof p === 'string' ? p : JSON.stringify(p);
-  } catch (e) { console.error('binGet error:', e); return null; }
+function proxyCall(payload) {
+  if (!payload || !payload.op || payload.op === 'get' || payload.op === 'info') return proxyInvia(payload);
+  const turno = (codaScritture[payload.bin] || Promise.resolve()).then(function () { return proxyInvia(payload); });
+  codaScritture[payload.bin] = turno.catch(function () {});
+  return turno;
 }
+// CODA-SCRITTURE-END
+
+// ARCHIVIO-START
+// Lettura che distingue "archivio vuoto" da "lettura fallita" (29/12/2026): prima valevano entrambe null e chi scriveva dopo una lettura fallita
+// salvava sopra i dati esistenti (diario, storico degli assessment, memoria della chat, carichi di un esercizio).
+async function binLeggi(bin, tentativi) {
+  const n = tentativi || 1;
+  for (let t = 1; t <= n; t++) {
+    try {
+      const r = await proxyCall({ op: 'get', bin });
+      console.log('binGet', bin, r.status);
+      // "payload" c'è sempre, anche null con l'archivio nuovo: se manca la risposta non è dell'archivio
+      if (r.status === 200 && r.data && typeof r.data === 'object' && 'payload' in r.data) {
+        const p = r.data.payload;
+        const testo = p === null || p === undefined ? null : (typeof p === 'string' ? p : JSON.stringify(p));
+        if (testo && testo.indexOf('\uFFFD') >= 0) console.warn('Archivio ' + bin + ': ' + (testo.split('\uFFFD').length - 1) + ' caratteri illeggibili già salvati');
+        return { ok: true, testo: testo };
+      }
+      if (r.status === 401) break;   // accesso scaduto: riprovare non serve
+    } catch (e) { console.error('binGet error:', e); }
+    if (t < n) await new Promise(function (r) { setTimeout(r, 1000 * t); });
+  }
+  return { ok: false, testo: null };
+}
+async function binGet(bin) { return (await binLeggi(bin)).testo; }
+// Contenuto già interpretato. ok è false anche se il testo salvato non è leggibile: chi scrive deve fermarsi.
+async function binLeggiDati(bin, tentativi) {
+  const r = await binLeggi(bin, tentativi);
+  if (!r.ok) return { ok: false, dati: null };
+  if (r.testo === null || r.testo === '') return { ok: true, dati: null };   // solo spazi non è un archivio nuovo: è un testo illeggibile
+  try { return { ok: true, dati: JSON.parse(r.testo) }; }
+  catch (e) { console.error('Contenuto del bin non leggibile:', bin); return { ok: false, dati: null }; }
+}
+// Come sopra, per i bin che contengono un oggetto: un elenco o un numero non sono dati validi
+async function binLeggiOggetto(bin, tentativi) {
+  const r = await binLeggiDati(bin, tentativi);
+  if (!r.ok) return r;
+  if (r.dati === null) return { ok: true, dati: {} };
+  return typeof r.dati === 'object' && !Array.isArray(r.dati) ? r : { ok: false, dati: null };
+}
+// Backup importato: '' se è valido, altrimenti il motivo (29/12/2026: un file [] azzerava l'archivio)
+const oggettoSemplice = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); };
+function dataValida(d) {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const x = new Date(d + 'T00:00:00Z');
+  return !isNaN(x) && x.toISOString().slice(0, 10) === d;
+}
+function caricoValido(v) {
+  const numero = function (x) { return x === undefined || x === null || ((typeof x === 'number' || (typeof x === 'string' && x.trim() !== '')) && isFinite(Number(x))); };   // il peso può essere negativo (esercizi assistiti)
+  if (!oggettoSemplice(v) || !dataValida(v.data) || !('peso' in v) || !('ripetizioni' in v) || !numero(v.peso) || !numero(v.ripetizioni) || !numero(v.serie) || !numero(v.ts)) return false;
+  if (v.note !== undefined && v.note !== null && typeof v.note !== 'string') return false;
+  return Number(v.peso) !== 0 && v.peso !== undefined && v.peso !== null || Number(v.ripetizioni) > 0 || !!(v.note && v.note.trim());   // come nell'app: almeno un peso, una ripetizione o una nota
+}
+// Misure salvate sempre dall'app come numeri. Sotto i 18 anni l'app non genera piani.
+function misureValide(p) {
+  const misura = function (x, min) { return typeof x === 'number' && isFinite(x) && x >= min; };
+  return oggettoSemplice(p) && misura(p.peso, 1) && misura(p.altezza, 1) && misura(p.eta, 18) && p.eta % 1 === 0;
+}
+// Un assessment serve solo se la scheda Profilo lo sa aprire: misure, testi, e nessun testo di tipo sbagliato
+function assessmentValido(a) {
+  if (!oggettoSemplice(a) || a.completato !== true || !dataValida(a.data) || !misureValide(a.parametri) || !oggettoSemplice(a.report)) return false;
+  const al = a.parametri.allergie;   // un formato sconosciuto verrebbe ignorato in silenzio
+  if (al !== undefined && al !== null && !(oggettoSemplice(al) && Array.isArray(al.voci) && al.voci.every(function (x) { return typeof x === 'string'; }) && (al.altro === undefined || typeof al.altro === 'string') && (al.interpretate === undefined || oggettoSemplice(al.interpretate)))) return false;
+  const testi = ['somatotipo', 'postura', 'iam', 'iam_desc', 'piano_allenamento', 'piano_dieta', 'distribuzione_pasti', 'proiezione', 'piano_allenamento_completo', 'piano_nutrizionale_completo', 'documento_assessment'];
+  return testi.every(function (k) { return a.report[k] === undefined || a.report[k] === null || typeof a.report[k] === 'string'; })
+    && ['piano_allenamento', 'piano_dieta', 'piano_allenamento_completo', 'piano_nutrizionale_completo'].some(function (k) { return !!a.report[k] && !!a.report[k].trim(); });
+}
+function motivoBackupNonValido(dati) {
+  if (!dati || typeof dati !== 'object' || Array.isArray(dati)) return 'il file non è un backup di questa app';
+  const chiavi = Object.keys(dati), manca = function (x) { return x === undefined || x === null; };
+  if (!chiavi.length) return 'il backup è vuoto';
+  if (!manca(dati.assessment) && !assessmentValido(dati.assessment)) return 'l\'assessment nel file non è completo';
+  if (!manca(dati.assessment_storico) && !(Array.isArray(dati.assessment_storico) && dati.assessment_storico.every(function (a) { return oggettoSemplice(a) && dataValida(a.data) && misureValide(a.parametri) && oggettoSemplice(a.report); }))) return 'lo storico degli assessment nel file non è valido';
+  const sbagliate = chiavi.filter(function (k) {
+    if (k === 'assessment' || k === 'assessment_storico') return false;
+    return !Array.isArray(dati[k]) || !dati[k].every(caricoValido);
+  });
+  if (sbagliate.length) return 'il file contiene dati che non sono carichi di esercizi (' + sbagliate[0].slice(0, 40) + ')';
+  return !dati.assessment && !chiavi.some(function (k) { return k !== 'assessment_storico' && Array.isArray(dati[k]) && dati[k].length; }) ? 'il backup non contiene né carichi né assessment' : '';
+}
+function riepilogoArchivio(dati) {
+  const d = dati || {}, es = Object.keys(d).filter(function (k) { return Array.isArray(d[k]) && k !== 'assessment_storico' && d[k].length; });
+  const n = es.reduce(function (t, k) { return t + d[k].length; }, 0);
+  return (es.length ? n + (n === 1 ? ' registrazione' : ' registrazioni') + ' di ' + es.length + (es.length === 1 ? ' esercizio' : ' esercizi') + ' (' + es.slice(0, 4).map(function (k) { return k.replace(/_(PUSH|PULL|TOTAL_BODY|GIORNO\w*)$/, '').slice(0, 30); }).join(', ') + (es.length > 4 ? '…' : '') + ')' : 'nessun carico')
+    + ', ' + (d.assessment && d.assessment.completato ? 'assessment del ' + d.assessment.data : 'nessun assessment')
+    + (Array.isArray(d.assessment_storico) && d.assessment_storico.length ? ', ' + d.assessment_storico.length + ' nello storico' : '');
+}
+// ARCHIVIO-END
 
 async function binSet(bin, value) {
   try {
@@ -2762,8 +2961,21 @@ function vincoliAssessmentDocumento(p) {
   return righe.join('\n');
 }
 
+// Accesso scaduto a metà generazione (29/12/2026: il piano si perdeva, con le chiamate già pagate). Durante la generazione dell'assessment
+// la chiamata fallita si ripete dopo che l'utente ha rifatto l'accesso in un'altra scheda; una sola richiesta anche se falliscono due chiamate insieme.
+let generazioneInCorso = false, confermaAccesso = null;
+function attendiNuovoAccesso() {
+  if (!confermaAccesso) {
+    confermaAccesso = Promise.resolve(confirm('Accesso scaduto durante la generazione. Il lavoro fatto finora non è perso.\n\nApri l\'app in un\'altra scheda, accedi, poi torna qui e premi OK per continuare. Annulla per interrompere.'));
+    confermaAccesso.then(function () { setTimeout(function () { confermaAccesso = null; }, 3000); });
+  }
+  return confermaAccesso;
+}
 async function chiamaClaude(messages, opz) {
-  return await callClaudeCompleto(function (u, o) { return fetchApp(u, o); }, messages, opz);
+  for (let giro = 0; ; giro++) {
+    try { return await callClaudeCompleto(function (u, o) { return fetchApp(u, o); }, messages, opz); }
+    catch (e) { if (!generazioneInCorso || !accessoScaduto || giro >= 3 || !(await attendiNuovoAccesso())) throw e; }
+  }
 }
 
 // Documento assessment generato DOPO il piano di allenamento: riceve gli esercizi scelti, rimanda al piano e usa la stessa regola di progressione.
@@ -2776,6 +2988,8 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   const daPiano = testoPiano ? istruzioniDocumentoDaPiano(testoPiano, p) : '';
   const allergie = allergieDi(p);
   if (!allergie.nessuna) vincoli = (vincoli ? vincoli + '\n' : '') + vincoloAllergie(allergie).trim();
+  // regole che prima arrivavano solo alla chat e ai piani: nesso tra postura e disco, esami mai fatti
+  vincoli = (vincoli ? vincoli + '\n' : '') + (typeof REGOLA_POSTURA_DISCO === 'string' ? REGOLA_POSTURA_DISCO + '\n' : '') + REGOLA_ESAMI;
   const prompt = promptDocumentoAssessment(p, r, vincoli, daPiano);
   let deltaDoc;
   try { const nd = calcolaNutrizione(p); if (nd && nd.ok) deltaDoc = nd.delta; } catch (e) {}
@@ -2787,6 +3001,7 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
     let x = String(t).trim();
     try { x = controllaCitazioni(x, fonti, 'documento assessment'); } catch (e) { console.warn('Citazioni documento:', e); x = x.replace(/\s*\[\[\s*prova\b[^\]\n|]*\]?\]?/gi, ''); }
     x = togliRinviiMedicoDocumento(normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x))));
+    x = togliEsamiNonEseguiti(togliIstruzioniVisibili(x));
     try { const n = calcolaNutrizione(p); if (n && n.ok) x = allineaTotaleSurplus(allineaCifreSurplus(x, n.delta), n.delta); } catch (e) { console.warn('Cifre surplus documento:', e); }
     x = riparaTabellaProiezione(x);
     try { x = applicaTitoloIAM(x, r && r.iam); } catch (e) { console.warn('Titolo IAM:', e); }
@@ -2843,19 +3058,46 @@ async function generaDocumentoAssessment(p, r, testoPiano) {
   } catch (e) { b.style.background = '#b91c1c'; b.textContent = 'ATTENZIONE: funzione dati non raggiungibile'; }
 })();
 
+let storicoLetto = false;   // finché l'archivio non è stato letto non si salva: l'elenco in memoria è vuoto e cancellerebbe i carichi già salvati
+let storicoGiro = 0;        // cambia quando i dati in memoria vengono sostituiti (importazione): una lettura partita prima, se arriva dopo, si scarta
+let storicoLettura = null;  // lettura in corso: chi salva mentre l'app si apre aspetta questa invece di farne un'altra
+function leggiStorico(tentativi) {
+  if (storicoLettura) return storicoLettura;
+  const giro = storicoGiro;
+  storicoLettura = binLeggiOggetto(BIN_ALLENAMENTO, tentativi).then(function (letto) {
+    storicoLettura = null;
+    if (giro !== storicoGiro || !letto.ok) return storicoLetto;
+    storico = letto.dati;
+    storicoLetto = true;
+    return true;
+  });
+  return storicoLettura;
+}
+async function assicuraStorico() { return storicoLetto || await leggiStorico(2); }
+const MSG_ARCHIVIO = 'Archivio non raggiungibile: dati NON salvati. Riprova tra poco.';
 async function caricaStorico() {
   if (salvataggioMsg) salvataggioMsg.textContent = '⏳ Caricamento...';
-  const raw = await binGet(BIN_ALLENAMENTO);
-  storico = raw ? JSON.parse(raw) : {};
-  if (salvataggioMsg) salvataggioMsg.textContent = '';
+  await leggiStorico(3);
+  if (salvataggioMsg) salvataggioMsg.textContent = storicoLetto ? '' : 'Dati non caricati: ricarica la pagina.';
   renderGiorni();
   renderEsercizi();
+  // Allenamento, calcoli e allergie dell'assessment valgono subito: prima, finché non si apriva il Profilo, Nutrizione mostrava 80 kg e anche i cibi vietati
+  applicaAssessmentLetto();
+}
+// Una volta sola, alla prima lettura riuscita: di solito all'avvio, oppure durante un salvataggio se all'avvio l'archivio non rispondeva
+let assessmentApplicato = false;
+function applicaAssessmentLetto() {
+  const avviso = document.getElementById('nut-non-letto');
+  if (avviso) { avviso.style.display = storicoLetto ? 'none' : 'block'; avviso.textContent = 'Archivio non raggiungibile: questi sono valori di esempio, senza il tuo peso e senza le tue allergie. Ricarica la pagina.'; }
+  if (assessmentApplicato || !storicoLetto) return;
+  assessmentApplicato = true;
+  try { if (storico.assessment && storico.assessment.completato) mostraReport(storico.assessment); } catch (e) { console.error('Assessment letto:', e); }
 }
 
-// Con 'chiave': aggiorna solo quell'esercizio. Senza chiave: scrittura completa (solo import di backup).
+// Aggiorna solo quell'esercizio. L'unica scrittura completa è l'importazione di un backup.
 async function salvaStoricoLocale(chiave) {
-  if (chiave) return await binPatch(BIN_ALLENAMENTO, chiave, storico[chiave] || []);
-  return await binSet(BIN_ALLENAMENTO, JSON.stringify(storico));
+  if (!chiave || !storicoLetto) return false;
+  return await binPatch(BIN_ALLENAMENTO, chiave, storico[chiave] || []);
 }
 
 // Pannello (i): mostra il testo originale di .footnote ("Come usarlo")
@@ -3084,6 +3326,12 @@ function analizzaOpzione(riga) {
   });
   return { componenti: comps, kcal: kcal, stima: stima, totale: kcal + stima, illeggibile: comps.some(function (c) { return c.illeggibile; }), quotaNonRiconosciuta: (kcal + stima) > 0 ? stima / (kcal + stima) : 1 };
 }
+// Titolo di un pasto con le sue kcal. Un solo lettore per tutti i controlli (29/12/2026): i titoli scritti con ### non venivano letti,
+// quindi kcal e proteine di quei pasti restavano senza controllo. Formati: "**Pranzo — 717 kcal**", "### Pranzo – 717 kcal | P 54 g | …".
+function titoloPasto(riga) {
+  const m = /^(?:\*\*|#{3,4}\s+)\s*([^*|#]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\b/.exec(String(riga || '').trim());
+  return m && !/GIORNO|TOTALE/i.test(m[1]) ? { nome: m[1].trim(), kcal: parseInt(m[2], 10) } : null;
+}
 function arrotonda5(x) { return Math.max(5, Math.round(x / 5) * 5); }
 // Riporta ogni opzione al target del suo pasto in due passaggi, senza rigenerare nulla:
 // 1) scala la fonte principale di carboidrati (grammi, arrotondati a 5 g), che lascia invariate le fonti proteiche;
@@ -3132,10 +3380,10 @@ function equilibraOpzioniPasto(testo, tolleranza) {
   let inGiorno = false, target = null, pasto = '';
   for (let i = 0; i < righe.length; i++) {
     const r = righe[i];
-    if (/^#{1,3}\s/.test(r)) { inGiorno = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(r); target = null; continue; }
+    const mh = titoloPasto(r);
+    if (!mh && /^#{1,3}\s/.test(r)) { inGiorno = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.test(r); target = null; continue; }
     if (!inGiorno) continue;
-    const mh = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(r.trim());
-    if (mh) { target = parseInt(mh[2], 10); pasto = mh[1].trim(); continue; }
+    if (mh) { target = mh.kcal; pasto = mh.nome; continue; }
     if (!target || !/^\s*[-*]\s+/.test(r)) continue;
     const an = analizzaOpzione(r);
     if (an.illeggibile || an.kcal <= 0 || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) continue;
@@ -3182,13 +3430,13 @@ const ALLERGENI = [
     sicuro: new RegExp('\\b(?:latte|yogurt|bevanda|panna|formaggio|gelato|burro|crema) ' + ALTRO_VEGETALE + '(?![a-zà-ù])', 'g'),
     versione: /\b(?:fiocchi di latte|latte|yogurt|skyr|kefir|ricotta|mozzarella|stracchino|crescenza|robiola|mascarpone|cottage|burro|panna|whey protein|whey|proteine in polvere|gelato|latticini|formaggi[oe]? (?:fresc|spalm)\w*)(?![a-zà-ù])/, senza: 'senza lattosio' },
   { k: 'latte', nome: 'Allergia al latte', testo: 'latte e derivati (allergia)', evita: 'latte, yogurt, tutti i formaggi, burro, panna, siero di latte, caseina, cioccolato, granola',
-    dichiara: /\blatte\b(?! (?:di|d'|vegetal))|latticin|caseina|proteine del latte|proteine vaccine|formaggi/,
+    dichiara: new RegExp('\\blatte\\b(?! ' + ALTRO_VEGETALE + ')|latticin|caseina|proteine del latte|proteine vaccine|formaggi'),
     cibo: /\b(?:fiocchi di latte|latte|yogurt|skyr|kefir|ricotta|mozzarella|parmigiano|grana(?! di)|pecorino|formaggi[oe]?|stracchino|crescenza|robiola|feta|scamorza|provol\w+|gorgonzola|asiago|mascarpone|cottage|burro|panna|besciamella|whey|siero|caseina|proteine in polvere|gelato|cioccolat\w*|granola|latticini|pesto|caseinat[oi]|lattoalbumin\w+|lattosio|salumi cotti|prosciutto cotto|prodotti da forno|brioche|cornett[oi]|tort[ae]|biscott[oi])(?![a-zà-ù])/,
     sicuro: new RegExp('\\b(?:latte|yogurt|bevanda|panna|formaggio|gelato|burro|crema) ' + ALTRO_VEGETALE + '(?![a-zà-ù])', 'g') },
   { k: 'uova', nome: 'Uova', testo: 'uova', evita: 'uova, albume, frittate, maionese, pasta all\'uovo',
     dichiara: /\buov[ao]\b|album[ei]|tuorl/, cibo: /\b(?:uov[ao]|ovett[oi]|album[ei]|tuorl[oi]|frittat[ae]|omelette|maiones[ei]|tagliatell[ae]|carbonara|pancake|mering\w+|crespell[ae]|impanat\w+|albumina|lisozima|brioche|cornett[oi]|tort[ae]|biscott[oi]|(?:pasta|gnocchi|lasagne) all'uovo)(?![a-zà-ù])/ },
   { k: 'pesce', nome: 'Pesce', testo: 'pesce', evita: 'tutti i pesci, tonno in scatola, acciughe, surimi',
-    dichiara: /\bpesce\b|\bpesci\b|tonno|salmone|merluzzo/, cibo: /\b(?:pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\S+|halibut|surimi|bottarga|caviale|salsa worcester|pescato)(?![a-zà-ù])/ },
+    dichiara: /\bpesce\b|\bpesci\b|tonno|salmone|merluzzo|nasello|branzino|spigola|\borata\b|sgombr|sardin|acciug|\balic[ei]\b|\btrot[ae]\b|platessa|sogliola|baccal|halibut/, cibo: /\b(?:pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\S+|halibut|surimi|bottarga|caviale|salsa worcester|pescato)(?![a-zà-ù])/ },
   { k: 'crostacei', nome: 'Crostacei', testo: 'crostacei', evita: 'gamberi, scampi, granchio, aragosta, surimi',
     dichiara: /crostace|gamber|scamp[io]|granchi|aragost|frutti di mare/, cibo: /\b(?:crostace[oi]|gamber\w+|scamp[io]|granchi\w*|aragost[ae]|astic[ei]|mazzancoll[ae]|surimi|frutti di mare)(?![a-zà-ù])/ },
   { k: 'molluschi', nome: 'Molluschi', testo: 'molluschi', evita: 'cozze, vongole, calamari, polpo, seppie',
@@ -3231,14 +3479,40 @@ function espressioneParola(parola) {
 // "Intollerante al latte" o "ai latticini" vale come intolleranza al lattosio (decisione del 26/12/2026): solo l'allergia, o le proteine del latte, tolgono tutti i latticini
 function latteComeLattosio(t) {
   return normCibo(t).replace(/intolleran\w*(?:(?!allerg)[^.;\n])*/g, function (m) {
-    return /protein|casein/.test(m) ? m : m.replace(/\b(?:latte(?: e (?:i )?(?:suoi )?derivati)?(?! (?:di|d'|vegetal))|latticin[io]|formaggi[oe]?)(?![a-zà-ù])/g, 'lattosio');
+    return /protein|casein/.test(m) ? m : m.replace(new RegExp('\\b(?:latte(?: e (?:i )?(?:suoi )?derivati)?(?! ' + ALTRO_VEGETALE + ')(?: di (?:mucca|vacca|capra|pecora|bufala)| vaccino)?|latticin[io]|formaggi[oe]?)(?![a-zà-ù])', 'g'), 'lattosio');
   });
 }
+// Parole che accompagnano un alimento e non sono un'allergia a sé
+const CONTORNO_VOCE = /^(?:di|d|e|ed|o|a|al|alla|ai|agli|alle|del|della|dei|delle|il|lo|la|i|gli|le|l|un|una|con|in|da|per|su|anche|molto|poco|tutt[oaie]|ogni|tip[oi]|specie|soprattutto|solo|qualsiasi|deriva\w*|tracc\w*|grav[ei]|liev[ei]|forte|sever[aoie]|proteine|farin[ae]|semi|olio|crud[aoie]|cott[aoie]|fresc\w*|secc\w*|brasilian\w*|vaccin[oa]|mucca|vacca|capra|pecora|bufala|inter[oa]|allergi\w*|intolleran\w*|reazion\w*|confermat\w*|sono|ho|fresca|essiccat\w*|simili|vari[ae]?|latte)$/;
+// "latte uova soia kiwi" senza virgole: ogni alimento diventa una voce, e una parola sconosciuta resta comunque (29/12/2026: il kiwi si perdeva)
+function spezzaVoce(v) {
+  const out = []; let resto = v;
+  ALLERGENI.concat(GRUPPI_LIBERI).forEach(function (a) {
+    resto = resto.replace(new RegExp(a.dichiara.source, 'g'), function (m, x) { const w = m.trim(); if (w && out.indexOf(w) < 0) out.push(w); return ' ; '; });
+  });
+  resto = resto.replace(/\bburro d(?:i|')?\s*;/g, ' ; ');   // "burro di arachidi" è una voce sola
+  const parole = v.split(' ').filter(function (w) { return !CONTORNO_VOCE.test(w); });
+  if (!out.length) {
+    const noti = parole.filter(function (w) { return trovaAlimento(w); }), chiavi = noti.map(function (w) { return trovaAlimento(w).k; }).filter(function (k, i, l) { return l.indexOf(k) === i; });
+    if (parole.length < 2 || chiavi.length < 2 || trovaAlimento(v) && chiavi.indexOf(trovaAlimento(v).k) < 0) return [v];
+    return parole;
+  }
+  if (parole.length < 2) return [v];
+  resto.split(';').forEach(function (x) {
+    const p = x.trim().split(/\s+/).filter(function (w) { return w.length >= 3 && !CONTORNO_VOCE.test(w); });
+    p.forEach(function (w) { if (out.indexOf(w) < 0) out.push(w); });
+  });
+  return out.length > 1 ? out : [v];
+}
 function vociLibere(t) {
-  return normCibo(t).split(/[,;.\n\/]|\s+ed?\s+/).map(function (x) {
+  const voci = [];
+  normCibo(t).split(/[,;.\n\/+]|\s+ed?\s+/).map(function (x) {
     return x.replace(/[^a-zà-ù0-9' -]/g, ' ').replace(/\s+/g, ' ').trim()
       .replace(/^(?:sono |ho |ho un'|un'|una )*(?:molto |forte |lieve )?(?:allergi\w*|intolleran\w*)?\s*(?:(?:a|ad|al|allo|alla|ai|agli|alle|di|del|della|dei|delle|il|lo|la|i|gli|le) |(?:all'|dell'|l'))?/, '').trim();
-  }).filter(function (x) { return x.length >= 3 && x.length <= 40 && !/^(?:no|niente|nulla|nessun[oa]?|non|altro|nessuna allergia)\b/.test(x); }).slice(0, 8);
+  }).filter(function (x) { return x.length >= 3 && !/^(?:no|niente|nulla|nessun[oa]?|non|altro|nessuna allergia)\b|^(?:(?:i )?suoi )?derivat[io]$/.test(x); }).forEach(function (x) {
+    spezzaVoce(x).forEach(function (v) { if (v.length <= 40 && voci.indexOf(v) < 0) voci.push(v); });
+  });
+  return voci;
 }
 // Allergie scritte in un altro campo o in chat: conta solo ciò che segue "allergico", "intollerante", "celiaco", e non se è negato.
 // soloLui (chat): serve la prima persona ("sono allergico", "ho scoperto un'intolleranza"), non una domanda generica o un'altra persona
@@ -3312,7 +3586,28 @@ function cibiVietati(testo, al) {
 // Frase che nomina il cibo per dire di evitarlo o che lo contiene: non è una proposta
 function fraseEvita(f) { return /\b(?:evit\w+|esclu\w+|elimin\w+|vietat\w+|allerg\w+|intolleran\w+|celiac\w+|contien\w*|contengono|al posto d\w+|invece d\w+|sostitu\w+|priv[oaie] d\w+|non (?:usare|mangiare|consumare|inserire|prendere|bere|puoi|devi|va|vanno|è adatt\w+|sono adatt\w+))(?![a-zà-ù])/i.test(f); }
 function senzaNegati(f) { return normCibo(f).replace(/\bsenza (?:il |lo |la |i |gli |le |l')?[a-zà-ù]+(?: di [a-zà-ù]+)?/g, function (m) { return /senza (?:glutine|lattosio)/.test(m) ? m : ' '; }); }
-function propostaVietata(f, al) { return fraseEvita(f) ? [] : cibiVietati(senzaNegati(f), al); }
+// "Sostituisci il tonno con tofu", "evita le uova e usa yogurt": la frase evita un cibo ma ne propone un altro. Si controlla solo ciò che propone (29/12/2026).
+const PROPONE_RE = /\b(?:usa|scegli|preferisci|prendi|mangia|metti|aggiungi|inserisci|bevi|consuma|prova|opta per|punta su|passa a|puoi (?:usare|mangiare|bere|prendere|scegliere|mettere|aggiungere|sostituir\w+ con)|vanno bene|va bene)(?![a-zà-ù])/g;
+function parteProposta(f) {
+  const t = normCibo(f), out = [];
+  if (!fraseEvita(f)) return t;
+  let m;
+  const fino = function (da) { const x = t.slice(da), k = x.search(/[;.]|\b(?:evit\w+|esclu\w+|elimin\w+|al posto d|invece d|non |senza |ma non|perch[eé]|perché|dato che|se sei|se hai|chi è|contien|contengono)/); return k < 0 ? x : x.slice(0, k); };
+  PROPONE_RE.lastIndex = 0;
+  while ((m = PROPONE_RE.exec(t))) if (!/(?:\bnon|\bmai|\bsenza|evit\w* di|evit\w*)\s*$/.test(t.slice(0, m.index))) out.push(fino(m.index + m[0].length));
+  const re = /\bsostitu(?:isci|ire|iscil[oaie]|iamo|irl[oaie]|iscilo)\b[^;.]*?\bcon\b/g;
+  while ((m = re.exec(t))) if (!/(?:\bnon|\bmai)\s*$/.test(t.slice(0, m.index))) out.push(fino(m.index + m[0].length));
+  return out.join(' ; ');
+}
+function propostaVietata(f, al) { return cibiVietati(senzaNegati(parteProposta(f)), al); }
+// Titolo con un cibo vietato ("Colazione con uova"): si toglie la parte che lo nomina
+function titoloSenzaVietati(l, al) {
+  if (fraseEvita(l) || !cibiVietati(l, al).length) return l;
+  const x = l.replace(/\s+(?:con|e|al|alla|alle|allo|ai|agli|all'|a base di)\s+[^—–:(|+]*/gi, function (m) { return cibiVietati(m, al).length ? ' ' : m; }).replace(/\s*\([^()]*\)/g, function (m) { return cibiVietati(m, al).length ? '' : m; }).replace(/\s{2,}/g, ' ').replace(/\s+$/, '');
+  if (!cibiVietati(x, al).length) return x;
+  const y = x.replace(/\s*[—–:]\s*[^—–:]*$/, function (m) { return cibiVietati(m, al).length ? '' : m; });
+  return cibiVietati(y, al).length ? (/^\s*#+\s*/.exec(l) || ['## '])[0] + 'Pasto' : y;
+}
 // Alimenti che esistono in versione "senza glutine" o "senza lattosio": il codice aggiunge la scritta, il resto non cambia
 function adattaVersioni(testo, al) {
   let t = String(testo || '');
@@ -3575,10 +3870,10 @@ function completaProteine(testo, al, macro) {
   const righe = String(testo || '').split('\n');
   let tipo = null, n = -1, kcal = 0, usati = [], cambiate = 0, scarse = 0;
   righe.forEach(function (l, i) {
-    if (/^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; n = -1; return; }
+    const mh = titoloPasto(l);
+    if (!mh && /^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; n = -1; return; }
     if (!tipo) return;
-    const mh = /^\*\*([^*]+?)\s*[—–-]\s*(\d{2,4})\s*kcal\*\*/.exec(l.trim());
-    if (mh) { n++; kcal = parseInt(mh[2], 10); usati = []; for (let j = i + 1; j < righe.length && !/kcal\*\*|^#/.test(righe[j]); j++) usati = usati.concat(chiaviOpzione(righe[j].replace(/^\s*[-*•]\s+/, ''))); return; }
+    if (mh) { n++; kcal = mh.kcal; usati = []; for (let j = i + 1; j < righe.length && !titoloPasto(righe[j]) && !/^#/.test(righe[j]); j++) usati = usati.concat(chiaviOpzione(righe[j].replace(/^\s*[-*•]\s+/, ''))); return; }
     const m = /^(\s*[-*•]\s+)(?!\*)(.+)$/.exec(l), pasto = macro[tipo][n];
     if (!m || !pasto || !/\s\+\s/.test(l)) return;
     const r = completaOpzione(menoUova(m[2].trim(), kcal), al, n === 2 || n === 4, kcal, pasto.proteine, usati);
@@ -3588,6 +3883,77 @@ function completaProteine(testo, al, macro) {
   al.scarse = scarse;
   if (cambiate) console.info('Proteine: ' + cambiate + ' opzioni completate con le fonti ammesse.');
   return righe.join('\n');
+}
+// Note calcolate sul menu finito (29/12/2026), per tutti e non solo nel riquadro delle allergie:
+// 1) proteine del giorno: ogni opzione può fermarsi al 75% del suo pasto, quindi il totale può restare lontano dall'obiettivo senza che nessuno lo dica;
+// 2) proteine in polvere: la regola delle due porzioni al giorno va detta quando la polvere compare in tre o più pasti.
+// proteine = { All: grammi, Rip: grammi }. Se un'opzione non è leggibile la nota 1 non si scrive: il conto sarebbe sbagliato.
+const NOTA_PROTEINE_GIORNO = '- **Proteine del giorno:** ', NOTA_POLVERI = '- **Proteine in polvere:** al massimo due porzioni al giorno. Se scegli l\'opzione con la polvere in due pasti, negli altri scegline una senza.';
+function leggiGiorniMenu(testo) {
+  const giorni = {}; let tipo = null, pasto = null;
+  String(testo || '').split('\n').forEach(function (l) {
+    const t = titoloPasto(l);
+    if (!t && /^#{1,3}\s/.test(l)) { const m = /GIORNO\s+(ALLENAMENTO|RIPOSO)/i.exec(l); tipo = m ? (/all/i.test(m[1]) ? 'All' : 'Rip') : null; pasto = null; if (tipo && !giorni[tipo]) giorni[tipo] = []; return; }
+    if (!tipo) return;
+    if (t) { pasto = { nome: t.nome, kcal: t.kcal, opzioni: [] }; giorni[tipo].push(pasto); return; }
+    const m = /^\s*[-*•]\s+(?!\*)(.+)$/.exec(l);
+    if (m && pasto && /\d/.test(m[1])) pasto.opzioni.push(m[1].trim());
+  });
+  return giorni;
+}
+function applicaNoteMenu(testo, proteine, polveriGiaDette) {
+  let t = String(testo || '').split('\n').filter(function (l) { return l.indexOf(NOTA_PROTEINE_GIORNO) !== 0 && l.indexOf('- **Proteine in polvere:**') !== 0; }).join('\n');
+  const g = leggiGiorniMenu(t), note = [], parti = [];
+  let polveri = false;
+  [['All', 'di allenamento'], ['Rip', 'di riposo']].forEach(function (x) {
+    const pasti = (g[x[0]] || []).filter(function (p) { return p.opzioni.length; }), obiettivo = proteine && proteine[x[0]];
+    if (pasti.filter(function (p) { return p.opzioni.some(function (o) { return /in polvere|\bwhey\b/i.test(o); }); }).length >= 3) polveri = true;
+    if (!(obiettivo > 0) || pasti.length < 4) return;
+    let min = 0, max = 0, leggibile = true;
+    pasti.forEach(function (p) {
+      const v = p.opzioni.map(function (o) { const an = analizzaOpzione(o); if (an.illeggibile || an.quotaNonRiconosciuta > QUOTA_MAX_NON_RICONOSCIUTA) leggibile = false; return proteineOpzione(an); });
+      min += Math.min.apply(null, v); max += Math.max.apply(null, v);
+    });
+    if (leggibile && (max < obiettivo * 0.9 || min < obiettivo * QUOTA_PROTEINE_MIN)) parti.push('nei giorni ' + x[1] + ' da ' + Math.round(min) + ' a ' + Math.round(max) + ' g (obiettivo ' + Math.round(obiettivo) + ' g)');
+  });
+  if (parti.length) note.push(NOTA_PROTEINE_GIORNO + 'secondo le opzioni che scegli, con questo menu arrivi ' + parti.join(' e ') + '. Per avvicinarti all\'obiettivo preferisci in ogni pasto l\'opzione con più proteine.');
+  if (polveri && !polveriGiaDette) note.push(NOTA_POLVERI);   // nel riquadro delle allergie la regola c'è già
+  if (!note.length) return t;
+  return t.indexOf(AVVISO_KCAL_NOTE) >= 0 ? t.replace(AVVISO_KCAL_NOTE, function (x) { return x + '\n' + note.join('\n'); }) : t.replace(/\s+$/, '') + '\n\n' + note.join('\n') + '\n';
+}
+// Controllo finale prima del salvataggio (29/12/2026): un documento troncato o senza pasti veniva salvato come completo e sostituiva il piano valido.
+// Soglie larghe di proposito: ferma solo ciò che è chiaramente incompleto. Restituisce l'elenco di ciò che manca.
+function documentiIncompleti(scheda, menu, assessment, p, troncati) {
+  const manca = [], giorni = parseInt(p && p.giorni, 10);
+  const sedute = (parsePianoSessioni(scheda).sessioni || []).filter(function (x) { return x.esercizi.length >= 2; }).length;
+  if (giorni > 0 ? sedute < giorni : sedute < 1) manca.push('scheda di allenamento (' + sedute + ' sedute' + (giorni > 0 ? ' su ' + giorni : '') + ')');
+  const g = leggiGiorniMenu(menu);
+  [['All', 'allenamento'], ['Rip', 'riposo']].forEach(function (x) {
+    const pasti = (g[x[0]] || []).filter(function (y) { return y.opzioni.length >= 2; }).length;
+    if (pasti < 4) manca.push('menu del giorno di ' + x[1] + ' (' + pasti + ' pasti completi)');
+  });
+  if (String(assessment || '').trim().length < 400) manca.push('documento assessment');
+  (troncati || []).forEach(function (x) { if (manca.every(function (y) { return y.indexOf(x) !== 0; })) manca.push(x + ' (testo interrotto)'); });
+  return manca;
+}
+// Menu del piano per la chat (29/12/2026): la chat proponeva spuntini inventati come se fossero del piano, perché non riceveva le opzioni.
+// Si aggiunge alla richiesta solo quando la domanda parla di cibo, e solo per i pasti nominati (tutti se non ne nomina nessuno).
+const DOMANDA_CIBO_RE = /mangi|pasto|pasti|colazion|pranz|\bcen[ae]\b|spuntin|merend|menu|menù|ricett|cibo|aliment|opzion/i;
+function menuPerChat(testoMenu, domanda) {
+  const d = String(domanda || '');
+  if (!DOMANDA_CIBO_RE.test(d)) return '';
+  const g = leggiGiorniMenu(testoMenu);
+  const vuole = function (nome) {
+    const n = nome.toLowerCase(), spuntino = /met[àa]|spuntin|merend/.test(n);
+    const chiesti = [/colazion/i.test(d) && 'colazione', /pranz/i.test(d) && 'pranzo', /\bcen[ae]\b/i.test(d) && 'cena', /spuntin|merend|met[àa] (?:mattin|pomerigg)/i.test(d) && 'spuntino'].filter(Boolean);
+    return !chiesti.length || chiesti.some(function (c) { return c === 'spuntino' ? spuntino : n.indexOf(c) >= 0; });
+  };
+  const righe = [];
+  [['All', 'Giorno di allenamento'], ['Rip', 'Giorno di riposo']].forEach(function (x) {
+    (g[x[0]] || []).filter(function (p) { return p.opzioni.length && vuole(p.nome); }).forEach(function (p) { righe.push(x[1] + ', ' + p.nome + ' (' + p.kcal + ' kcal): ' + p.opzioni.join(' | ')); });
+  });
+  return righe.length ? '\n\nMENU DEL PIANO NUTRIZIONALE (opzioni già scritte nel piano dell\'utente):\n' + righe.join('\n') +
+    '\nSe l\'utente chiede cosa mangiare, parti da queste opzioni. Se proponi qualcosa che non è nell\'elenco, di\' chiaramente che è una proposta nuova e non una voce del piano.' : '';
 }
 // DIETA VEGANA (26/12/2026): i cibi animali si trattano come i cibi vietati (elenco filtrato, controllo, sostituti), ma non è un'allergia: niente riquadro e niente avvisi in chat.
 const CARNE_PESCE = "carn[ei]|angus|scottona|roast ?beef|pollo|tacchino|manzo|vitello|vitellone|maiale|lonza|agnello|coniglio|anatra|bresaola|prosciutt[oi]|salum[ei]|salame|speck|mortadella|pancetta|wurstel|salsicci[ae]|bistecc[ah]e?|girello|fesa|ragù|affettat[oi]|hamburger|pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\\S+|surimi|gamber\\w+|scamp[io]|crostace[oi]|cozz[ae]|vongol[ae]|calamar\\w+|polp[oi]|seppi[ae]|frutti di mare";
@@ -3638,7 +4004,7 @@ function trovaAllergeni(testo, al) {
   if (!al || al.nessuna) return out;
   let pasto = 0, giorno = false;
   String(testo || '').split('\n').forEach(function (l, riga) {
-    if (/^\s*#/.test(l)) { giorno = /GIORNO|ALLENAMENTO|RIPOSO/i.test(l); pasto++; return; }
+    if (/^\s*#/.test(l)) { giorno = /GIORNO|ALLENAMENTO|RIPOSO/i.test(l); pasto++; if (titoloSenzaVietati(l, al) !== l) out.push({ tipo: 'titolo', riga: riga, testo: l, vietati: cibiVietati(l, al) }); return; }
     const punto = /^(\s*[-*•]\s+)(?!\*)(.+)$/.exec(l);
     if (!punto && /kcal/i.test(l)) pasto++;
     if (punto && (/\s\+\s/.test(l) || (giorno && /\d\s*(?:g|ml)\b/.test(l)))) {
@@ -3675,7 +4041,7 @@ function pastoPrincipale(righe, riga) {
 }
 async function controllaAllergeni(testo, al, chiedi, extra) {
   if (!al || al.nessuna) return testo;
-  let t = String(testo || '').split('\n').map(function (l) { return /^\s*#/.test(l) ? l : adattaVersioni(l, al); }).join('\n');
+  let t = String(testo || '').split('\n').map(function (l) { return /^\s*#/.test(l) ? titoloSenzaVietati(l, al) : adattaVersioni(l, al); }).join('\n');
   const voci = trovaAllergeni(t, al);
   if (!voci.length) { if (t !== testo) console.info('Allergie: aggiunta la versione senza glutine o senza lattosio.'); return t; }
   const risposte = {};
@@ -3736,13 +4102,23 @@ async function controllaAllergeni(testo, al, chiedi, extra) {
   });
   t = righe.filter(function (l, n) { return !togli[n]; }).join('\n');
   console.info('Allergie: ' + voci.length + ' punti con alimenti vietati (' + modello + ' riscritti dal modello, ' + sostituite + ' sostituiti e ' + rete + ' tolti dal codice).');
-  if (trovaAllergeni(t, al).length) console.warn('Allergie: restano alimenti vietati', trovaAllergeni(t, al).map(function (v) { return v.testo; }));
+  // Se dopo tutto resta un cibo vietato la riga si toglie; se nemmeno questo basta lo dice il riquadro, non solo la console
+  let restano = trovaAllergeni(t, al);
+  if (restano.length) {
+    console.warn('Allergie: restano alimenti vietati', restano.map(function (v) { return v.testo; }));
+    const via = {}; restano.forEach(function (v) { via[v.riga] = true; });
+    t = t.split('\n').filter(function (l, n) { return !via[n]; }).join('\n');
+    restano = trovaAllergeni(t, al);
+  }
+  al.restano = restano.reduce(function (o, v) { return o.concat(v.vietati.filter(function (x) { return o.indexOf(x) < 0; })); }, []);
   return t;
 }
 // Riquadro fisso del piano nutrizionale: lo scrive l'app
 function bloccoAllergie(al) {
   const L = ['## ALLERGIE E INTOLLERANZE', '', '**Hai dichiarato: ' + al.testi.join(', ') + '.** ' + (al.altri.some(function (x) { return !x.cibi.length; }) ? 'Il menu è costruito senza gli alimenti che l\'app può riconoscere: leggi le note qui sotto.' : 'Il menu è costruito senza questi alimenti.'), '',
     '- Controlla sempre l\'etichetta, anche dei prodotti che compri di solito: l\'app non vede gli ingredienti nascosti e le tracce.'];
+  if (al.restano && al.restano.length) L.push('- **Attenzione:** in qualche punto del menu possono comparire ancora ' + al.restano.join(', ') + '. Non usarli.');
+  if (al.voci.some(function (k) { return ['latte', 'lattosio', 'uova', 'soia', 'glutine'].indexOf(k) >= 0; }) && alimentoAmmesso('tacchino affettato', al)) L.push('- Tacchino affettato e altri affettati: alcuni contengono, o possono contenere, latte, uova, soia o glutine. Scegli quelli la cui etichetta esclude ciò che devi evitare.');
   if (al.voci.indexOf('glutine') >= 0) {
     L.push('- Pane, pasta, gallette e altri prodotti confezionati: solo con la scritta "senza glutine". La pasta è quella di riso o di mais.');
     L.push('- Se sei allergico al grano, evita anche i prodotti "senza glutine" con amido di frumento deglutinato tra gli ingredienti.');
@@ -3871,6 +4247,8 @@ function calcolaNutrizione(p) {
   const kcalMin = (prot * 4 + MIN_CARB * 4) / (1 - GRASSI_MIN_PCT);
   const mancano = Math.max(kcalMin - kcalRip(media), kcalMin - kcalAll(media), 0);
   if (mancano > 0) { media += mancano; out.avvisi.push('deficit_ridotto_per_carbo'); }
+  // Chi ha chiesto di calare o di ricomporsi non riceve mai più kcal del mantenimento (29/12/2026: i minimi portavano una donna di 55 kg da 1.436 a 1.455 kcal)
+  if (delta < 0 && media > mantenimento) { media = mantenimento; out.avvisi.push('deficit_non_possibile'); }
 
   out.ok = true; out.sesso = sesso; out.lavoro = lavoro; out.giorni = giorni; out.obiettivo = obiettivo; out.livello = livello;
   out.bmr = Math.round(bmr); out.fattore = fattore; out.mantenimento = Math.round(mantenimento);
@@ -3906,6 +4284,15 @@ function macroPerPasto(g, tipo) {
   });
   out[out.length - 1].carbs = Math.max(0, out[out.length - 1].carbs + g.carbs - out.reduce(function (a, x) { return a + x.carbs; }, 0));
   return out;
+}
+// Testi di servizio salvati con l'assessment (campi piano_dieta e distribuzione_pasti), nello stesso formato di prima
+function testoTargetGiornaliero(n) {
+  return ['TDEE_ALLENAMENTO: ' + n.allenamento.kcal + 'kcal', 'TDEE_RIPOSO: ' + n.riposo.kcal + 'kcal', 'PROTEINE: ' + n.allenamento.proteine + 'g',
+    'CARBO_ALLENAMENTO: ' + n.allenamento.carbs + 'g', 'CARBO_RIPOSO: ' + n.riposo.carbs + 'g', 'GRASSI: ' + n.allenamento.grassi + 'g'].join('\n');
+}
+function testoDistribuzionePasti(n) {
+  const nomi = ['COLAZIONE', 'META_MATTINA', 'PRANZO', 'META_POMERIGGIO', 'CENA'];
+  return macroPerPasto(n.allenamento, 'All').map(function (x, i) { return (nomi[i] || String(x.nome).toUpperCase()) + ': ' + x.kcal + 'kcal P:' + x.proteine + 'g C:' + x.carbs + 'g G:' + x.grassi + 'g'; }).join('\n');
 }
 // NUTRI-CALC-END
 // INTEGRATORI-START
@@ -3962,18 +4349,21 @@ function sezioneIntegratori(p, proteineGiorno) {
   }
   L.push('**Proteine in polvere (solo se servono)**');
   L.push('- Sono un alimento, non un integratore con un effetto proprio. Usale solo se con i pasti non raggiungi ' + (r.proteineGiorno ? r.proteineGiorno + ' g di proteine al giorno, il fabbisogno' : 'il fabbisogno di proteine') + ' del tuo piano: 20-40 g per dose (Kerksick 2018).');
-  const polveri = (ha('latte') ? [] : ha('lattosio') ? ['siero di latte senza lattosio', 'caseina senza lattosio'] : ['latte', 'siero di latte', 'caseina']).concat(ha('uova') ? [] : ['uovo']);
+  // stesse esclusioni del menu, comprese le voci scritte nel campo libero (il lattosio ha già il suo caso)
+  const altre = al && !al.nessuna ? Object.assign({}, al, { voci: al.voci.filter(function (k) { return k !== 'lattosio'; }) }) : null;
+  const via = function (cibo) { return !!altre && cibiVietati(cibo, altre).length > 0; };
+  const polveri = (ha('latte') || via('latte') || via('siero di latte') ? [] : ha('lattosio') ? ['siero di latte senza lattosio', 'caseina senza lattosio'] : ['latte', 'siero di latte', 'caseina']).concat(ha('uova') || via('uova') || via('albume') ? [] : ['uovo']);
   if (polveri.length) L.push('- Scegli proteine complete: ' + (polveri.length > 1 ? polveri.slice(0, -1).join(', ') + ' o ' + polveri[polveri.length - 1] : polveri[0]) + ' (Kerksick 2018).');
   else {
     const veg = POLVERI.filter(function (k) { return alimentoAmmesso(k, al); });
     const prove = { pisello: 'quelle di pisello, 25 g due volte al giorno per 12 settimane, non sono risultate diverse dal siero di latte in uno studio su uomini giovani, ma nel gruppo intero nemmeno nettamente migliori del placebo (Babault 2015)',
       riso: 'quelle di riso, 48 g al giorno per 8 settimane, hanno dato risultati simili al siero di latte in uno studio (Jäger 2017)' };
-    const altre = veg.filter(function (k) { return !/soia/.test(k); }).map(function (k) { return /riso/.test(k) ? 'riso' : 'pisello'; });
-    const elenco = altre.map(function (k) { return 'proteine di ' + k; }).join(' o '), motivi = altre.map(function (k) { return prove[k]; }).join('; ');
-    if (!ha('soia') && veg.length > altre.length) {
+    const pr = veg.filter(function (k) { return !/soia/.test(k); }).map(function (k) { return /riso/.test(k) ? 'riso' : 'pisello'; });
+    const elenco = pr.map(function (k) { return 'proteine di ' + k; }).join(' o '), motivi = pr.map(function (k) { return prove[k]; }).join('; ');
+    if (!ha('soia') && veg.length > pr.length) {
       L.push('- Latte e uova sono esclusi per te: la prima scelta è la soia, una proteina completa anche se di qualità un po\' più bassa (Jäger 2017).');
-      if (altre.length) L.push('- In alternativa ' + elenco + ', con meno prove: ' + motivi + '.');
-    } else if (altre.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
+      if (pr.length) L.push('- In alternativa ' + elenco + ', con meno prove: ' + motivi + '.');
+    } else if (pr.length) L.push('- Latte, uova e soia sono esclusi per te: puoi usare ' + elenco + '. Le prove sono poche: ' + motivi + '.');
     else L.push('- Latte, uova e soia sono esclusi per te: copri le proteine con i pasti. Per una polvere alternativa chiedi al medico o a un dietista.');
   }
   if (al && al.testi.length) L.push('- Allergie e intolleranze (' + al.testi.join(', ') + '): controlla l\'etichetta di ogni polvere o integratore prima di comprarlo.');
@@ -3991,8 +4381,9 @@ function sezioneIntegratori(p, proteineGiorno) {
   }
   L.push('**Non inclusi nel piano**');
   L.push('- Beta-alanina, BCAA, HMB, glutammina, arginina, carnitina, booster del testosterone, pre-allenamento e miscele: per i tuoi obiettivi le prove sono scarse o assenti, oppure i rischi superano i benefici (AIS; Kerksick 2018).');
-  L.push(ha('pesce') ? '- Omega-3: la fonte migliore è il pesce grasso, che per te è escluso; le capsule non sono nel piano (Jäger 2025). Chiedi al medico o a un dietista come coprirli.'
-    : '- Omega-3: la fonte migliore è il pesce grasso (salmone, sgombro, sardine); le capsule non sono nel piano (Jäger 2025).');
+  const grassi = ['salmone', 'sgombro', 'sardine'].filter(function (x) { return !via(x); });
+  L.push(ha('pesce') || !grassi.length ? '- Omega-3: la fonte migliore è il pesce grasso, che per te è escluso; le capsule non sono nel piano (Jäger 2025). Chiedi al medico o a un dietista come coprirli.'
+    : '- Omega-3: la fonte migliore è il pesce grasso (' + grassi.join(', ') + '); le capsule non sono nel piano (Jäger 2025).');
   L.push('');
   L.push('**Solo su indicazione del medico**');
   L.push('- Vitamina D, ferro, calcio, zinco e multivitaminici servono in caso di carenza, che si accerta con un esame o una visita.');
@@ -4044,9 +4435,21 @@ const REGOLA_INTEGRATORI_CHAT = 'INTEGRATORI IN CHAT. Tre casi. '
 const INTEGRATORI_FUORI_RE = /collagen\w*|ribosio|melatonin\w*|magnesi\w*|beta-?\s?alanin\w*|\bbcaa\b|\beaa\b|\bhmb\b|glutammin\w*|arginin\w*|citrullin\w*|carnitin\w*|omega-?\s?3|\bepa\b|\bdha\b|vitamin[ae]\w*|zinco|\bferro\b|\bcalcio\b|ashwagandha|curcum\w*|probiotic\w*|bicarbonat\w*|\bzma\b|taurin\w*|tirosin\w*|teanin\w*|glucosamin\w*|condroitin\w*|tribulus|yohimb\w*|ginseng|rodiola|nitrat[oi]|sodio fosfato/gi;
 const INTEGRATORI_PIANO_RE = /creatin\w*|caffein\w*|caffè|proteine in polvere|siero(?: di latte| del latte)?|whey|caseina/gi;
 const DOSE_RE = /\d+(?:[.,]\d+)*(?:\s*(?:-|–|a|e)\s*\d+(?:[.,]\d+)*)?\s*(?:mg|mcg|µg|μg|g|gr|grammi|milligrammi|microgrammi|ui)(?![a-zà-ù])(?!\s*\/\s*(?:d?l|ml)\b)/gi;
+const CONSIGLIO_DOSE_RE = /\b(prend(?:i|ere|ine)|assum(?:i|ere)|usa(?:re)?|aggiung(?:i|ere)|integra(?:re)?|inizia(?:re)?|bastano|parti)\b([^.;\n|\d]{0,40}?)\b\d+(?:[.,]\d+)*(?:\s*(?:-|–|a|e)\s*\d+(?:[.,]\d+)*)?\s*(?:mg|mcg|µg|μg|g|gr|grammi|milligrammi|microgrammi|ui)(?![a-zà-ù])(?:\s+di(?=\s))?\s*/i;
 const DOSE_CIBO_RE = /protein|carboidrat|grass[io]|fibre|kcal|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|alimenti|\/\s*kg|per kg/i;
 const NUTRIENTI_CIBO_RE = /omega-?\s?3|\bepa\b|\bdha\b|vitamin[ae]|zinco|\bferro\b|\bcalcio\b|magnesi|nitrat/i;
 const CIBO_RE = /yogurt|latte|formaggi|parmigiano|pollo|pesce|salmone|sgombro|sardine|uova|pasta|riso|pane|frutta|mandorle|noci|semi|legumi|lenticchie|carne|verdur|spinaci|broccoli|alimenti|cibo|dieta/i;
+// Radici dei nomi degli integratori fuori dal piano nominati nella domanda, come compaiono nei testi (quasi tutti in inglese): servono al proxy
+// per capire se i brani della knowledge parlano davvero di quella sostanza.
+const RADICI_INGLESI = { ferro: 'iron', zinco: 'zinc', calcio: 'calcium', curcum: 'curcum', glutam: 'glutam', bicarb: 'bicarb' };
+function terminiIntegratori(domanda) {
+  const out = [];
+  (String(domanda || '').toLowerCase().match(INTEGRATORI_FUORI_RE) || []).forEach(function (x) {
+    const r = x.replace(/[^a-z0-9]/g, '').slice(0, 6), k = RADICI_INGLESI[r] || RADICI_INGLESI[r.slice(0, 5)] || r;
+    if (k.length >= 3 && out.indexOf(k) < 0) out.push(k);
+  });
+  return out.slice(0, 6);
+}
 function posizioni(re, t) { const out = []; t.replace(re, function (m) { out.push([arguments[arguments.length - 2], m.length]); return m; }); return out; }
 function distanza(a, lista) { return lista.reduce(function (min, b) { return Math.min(min, b[0] >= a[0] ? b[0] - (a[0] + a[1]) : a[0] - (b[0] + b[1])); }, Infinity); }
 // domande = messaggi dell'utente, dal più vecchio all'ultimo. Restituisce le frasi con una dose di un integratore che non è nel piano.
@@ -4057,7 +4460,10 @@ function dosiFuoriPiano(risposta, domande) {
   // "E quanto ne prendo?" dopo una domanda sul collagene parla ancora del collagene
   const tema = parla(ultima) || (!nominaPiano && ultima.length < 60 && /quant|dos[ei]|\bne\b/i.test(ultima) && parla(prima));
   const compatta = function (x) { return x.toLowerCase().replace(/\s+/g, '').replace('grammi', 'g').replace('milligrammi', 'mg'); };
-  const scritte = dette.reduce(function (o, d) { return o.concat((d.match(DOSE_RE) || []).map(compatta)); }, []);
+  // Una quantità scritta dall'utente vale solo per la sostanza di cui parlava (29/12/2026: "15 g di olio" nella domanda faceva passare "15 g di collagene")
+  const radici = function (t) { return (String(t).match(INTEGRATORI_FUORI_RE) || []).concat(String(t).match(INTEGRATORI_PIANO_RE) || []).map(function (x) { return x.toLowerCase().slice(0, 5); }); };
+  const scritte = dette.reduce(function (o, d) { return o.concat.apply(o, String(d).split(/[.?!;\n]+/).map(function (fr) { const r = radici(fr); return (fr.match(DOSE_RE) || []).map(function (q) { return { q: compatta(q), di: r }; }); })); }, []);
+  const giaScritta = function (q, f) { const rf = radici(f); return scritte.some(function (x) { return x.q === compatta(q) && x.di.length > 0 && (!rf.length || x.di.some(function (k) { return rf.indexOf(k) >= 0; })); }); };
   let titolo = '';
   const out = [];
   String(risposta || '').split('\n').forEach(function (l) {
@@ -4066,7 +4472,9 @@ function dosiFuoriPiano(risposta, domande) {
       const fuori = posizioni(INTEGRATORI_FUORI_RE, f), piano = posizioni(INTEGRATORI_PIANO_RE, f);
       const trovata = posizioni(DOSE_RE, f).some(function (d) {
         const q = f.substr(d[0], d[1]), dopo = f.slice(d[0] + d[1]);
-        if (scritte.indexOf(compatta(q)) >= 0) return false;
+        if (giaScritta(q, f)) return false;
+        // caffeina: la regola dell'app è al massimo 200 mg per dose (400 mg nella giornata, EFSA 2015)
+        if (/caffein/i.test(f) && /mg|milligrammi/i.test(q) && !fuori.length) { const n = Math.max.apply(null, q.match(/\d+(?:[.,]\d+)?/g).map(function (x) { return parseFloat(x.replace(',', '.')); })); if (n > 400 || (n > 200 && !/giornat|al giorno|in totale|sommando|complessiv/i.test(f))) return true; }
         if (/^\s*(?:al giorno\s+|totali\s+)?(?:di|d['’])\s*(?:proteine(?! di collagene)|carboidrat|grass|fibre|yogurt|pollo|pesce|salmone|sgombro|uova|pasta|riso|pane|frutta|mandorle|noci|legumi|carne|verdur|latte|spinaci)/i.test(dopo)) return false;
         // calcio, ferro, vitamine, omega-3 presenti negli alimenti non sono una dose di integratore
         if (fuori.length && NUTRIENTI_CIBO_RE.test(f) && CIBO_RE.test(f) && !/integrator|supplement|capsul|compress|polvere/i.test(f)) return false;
@@ -4094,17 +4502,26 @@ function togliDosiFuoriPiano(risposta, frasi) {
 }
 // riscrivi(richiesta) = nuova risposta del modello, già controllata. Senza dosi non parte nessuna chiamata.
 async function correggiDosi(risposta, domande, riscrivi) {
-  const frasi = dosiFuoriPiano(risposta, domande);
-  if (!frasi.length) return risposta;
+  // un'emergenza può contenere una quantità ("se hai preso 500 mg di… chiama il 112"): non si tocca (nei test questo blocco si carica anche da solo)
+  const av = typeof proteggiAvvisi === 'function' ? proteggiAvvisi(risposta, true) : { testo: risposta, salvati: [], ripristina: function (x) { return x; } };
+  const senzaAvvisi = function (x) { return typeof proteggiAvvisi === 'function' ? proteggiAvvisi(x, true).testo : x; };
+  // ma se la stessa frase consiglia una dose fuori dal piano ("prendi 5 mg… e se stai male chiama il 112") la quantità si toglie e l'invito resta
+  let tolte = 0;
+  av.salvati.forEach(function (x, i) {
+    if (!CONSIGLIO_DOSE_RE.test(x) || !dosiFuoriPiano(x, domande).length) return;
+    const y = x.replace(CONSIGLIO_DOSE_RE, '$1$2'); if (y !== x) { av.salvati[i] = y; tolte++; }
+  });
+  const frasi = dosiFuoriPiano(av.testo, domande);
+  if (!frasi.length) return tolte ? av.ripristina(av.testo) : risposta;
   let nuova = '';
   try {
     nuova = String(await riscrivi('Riscrivi la tua ultima risposta senza le quantità di integratori che non sono nel piano. Frasi da cambiare: ' + frasi.map(function (f) { return '«' + f + '»'; }).join(' ') +
       ' Di\' solo quale effetto hanno trovato gli studi, senza dosi e senza spiegare che le hai tolte. Lascia identico tutto il resto, comprese le citazioni tra parentesi. Rispondi solo con la risposta riscritta.') || '');
   } catch (e) { console.warn('Dosi fuori dal piano, riscrittura non riuscita:', e); }
-  const buona = nuova.trim().length >= String(risposta).length * 0.4 && !dosiFuoriPiano(nuova, domande).length;
+  const buona = nuova.trim().length >= String(risposta).length * 0.4 && !dosiFuoriPiano(senzaAvvisi(nuova), domande).length;
   if (typeof console !== 'undefined') console.info('Dosi fuori dal piano: ' + frasi.length + (buona ? ', risposta riscritta dal modello' : ', frase tolta dal codice') + ' [' + frasi.map(function (f) { return f.slice(0, 120); }).join(' | ') + ']');
-  if (buona) return nuova;
-  return togliDosiFuoriPiano(risposta, frasi) || 'Questo integratore non è nel tuo piano, quindi non ti indico una dose.';
+  if (buona) return av.salvati.length ? rimettiAvvisi(nuova, av.salvati) : nuova;   // se il modello ha tolto un avviso, torna in cima
+  return av.ripristina(togliDosiFuoriPiano(av.testo, frasi) || 'Questo integratore non è nel tuo piano, quindi non ti indico una dose.');
 }
 // CITAZIONI IN CHAT (24/12/2026): stesse etichette dei piani, per qualunque argomento. L'app controlla ogni citazione prima di mostrare la risposta (controllaCitazioniChat).
 const REGOLA_CITAZIONI_CHAT = 'CITAZIONI IN CHAT (per qualunque argomento). Ogni brano ricevuto inizia con "[Fonte: etichetta]": per citarlo scrivi tra parentesi tonde solo quell\'etichetta, copiata com\'è ("[Fonte: X]" diventa (X)), subito dopo la frase che quel brano sostiene. Se l\'etichetta è "documento della knowledge", o se non sai da quale brano viene l\'informazione, scrivi la frase senza attribuzione. Non citare gli autori nominati dentro i brani. Se la frase nomina un esercizio cita solo una fonte sull\'allenamento. PROVA: subito dopo la parentesi della citazione scrivi [[prova: ...]] con 5-20 parole copiate esattamente da quel brano, nella lingua del brano, senza tradurle né cambiarle: devono dire la stessa cosa della tua frase, numeri compresi. L\'app la controlla e la toglie: l\'utente non la vede. Se nel brano non trovi parole che dicono quella cosa, non citare. Una sola fonte per parentesi. La prova non serve per le fonti indicate nelle regole. I risultati del web iniziano con "[Fonte web: titolo — indirizzo]": usali solo se rispondono davvero alla domanda, di\' che vengono dal web e scrivi sempre tra parentesi titolo e sito, per esempio (Titolo della pagina, pubmed.ncbi.nlm.nih.gov). Non scrivere mai nomi di file (per esempio ".pdf") e non usare con l\'utente parole come "knowledge" o "knowledge base". L\'elenco completo delle fonti lo aggiunge l\'app in fondo alla risposta. Con l\'utente, se parli delle fonti, chiamale "gli studi che ho consultato" o "le fonti consultate": mai "ricevute" o "brani". Puoi dire che le fonti consultate non rispondono alla domanda.';
@@ -4259,7 +4676,16 @@ function sitoDi(url) { const m = /^https?:\/\/(?:www\.)?([^\/:?#\s]+)/i.exec(Str
 function controllaCitazioniChat(testo, fonti, domanda) {
   const siti = ((fonti && fonti.web) || []).map(function (w) { return w.sito || sitoDi(w.url); }).filter(Boolean)
     .concat(String(domanda || '').match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
-  const ricevuto = function (d) { return siti.some(function (x) { return x === d || x.endsWith('.' + d) || d.endsWith('.' + x); }); };
+  const stesso = function (x, d) { return x === d || x.endsWith('.' + d) || d.endsWith('.' + x); };
+  const ricevuto = function (d) { return siti.some(function (x) { return stesso(x, d); }); };
+  // 29/12/2026: bastava il sito giusto, anche con il titolo di un altro articolo. Se la citazione riporta un titolo deve somigliare a quello di un risultato ricevuto da quel sito.
+  const parole = function (x) { return String(x || '').toLowerCase().replace(/[^a-zà-ù0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 3; }); };
+  const titoloRicevuto = function (dentro, d) {
+    const ris = ((fonti && fonti.web) || []).filter(function (w) { return stesso((w.sito || sitoDi(w.url) || '').toLowerCase().replace(/^www\./, ''), d); });
+    const cit = parole(dentro.replace(SITO_RE, ' '));
+    if (!ris.length || cit.length < 2 || /\b(?:19|20)\d\d\b|et al/i.test(dentro)) return true;   // sito scritto dall'utente, citazione senza titolo, oppure autore e anno
+    return ris.some(function (w) { const t = parole(w.titolo); return cit.filter(function (x) { return t.indexOf(x) >= 0; }).length >= Math.max(2, Math.ceil(cit.length * 0.6)); });
+  };
   const salve = [], tolti = [];
   const salva = function (m) { salve.push(m); return '\u0001' + (salve.length - 1) + '\u0001'; };
   let t = String(testo || '').replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, function (m, etichetta, url) {
@@ -4269,7 +4695,7 @@ function controllaCitazioniChat(testo, fonti, domanda) {
   t = t.replace(/\s*\(([^()\n]{3,300})\)/g, function (m, dentro) {
     const d = (dentro.match(SITO_RE) || []).map(function (x) { return x.toLowerCase().replace(/^www\./, ''); });
     if (!d.length) return m;
-    if (d.every(ricevuto)) return salva(m);
+    if (d.every(ricevuto)) return d.every(function (x) { return titoloRicevuto(dentro, x); }) ? salva(m) : salva(' (' + d.join(', ') + ')');   // titolo di un altro articolo: resta solo il sito, il titolo vero è nell'elenco delle fonti
     tolti.push(dentro); return '';
   });
   const fc = { knowledge: (fonti && fonti.knowledge) || [], web: [], chat: true };
@@ -4293,8 +4719,18 @@ function logWeb(fonti) {
   const a = fonti.web || [], b = fonti.web_scartate || [];
   if (a.length || b.length) console.info('Ricerca web: ammesse ' + a.length + (a.length ? ' [' + a.map(riga).join(' | ') + ']' : '') + '; scartate per pertinenza ' + b.length + (b.length ? ' [' + b.map(riga).join(' | ') + ']' : ''));
 }
-function rigaFontiChat(fonti) {
-  const L = righeFontiGruppi(fonti);
+// risposta: se c'è, l'elenco comprende anche le fonti citate nel testo che non vengono dall'ultima ricerca (29/12/2026: Behm 2024 e Kerksick 2018
+// erano citati ma non elencati): quelle scritte nelle regole dell'app e quelle ricevute prima nella stessa conversazione.
+function fontiCitateInChat(fontiUltime, fontiConversazione, risposta) {
+  const t = senzaAccenti(String(risposta || '')).toLowerCase();
+  const citate = ((fontiConversazione && fontiConversazione.knowledge) || []).filter(function (f) {
+    const c = classificaFonte(f);
+    return c.chiavi.length > 0 && c.chiavi.some(function (k) { return t.indexOf(String(k).toLowerCase()) >= 0; }) && (!c.anni.length || c.anni.some(function (a) { return t.indexOf(String(a)) >= 0; }));
+  });
+  return citate.length ? unisciFonti(fontiUltime, { knowledge: citate }) : fontiUltime;
+}
+function rigaFontiChat(fonti, risposta) {
+  const L = righeFontiGruppi(fonti, false, risposta ? fontiFisseCitate(risposta) : undefined);
   if (!L.length) return '';
   return ['', '---', '**Fonti consultate dall\'app**'].concat(L).join('\n');
 }
@@ -4485,11 +4921,12 @@ function provaValida(prova, frase, brani) {
   if (f.length && q.length && !f.every(function (x) { return q.some(function (y) { return x[0] >= y[0] - 1e-9 && x[1] <= y[1] + 1e-9; }); })) return 'g/kg diversi dalla fonte';
   return '';
 }
-// Motivo per cui la prova non regge, '' se va bene. Non si chiede se il proxy non manda i brani, per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento o conversazione.
+// Motivo per cui la prova non regge, '' se va bene. Non si chiede se il proxy non manda i brani, per le fonti scritte nelle regole dell'app e per una fonte già provata nello stesso documento.
 function esitoProva(voce, prove, frase, fonti, fisse) {
   if (PROVA_CITAZIONI === 'spenta' || !fonti || !Array.isArray(fonti.brani)) return '';
   const brani = fonti.brani.filter(function (b) { const c = classificaFonte(b.fonte); return c.chiavi.length && citazioneAmmessa(voce, [{ chiavi: c.chiavi, anni: c.anni }]); });
-  if (!prove.length) return citazioneAmmessa(voce, fisse) || (fonti.provate || []).some(function (e) { return voce.indexOf(e) >= 0; }) ? '' : 'prova mancante';
+  // In chat una fonte già provata non vale per un'altra affermazione (decisione del 29/12/2026): ogni citazione vuole la sua prova. In un documento sì, perché il testo è uno solo.
+  if (!prove.length) return citazioneAmmessa(voce, fisse) || (!fonti.chat && (fonti.provate || []).some(function (e) { return voce.indexOf(e) >= 0; })) ? '' : 'prova mancante';
   if (!brani.length) return citazioneAmmessa(voce, fisse) ? '' : 'nessun brano di questa fonte';
   let motivo = '';
   for (let i = 0; i < prove.length; i++) { motivo = provaValida(prove[i], frase, brani); if (!motivo) break; }
@@ -4959,6 +5396,11 @@ eserciziList.addEventListener('click', async function(e) {
   if (!ripVal && !pesoVal && !noteVal) { console.log('Nessun dato'); return; }
 
   const oggi = new Date().toISOString().slice(0, 10);
+  if (!(await assicuraStorico())) {
+    const avviso = document.getElementById('salvataggio-msg');
+    if (avviso) { avviso.textContent = MSG_ARCHIVIO; setTimeout(() => { avviso.textContent = ''; }, 6000); }
+    return;
+  }
   if (!storico[nome]) storico[nome] = [];
   storico[nome] = [{ data: oggi, peso: pesoVal, ripetizioni: ripVal, serie: serieVal, note: noteVal, ts: Date.now() }, ...storico[nome]].slice(0, 50);
 
@@ -4969,6 +5411,7 @@ eserciziList.addEventListener('click', async function(e) {
   if (msgEl) msgEl.textContent = ok ? 'Salvato ✓' : 'Errore salvataggio';
   setTimeout(() => { if (msgEl) msgEl.textContent = ''; }, 1500);
 
+  applicaAssessmentLetto();
   esercizioAperto = btn.dataset.nomeEs || nome;
   renderEsercizi();
 });
@@ -5156,7 +5599,14 @@ function creaEsercizioCard(nome) {
   return card;
 }
 
-document.getElementById('export-btn').addEventListener('click', () => {
+// L'esito del backup compare sotto i suoi pulsanti, nella scheda Profilo
+function esitoBackup(t, ms) {
+  const el = document.getElementById('backup-msg');
+  el.textContent = t;
+  setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, ms || 8000);
+}
+document.getElementById('export-btn').addEventListener('click', async () => {
+  if (!(await assicuraStorico())) { esitoBackup('Archivio non raggiungibile: backup non creato. Riprova tra poco.'); return; }
   const dataStr = JSON.stringify(storico, null, 2);
   const blob = new Blob([dataStr], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -5170,6 +5620,28 @@ document.getElementById('export-btn').addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
+// Restituisce il messaggio per l'utente. L'archivio si rilegge prima (per conservare l'assessment che manca nel file) e, se la conferma si perde, anche dopo.
+async function importaBackup(imported) {
+  const motivo = motivoBackupNonValido(imported);
+  if (motivo) return 'Backup non importato: ' + motivo + '.';
+  const attuale = await binLeggiOggetto(BIN_ALLENAMENTO, 2);
+  if (!attuale.ok) return 'Archivio non raggiungibile: backup non importato. Riprova tra poco.';
+  const nuovo = Object.assign({}, imported);
+  if (!nuovo.assessment && attuale.dati.assessment) nuovo.assessment = attuale.dati.assessment;
+  if (!nuovo.assessment_storico && attuale.dati.assessment_storico) nuovo.assessment_storico = attuale.dati.assessment_storico;
+  if (!confirm('Il backup sostituisce i dati attuali.\n\nOra: ' + riepilogoArchivio(attuale.dati) + '.\nDopo: ' + riepilogoArchivio(nuovo) + '.\n\nContinuare?')) return 'Importazione annullata.';
+  const testo = JSON.stringify(nuovo);
+  let esito = null;
+  try { esito = await proxyCall({ op: 'set', bin: BIN_ALLENAMENTO, value: testo }); } catch (e) { console.error('Importazione:', e); }
+  storicoGiro++; storicoLettura = null; storicoLetto = false;   // da qui i dati in memoria sono superati: chi salva rilegge prima, e la pagina si ricarica
+  if (esito && esito.status === 200 && esito.data && esito.data.ok && !esito.data.da_verificare) return 'Backup importato ✓';
+  // conferma persa o illeggibile: si guarda cosa c'è davvero
+  const dopo = await binLeggiOggetto(BIN_ALLENAMENTO, 3);
+  if (!dopo.ok) return 'Non so se il backup è stato importato: l\'archivio non risponde. Riapri la pagina tra poco e controlla.';
+  if (JSON.stringify(dopo.dati) === testo) return 'Backup importato ✓';
+  if (JSON.stringify(dopo.dati) === JSON.stringify(attuale.dati)) return 'Errore: backup non importato, i dati attuali restano.';
+  return 'Esito incerto: durante l\'importazione l\'archivio è cambiato (ora: ' + riepilogoArchivio(dopo.dati) + '). Controlla i carichi prima di continuare.';
+}
 document.getElementById('import-btn').addEventListener('click', () => {
   document.getElementById('import-input').click();
 });
@@ -5178,20 +5650,14 @@ document.getElementById('import-input').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (evt) => {
-    try {
-      const imported = JSON.parse(evt.target.result);
-      if (!imported.assessment && storico && storico.assessment) imported.assessment = storico.assessment;
-      if (!imported.assessment_storico && storico && storico.assessment_storico) imported.assessment_storico = storico.assessment_storico;
-      storico = imported;
-      salvaStoricoLocale();
-      renderEsercizi();
-      salvataggioMsg.textContent = 'Backup importato ✓';
-      setTimeout(() => { salvataggioMsg.textContent = ''; }, 2000);
-    } catch (err) {
-      salvataggioMsg.textContent = 'File non valido';
-      setTimeout(() => { salvataggioMsg.textContent = ''; }, 2000);
-    }
+  reader.onload = async (evt) => {
+    let imported;
+    try { imported = JSON.parse(evt.target.result); } catch (err) { esitoBackup('Backup non importato: il file non è valido.'); return; }
+    const giro = storicoGiro;
+    const messaggio = await importaBackup(imported);
+    esitoBackup(messaggio);
+    // Archivio sostituito: la pagina si ricarica, così Allenamento, Nutrizione, Profilo e chat ripartono tutti dai dati nuovi e non resta niente dei vecchi
+    if (giro !== storicoGiro) { alert(messaggio + '\n\nLa pagina si ricarica con i dati aggiornati.'); location.reload(); }
   };
   reader.readAsText(file);
   e.target.value = '';
@@ -5206,14 +5672,15 @@ renderNutrizione();
 const DIARIO_KEY = 'coach_diario_v1';
 let sintomiCount = 0;
 
-async function caricaDiario() {
-  const raw = await binGet(BIN_DIARIO);
-  if (!raw) return [];
-  try {
-    const dati = JSON.parse(raw);
-    return Array.isArray(dati) ? dati : []; // un bin nuovo contiene {} e non un elenco
-  } catch (e) { console.warn('Diario non leggibile, uso elenco vuoto'); return []; }
+// ok false: lettura fallita o contenuto inatteso. Chi salva deve fermarsi; chi mostra soltanto usa l'elenco vuoto.
+async function leggiDiario(tentativi) {
+  const r = await binLeggiDati(BIN_DIARIO, tentativi);
+  if (!r.ok) return { ok: false, voci: [] };
+  if (Array.isArray(r.dati)) return { ok: true, voci: r.dati };
+  const vuoto = r.dati === null || (typeof r.dati === 'object' && Object.keys(r.dati).length === 0);   // un bin nuovo contiene {} e non un elenco
+  return { ok: vuoto, voci: [] };
 }
+async function caricaDiario() { return (await leggiDiario()).voci; }
 
 async function salvaDiario(voci) {
   return await binSet(BIN_DIARIO, JSON.stringify(voci));
@@ -5363,8 +5830,14 @@ document.getElementById('diario-save-btn').addEventListener('click', async funct
     note: document.getElementById('note-libere').value.trim(),
   };
 
-  const voci_attuali = await caricaDiario();
-  const voci = voci_attuali.filter(function(v) { return v.data !== oggi(); });
+  const letto = await leggiDiario(3);
+  if (!letto.ok) {
+    const avviso = document.getElementById('diario-msg');
+    avviso.textContent = 'Archivio non raggiungibile: voce NON salvata. Il testo resta qui, riprova tra poco.';
+    setTimeout(function() { avviso.textContent = ''; }, 8000);
+    return;
+  }
+  const voci = letto.voci.filter(function(v) { return v.data !== oggi(); });
   voci.unshift(voce);
   const ok = await salvaDiario(voci.slice(0, 90));
   if (ok) aggiornaContestoDiario(voci);
@@ -5448,10 +5921,11 @@ let parametriSalvati = null;
 ========================================================= */
 async function initProfilo() {
   // carica assessment esistente
-  const raw = await binGet(BIN_ALLENAMENTO);
-  let data = {};
-  try { data = raw ? JSON.parse(raw) : {}; } catch(e) { data = {}; }
-
+  const giro = storicoGiro;
+  const letto = await binLeggiOggetto(BIN_ALLENAMENTO, 1);
+  let data = letto.ok ? letto.dati : (storicoLetto ? storico : {});   // lettura fallita: valgono i dati già letti all'avvio, l'assessment non sparisce
+  if (giro !== storicoGiro) return;   // nel frattempo è stato importato un backup: questa lettura è vecchia e la pagina si ricarica
+  document.getElementById('profilo-non-letto').style.display = letto.ok || storicoLetto ? 'none' : 'block';
   if (data.assessment && data.assessment.completato) {
     mostraReport(data.assessment);
   } else {
@@ -5506,6 +5980,12 @@ document.getElementById('btn-avanti-foto').addEventListener('click', () => {
   if (!(parametriSalvati.giorni >= 2)) _mancanti.push('Giorni di allenamento');
   if (!(parametriSalvati.durata > 0)) _mancanti.push('Durata media della seduta');
   if (document.getElementById('p-cardio-tipo').value && !parametriSalvati.cardio) _mancanti.push('Minuti e sessioni del cardio (o togli il cardio)');
+  // Misure plausibili (29/12/2026): 1,85 nel campo dei centimetri dava un piano con 833 kcal di surplus
+  const _fuori = [['peso', 30, 300, 'Peso in kg (tra 30 e 300)'], ['altezza', 120, 230, 'Altezza in centimetri (tra 120 e 230, per esempio 185)'], ['eta', 18, 100, 'Età (tra 18 e 100 anni)']]
+    .filter(function (c) { const v = parametriSalvati[c[0]]; return v > 0 && (v < c[1] || v > c[2]); }).map(function (c) { return c[3]; });
+  if (_fuori.length) { parametriSalvati = null; alert('Controlla questi valori:\n- ' + _fuori.join('\n- ')); return; }
+  const _cardio = cardioNonEntra(parametriSalvati);
+  if (_cardio) { parametriSalvati = null; alert(_cardio); return; }
   if (_mancanti.length) {
     parametriSalvati = null;
     alert('Compila prima: ' + _mancanti.join(', ') + '. Servono per calcolare i target e costruire la scheda.');
@@ -5522,10 +6002,18 @@ function disegnaAllergieForm() {
 function leggiAllergieForm() {
   return { voci: Array.from(document.querySelectorAll('#p-allergie .chip-al[aria-pressed="true"]')).map(function (b) { return b.dataset.al; }), altro: document.getElementById('p-allergie-altro').value.trim() };
 }
+// Ciò che l'app ha capito, prima di generare il piano
+function mostraAllergieLette() {
+  const al = allergieDi({ allergie: leggiAllergieForm(), preferenze_alimentari: document.getElementById('p-alimentari').value, limitazioni: document.getElementById('p-limitazioni').value });
+  const ignote = al.altri.filter(function (x) { return !x.cibi.length; }).map(function (x) { return '"' + x.testo + '"'; });
+  document.getElementById('allergie-lette').textContent = !al.testi.length ? '' : 'L\'app escluderà: ' + al.testi.join(', ') + '.' +
+    (ignote.length ? ' ' + ignote.join(', ') + (ignote.length > 1 ? ' non sono alimenti che l\'app conosce' : ' non è un alimento che l\'app conosce') + ': controlla il riquadro Allergie nel piano.' : '') + ' Se manca qualcosa, scrivi un alimento per volta separato da una virgola.';
+}
+['p-allergie-altro', 'p-alimentari', 'p-limitazioni'].forEach(function (id) { document.getElementById(id).addEventListener('input', mostraAllergieLette); });
 disegnaAllergieForm();
 document.getElementById('p-allergie').addEventListener('click', function (e) {
   const b = e.target.closest('.chip-al');
-  if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  if (b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); mostraAllergieLette(); }
 });
 
 // Campi condizionali: ritmo (solo Perdita peso / Definizione; moderato solo con BMI >= 25) e fase di vita (solo donne)
@@ -5570,8 +6058,19 @@ document.getElementById('btn-torna-form').addEventListener('click', () => {
 document.getElementById('btn-nuovo-assessment').addEventListener('click', () => {
   document.getElementById('profilo-report').style.display = 'none';
   document.getElementById('profilo-benvenuto').style.display = 'block';
-  fotoFiles = { frontale: null, laterale: null, posteriore: null };
+  azzeraFoto();
 });
+// Nuovo assessment: file, anteprime, campi e pulsante tornano vuoti insieme (29/12/2026: restavano le vecchie anteprime e "✓ Tutte e tre le foto caricate" con i file vuoti)
+function azzeraFoto() {
+  fotoFiles = { frontale: null, laterale: null, posteriore: null };
+  ['frontale', 'laterale', 'posteriore'].forEach(function (k) {
+    const input = document.getElementById('input-' + k), prev = document.getElementById('prev-' + k), area = document.getElementById('area-' + k);
+    if (input) input.value = '';
+    if (prev) { prev.removeAttribute('src'); prev.style.display = 'none'; }
+    if (area) { area.classList.remove('has-photo'); ['.foto-icon', '.foto-label', '.foto-sublabel'].forEach(function (c) { const e = area.querySelector(c); if (e) e.style.display = ''; }); }
+  });
+  aggiornaStatoFoto();
+}
 
 /* =========================================================
    PROFILO — FOTO UPLOAD PREVIEW
@@ -5627,7 +6126,10 @@ async function uploadFoto(file, nome) {
   formData.append('upload_preset', CLOUDINARY_PRESET);
   formData.append('public_id', `coach_${Date.now()}_${nome}`);
   const res = await fetch(CLOUDINARY_URL, { method: 'POST', body: formData });
-  const data = await res.json();
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  // Un errore del servizio non è un caricamento riuscito (29/12/2026: si salvava un assessment con l'indirizzo della foto mancante)
+  if (!res.ok || !data || !/^https?:\/\//.test(String(data.secure_url || ''))) throw new Error('Foto ' + nome + ' non caricata (' + res.status + ')');
   return data.secure_url;
 }
 
@@ -5664,8 +6166,23 @@ function nascondiSpinner(interval) {
 /* =========================================================
    PROFILO — GENERA ASSESSMENT
 ========================================================= */
+// L'assessment precedente passa nello storico, il nuovo diventa quello corrente: una sola scrittura di due chiavi, i log degli esercizi non vengono toccati.
+async function salvaNuovoAssessment(nuovo) {
+  const letto = await binLeggiOggetto(BIN_ALLENAMENTO, 3);
+  if (!letto.ok) return false;
+  const fresco = letto.dati;
+  // tentativo precedente riuscito ma con risposta persa: il nuovo è già quello corrente, non va messo anche nello storico
+  const gia = !!fresco.assessment && JSON.stringify(fresco.assessment) === JSON.stringify(nuovo);
+  const nuovoStorico = gia ? (fresco.assessment_storico || []) : aggiungiAStorico(fresco.assessment_storico, fresco.assessment);
+  if (!gia && !(await binPatchMulti(BIN_ALLENAMENTO, { assessment: nuovo, assessment_storico: nuovoStorico }))) return false;
+  if (!storicoLetto) { storico = fresco; storicoLetto = true; }   // archivio appena letto qui
+  storicoGiro++; storicoLettura = null;   // una lettura partita prima di questo salvataggio non vale più
+  storico.assessment = nuovo; storico.assessment_storico = nuovoStorico;
+  return true;
+}
 document.getElementById('btn-genera-assessment').addEventListener('click', async () => {
   const interval = mostraSpinner();
+  generazioneInCorso = true;
 
   try {
     // 1. Upload foto su Cloudinary
@@ -5725,8 +6242,8 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
     }
 
     // Chiamata a Claude con nuovi tentativi e continuazione automatica se la risposta viene tagliata.
-    async function callClaude(messages) {
-      const r = await chiamaClaude(messages);
+    async function callClaude(messages, opz) {
+      const r = await chiamaClaude(messages, opz);
       if (r.troncato) console.warn('Risposta Claude ancora troncata dopo le continuazioni');
       return r.testo;
     }
@@ -5750,7 +6267,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
 1. SOMATOTIPO: una frase breve sulla classificazione
 2. POSTURA: una frase breve sulla postura, solo ciò che si vede nelle foto, senza collegarla a patologie dichiarate
 3. SALUTE: ${ISTRUZIONE_SALUTE_ASSESSMENT}` }
-    ]}]);
+    ]}], { useRAG: false });
     const lines1 = t1.split('\n').filter(l => l.trim());
     const getVal = (lines, prefix) => {
       const line = lines.find(l => l.toUpperCase().includes(prefix.toUpperCase()));
@@ -5769,13 +6286,14 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
 
     // CHIAMATA 2 — Piano allenamento con sessioni separate
     document.getElementById('spinner-msg').textContent = 'Genero il piano di allenamento...';
+    const ricSchedaBreve = ricercheKnowledge('scheda', parametriSalvati, r1.postura);   // frasi generiche, senza dati personali
     const t2 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}.
 Scrivi il piano di allenamento con questo formato ESATTO su righe separate:
 CORE: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 PUSH: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 PULL: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 TOTAL_BODY: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
-NOTE: nota1; nota2; nota3` }]);
+NOTE: nota1; nota2; nota3` }], { ricercheRAG: ricSchedaBreve });
     const r2 = { piano_allenamento: t2.trim() };
 
     // Target deterministici dalla funzione unica di calcolo (stessi valori della tab Nutrizione)
@@ -5785,26 +6303,12 @@ NOTE: nota1; nota2; nota3` }]);
 
     // CHIAMATA 3 — Piano dieta con TDEE e macros
     document.getElementById('spinner-msg').textContent = 'Genero il piano nutrizionale...';
-    const t3 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-Usa ESATTAMENTE questi valori già calcolati (non ricalcolarli): giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal, proteine ${_nut.allenamento.proteine}g, carboidrati ${_nut.allenamento.carbs}g allenamento e ${_nut.riposo.carbs}g riposo, grassi ${_nut.allenamento.grassi}g allenamento e ${_nut.riposo.grassi}g riposo. Scrivi con questo formato ESATTO su righe separate:
-TDEE_ALLENAMENTO: Xkcal
-TDEE_RIPOSO: Xkcal
-PROTEINE: Xg
-CARBO_ALLENAMENTO: Xg
-CARBO_RIPOSO: Xg
-GRASSI: Xg` }]);
+    // 29/12/2026: questi valori li calcola l'app. Prima due chiamate al modello li ricopiavano soltanto (testo mai mostrato, costo e dati personali inviati alla ricerca).
+    const t3 = testoTargetGiornaliero(_nut);
     const r3 = { piano_dieta: t3.trim() };
 
     // CHIAMATA 4 — Distribuzione pasti
-    document.getElementById('spinner-msg').textContent = 'Calcolo la distribuzione pasti...';
-    const t4 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-TDEE giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal (proteine ${_nut.allenamento.proteine}g). Distribuisci le calorie e macros (P=proteine C=carboidrati G=grassi) nei pasti. Formato ESATTO:
-COLAZIONE: Xkcal P:Xg C:Xg G:Xg
-META_MATTINA: Xkcal P:Xg C:Xg G:Xg
-PRANZO: Xkcal P:Xg C:Xg G:Xg
-META_POMERIGGIO: Xkcal P:Xg C:Xg G:Xg
-CENA: Xkcal P:Xg C:Xg G:Xg` }]);
-    console.log('Distribuzione pasti raw:', t4);
+    const t4 = testoDistribuzionePasti(_nut);
     const r4 = { distribuzione_pasti: t4.trim() };
 
     // CHIAMATA 5 — Proiezione: solo nella modalità 'modello' (interruttore PROIEZIONE_MODO); nella modalità 'app' la scrive il codice
@@ -5813,7 +6317,7 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       r5 = { proiezione: testoProiezione(parametriSalvati) };
     } else {
       document.getElementById('spinner-msg').textContent = 'Calcolo la proiezione 12 settimane...';
-      const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }]);
+      const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }], { useRAG: false });
       const proiLine = t5.split('\n').find(l => l.toUpperCase().includes('PROIEZIONE:')) || t5.split('\n')[0];
       r5 = { proiezione: proiLine.replace(/^PROIEZIONE:/i,'').trim() || t5.trim() };
     }
@@ -5856,15 +6360,16 @@ Scrivi: 1)PRINCIPI DI ALLENAMENTO: TUT 3-1-0, progressione secondo la regola PRO
     const ricNutrizione = ricercheKnowledge('nutrizione', parametriSalvati, r1.postura, { delta: _nut.delta });
     const PIANO_SCHEDA = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricScheda, etichetteFonti: etichetteFonti() });
     const PIANO_NUTRIZIONE = Object.assign({}, PIANO_CHUNK, { ricercheRAG: ricNutrizione, etichetteFonti: etichetteFonti() });
+    const troncati = [];
     const [t6, t7] = await Promise.all([
-      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA).then(function (r) { if (r.troncato) console.warn('Piano allenamento ancora troncato'); fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
+      chiamaClaude([{ role: 'user', content: promptSchedaCompleta }], PIANO_SCHEDA).then(function (r) { if (r.troncato) { console.warn('Piano allenamento ancora troncato'); troncati.push('scheda di allenamento'); } fontiScheda = r.fonti; logRicerche('piano allenamento', r.fonti); return citazioniSicure(r.testo, r.fonti, 'piano allenamento'); }),
       chiamaClaude([{ role: 'user', content: `Piano nutrizionale professionale. ${ctxNutrizione}
-Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere${polveriNelMenu(allergie) ? ' (tranne quelle vegetali dell\'elenco, solo nelle opzioni di colazione e spuntini)' : ''} o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${alimentiPer(allergie).join(', ')}. ${vincoloAl}Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_NUTRIZIONE).then(function (r) { if (r.troncato) console.warn('Piano nutrizionale ancora troncato'); fontiNutrizione = r.fonti; logRicerche('piano nutrizionale', r.fonti); return r.testo; })
+Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di allenamento e di riposo; poi 1)TIMING NUTRIENTI: quando mangiare cosa rispetto all'allenamento 2)GIORNO ALLENAMENTO(${tdeeAll}kcal): per ogni pasto(Colazione/MetaMattina/Pranzo/MetaPomeriggio/Cena) scrivi il titolo del pasto con le kcal su una riga, poi esattamente 3 esempi alimentari alternativi con grammature, uno per riga con elenco puntato 3)GIORNO RIPOSO(${tdeeRip}kcal): stessa identica struttura (titolo con kcal, poi esattamente 3 esempi, uno per riga) con valori ridotti 4)NOTE pratiche. Non scrivere integratori, supplementazione, proteine in polvere${polveriNelMenu(allergie) ? ' (tranne quelle vegetali dell\'elenco, solo nelle opzioni di colazione e spuntini)' : ''} o caffeina in nessuna sezione, neanche nel timing o nelle note: la sezione sulla supplementazione la aggiunge l'app. ${targetNutrizione} Usa ESATTAMENTE queste kcal per pasto e questi macro target; scegli alimenti e grammature coerenti con quelle kcal, uguali per tutte e 3 le opzioni dello stesso pasto. Pesi: pasta, riso, farro e quinoa a crudo; legumi cotti e sgocciolati; carne e pesce a crudo. Per le 3 opzioni usa SOLO alimenti di questo elenco, con questi nomi, grammature in g o ml (frutta e uova anche a pezzi) e alimenti separati da ' + ': ${alimentiPer(allergie).join(', ')}. ${vincoloAl}Rispetta le preferenze alimentari scegliendo dall'elenco solo ciò che le rispetta; un alimento fuori elenco è ammesso solo come contorno sotto i 50 g. Non scrivere note sul peso o sulla precisione delle kcal: le aggiunge l'app. Max 600 parole. ${REGOLA_AFFERMAZIONI}` }], PIANO_NUTRIZIONE).then(function (r) { if (r.troncato) { console.warn('Piano nutrizionale ancora troncato'); troncati.push('menu'); } fontiNutrizione = r.fonti; logRicerche('piano nutrizionale', r.fonti); return r.testo; })
     ]);
     // Controllo della scheda: esattamente N sedute, esercizi sufficienti, serie entro il tetto. Un solo nuovo tentativo con l'errore esplicito.
     let testoScheda = normalizzaAvvisiLimitazione(t6.trim());
     try {
-      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati), verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)); };
+      const problemiScheda = function (t) { return validaPianoSedute(parsePianoSessioni(t), parametriSalvati).problemi.concat(validaBloccoMobilita(t, r1.postura, parametriSalvati), verificaAvvisiPiano(t, parametriSalvati.limitazioni), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)); };
       const probS = problemiScheda(testoScheda);
       if (probS.length) {
         console.warn('Scheda fuori struttura:', probS.join(' | '));
@@ -5879,6 +6384,7 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     testoScheda = applicaVariantePolpacci(testoScheda, parametriSalvati);
     testoScheda = applicaAvvisoPrincipiante(testoScheda, parametriSalvati);
     testoScheda = applicaProgressione(testoScheda, parametriSalvati);
+    testoScheda = togliIstruzioniVisibili(testoScheda);
     testoScheda = applicaVolumeReale(testoScheda, parametriSalvati);
     testoScheda = applicaVolumeGruppi(testoScheda, parametriSalvati);
     testoScheda = allineaSeparatoriTabella(unisciCelleInPiu(testoScheda));
@@ -5917,7 +6423,9 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     } catch (e) { console.warn('Equilibrio opzioni pasti:', e); }
     // dopo le kcal: il pareggio delle kcal riduce anche yogurt e ricotta. Vale per tutti, anche senza allergie (decisione del 26/12/2026)
     try { testoNutrizione = completaProteine(testoNutrizione, allergie, { All: macroPerPasto(_nut.allenamento, 'All'), Rip: macroPerPasto(_nut.riposo, 'Rip') }); } catch (e) { console.warn('Proteine dei pasti:', e); }
+    testoNutrizione = togliIstruzioniVisibili(testoNutrizione);
     testoNutrizione = applicaAvvisoKcalOpzioni(testoNutrizione);
+    try { testoNutrizione = applicaNoteMenu(testoNutrizione, { All: _nut.allenamento.proteine, Rip: _nut.riposo.proteine }, !!(allergie && !allergie.nessuna && polveriNelMenu(allergie))); } catch (e) { console.warn('Note sul menu:', e); }
     testoNutrizione = applicaSezioneIntegratori(testoNutrizione, parametriSalvati, _prot);
     testoNutrizione = applicaBloccoAllergie(testoNutrizione, allergie);
     testoNutrizione = applicaFontiDocumento(testoNutrizione, fontiNutrizione);
@@ -5926,6 +6434,10 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
     document.getElementById('spinner-msg').textContent = 'Scrivo il documento assessment coerente con la scheda...';
     const t8 = await generaDocumentoAssessment(parametriSalvati, { somatotipo: r1.somatotipo, postura: r1.postura, iam: r1.iam, iam_desc: r1.iam_desc, salute_dichiarata: r1.salute_dichiarata }, testoScheda);
     const r8 = { documento_assessment: t8 };
+
+    // Se manca un pezzo non si salva: il piano precedente resta valido
+    const incompleti = documentiIncompleti(testoScheda, testoNutrizione, t8, parametriSalvati, troncati);
+    if (incompleti.length) { const e = new Error('Documenti incompleti: ' + incompleti.join('; ')); e.incompleti = incompleti; throw e; }
 
     const reportCompleto = { ...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...r8 };
 
@@ -5938,16 +6450,12 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
       report: reportCompleto
     };
 
-    const rawFresco = await binGet(BIN_ALLENAMENTO);
-    let fresco = {};
-    try { fresco = rawFresco ? JSON.parse(rawFresco) : {}; }
-    catch (e) { throw new Error('Contenuto del bin non leggibile: assessment non salvato'); }
-    const nuovoStorico = aggiungiAStorico(fresco.assessment_storico, fresco.assessment);
-
-    // Una sola scrittura che aggiorna solo queste due chiavi: i log degli esercizi non vengono toccati.
-    const salvato = await binPatchMulti(BIN_ALLENAMENTO, { assessment: nuovoAssessment, assessment_storico: nuovoStorico });
+    // Se l'archivio non si legge non si scrive: lo storico degli assessment verrebbe azzerato. La generazione è già stata pagata: si può riprovare senza rifarla.
+    let salvato = await salvaNuovoAssessment(nuovoAssessment);
+    while (!salvato && confirm((accessoScaduto ? 'Accesso scaduto. Apri l\'app in un\'altra scheda, accedi, poi torna qui.' : 'L\'archivio non risponde: l\'assessment è pronto ma non ancora salvato.') + '\n\nOK per riprovare il salvataggio, Annulla per rinunciare.')) {
+      salvato = await salvaNuovoAssessment(nuovoAssessment);
+    }
     if (!salvato) throw new Error('Salvataggio assessment non riuscito');
-    if (typeof storico === 'object' && storico) { storico.assessment = nuovoAssessment; storico.assessment_storico = nuovoStorico; }
 
     nascondiSpinner(interval);
     mostraReport(nuovoAssessment);
@@ -5955,7 +6463,9 @@ Scrivi: titolo e macro target (proteine, carboidrati, grassi) per giorno di alle
   } catch(err) {
     nascondiSpinner(interval);
     console.error('Assessment error:', err);
-    alert(accessoScaduto ? MSG_ACCESSO_SCADUTO : 'Errore durante la generazione dell\'assessment. Riprova.');
+    alert(accessoScaduto ? MSG_ACCESSO_SCADUTO : err && err.incompleti ? 'La generazione è rimasta incompleta: ' + err.incompleti.join('; ') + '.\n\nNon ho salvato nulla: il piano che avevi resta valido. Riprova.' : 'Errore durante la generazione dell\'assessment. Riprova.');
+  } finally {
+    generazioneInCorso = false;
   }
 });
 
@@ -6440,6 +6950,8 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
   // Profilo per il calcolo (sesso, lavoro, giorni, obiettivo...): prima dei campi, perché l'evento input ricalcola
   profiloNutrizione = { sesso: params.sesso, lavoro: params.lavoro, giorni: params.giorni, obiettivo: params.obiettivo, livello: params.livello, ritmo: params.ritmo, faseVita: params.faseVita };
 
+  try { allergieScheda = allergieDi(params); } catch (e) { console.warn('Allergie nella scheda:', e); }   // anche con un piano nel formato breve
+
   // Aggiorna i campi input
   const pesoEl = document.getElementById('peso');
   const altezzaEl = document.getElementById('altezza');
@@ -6467,7 +6979,6 @@ function popolaTabNutrizioneAssessment(dietaTesto, params) {
     if (footnote) footnote.after(div);
     else document.getElementById('tab-nutrizione').appendChild(div);
     pianoParsato = null;
-    try { allergieScheda = allergieDi(params); } catch (e) { console.warn('Allergie nella scheda:', e); }
     try { const parsato = parsePianoNutrizionale(dietaTesto); if (parsato.riuscito) pianoParsato = parsato; } catch (e) { console.error('Parser piano:', e); }
     if (pianoParsato) renderPianoNutrizione();
     else document.getElementById('piano-wrap').innerHTML = costruisciPianoAccordion(dietaTesto);
@@ -6810,10 +7321,13 @@ function normalizzaMemoria(raw) {
   if (o.profilo && typeof o.profilo === 'object' && !Array.isArray(o.profilo)) m.profilo = o.profilo;
   return m;
 }
-function aggiungiMessaggioMemoria(mem, ruolo, testo, ts) {
+// aggiunte: avvisi e fonti scritti dall'app sotto la risposta. Si rimostrano alla riapertura, non vanno al modello (29/12/2026: restava il consiglio senza il suo avviso)
+function aggiungiMessaggioMemoria(mem, ruolo, testo, ts, aggiunte) {
   const t = String(testo || '').trim().slice(0, MEMORIA_MAX_CHAR_MSG);
   if (!t || (ruolo !== 'user' && ruolo !== 'assistant')) return mem;
-  const storico = mem.storico.concat([{ r: ruolo, t: t, ts: ts || new Date().toISOString() }]).slice(-MEMORIA_MAX_MSG);
+  const voce = { r: ruolo, t: t, ts: ts || new Date().toISOString() };
+  if (aggiunte && String(aggiunte).trim()) voce.a = String(aggiunte).slice(0, MEMORIA_MAX_CHAR_MSG);
+  const storico = mem.storico.concat([voce]).slice(-MEMORIA_MAX_MSG);
   return { userId: mem.userId, storico: storico, profilo: mem.profilo };
 }
 function messaggiNonSintetizzati(mem) {
@@ -6832,6 +7346,16 @@ function messaggiPerModello(mem) {
   const ultimi = mem.storico.slice(-MEMORIA_CONTESTO_MSG).map(function (x) { return { role: x.r, content: x.t }; });
   while (ultimi.length && ultimi[0].role !== 'user') ultimi.shift();
   return ultimi;
+}
+// Gli stessi messaggi, come si mostrano alla riapertura. avviso(testo) ricalcola l'avviso sugli allergeni per i messaggi salvati prima che esistesse il campo a.
+function messaggiDaMostrare(mem, avviso) {
+  const ultimi = mem.storico.slice(-MEMORIA_CONTESTO_MSG);
+  while (ultimi.length && ultimi[0].r !== 'user') ultimi.shift();
+  return ultimi.map(function (x) {
+    let aggiunte = x.r === 'assistant' && typeof x.a === 'string' ? x.a : '';
+    if (x.r === 'assistant' && avviso && !/hai dichiarato [\s\S]*Non usarli/.test(aggiunte)) aggiunte = avviso(x.t) + aggiunte;
+    return { role: x.r, content: x.t + aggiunte };
+  });
 }
 const MEMORIA_CAMPI = [
   ['obiettivi', 'Obiettivi dichiarati'], ['pattern', 'Abitudini e pattern ricorrenti'], ['resistenze', 'Resistenze e ostacoli dichiarati'],
@@ -6879,7 +7403,11 @@ function testoProfiloPerPrompt(profilo) {
 
 let chatHistory = [];
 let chatAssessmentContext = '';
-let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 8 secondi)
+let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 20 secondi)
+let menuChat = '';              // piano nutrizionale salvato, per le domande sul cibo
+let chatSenzaDati = true;       // true finché piano, limitazioni e allergie non sono stati letti (29/12/2026: dopo 8 secondi la risposta partiva senza)
+const AVVISO_SENZA_DATI = '**Non riesco a leggere il tuo profilo.** In questa risposta non tengo conto di allergie, limitazioni e piano: non usarla per scegliere cibi, integratori o esercizi. Riprova tra poco.';
+const REGOLA_SENZA_DATI = '\n\nDATI NON DISPONIBILI (viene prima di ogni altra indicazione): il profilo dell\'utente non è stato caricato e non conosci allergie, limitazioni e piano. Non proporre alimenti, ricette, integratori, esercizi o carichi, neanche come esempio. Rispondi solo in generale o sull\'aspetto mentale e di\' di riprovare tra poco per i consigli personali.';
 let saluteAssessmentChat = [];   // dichiarate nell'assessment attuale
 let fontiConversazioneChat = null;   // tutte le fonti ricevute in questa conversazione
 const saluteSegnalateChat = [];  // segnalate in questa conversazione (decisione A)
@@ -6893,8 +7421,17 @@ let memoria = memoriaVuota();
 let memoriaAttiva = true;
 let memoriaInAggiornamento = false;
 
-async function caricaMemoria() {
-  try { memoria = normalizzaMemoria(await binGet(BIN_MEMORIA)); } catch (e) { console.warn('Memoria non caricata:', e); memoria = memoriaVuota(); }
+let memoriaLetta = false;    // finché non è stata letta non si scrive: la memoria vuota sostituirebbe lo storico salvato
+let memoriaLettura = null;   // una sola lettura, condivisa: due copie lette insieme si cancellerebbero a vicenda
+function caricaMemoria() {
+  if (memoriaLetta) return Promise.resolve();
+  if (!memoriaLettura) memoriaLettura = binLeggiOggetto(BIN_MEMORIA, 2).then(function (letto) {
+    memoriaLettura = null;
+    memoriaLetta = letto.ok;
+    memoria = letto.ok ? normalizzaMemoria(letto.dati) : memoriaVuota();
+    if (!letto.ok) console.warn('Memoria non caricata');
+  });
+  return memoriaLettura;
 }
 
 async function aggiornaProfiloMemoria() {
@@ -6907,21 +7444,41 @@ async function aggiornaProfiloMemoria() {
     const p = validaProfilo(r.testo, new Date().toISOString(), da[da.length - 1].ts);
     if (p) {
       memoria = { userId: memoria.userId, storico: memoria.storico, profilo: p };
-      if (!(await binPatchMulti(BIN_MEMORIA, { profilo: p }))) console.warn('Profilo sintetico non salvato');
+      const scrivi = function () { return binPatchMulti(BIN_MEMORIA, { profilo: p }).then(function (ok) { if (!ok) console.warn('Profilo sintetico non salvato'); }); };
+      memoriaCoda = memoriaCoda.then(scrivi, scrivi);   // stessa coda della conversazione: due scritture insieme si cancellerebbero
     } else console.warn('Profilo sintetico non valido: aggiornamento ignorato');
   } catch (e) { console.warn('Aggiornamento profilo fallito:', e); }
   finally { memoriaInAggiornamento = false; }
 }
 
 // tsDomanda: ora di invio del messaggio dell'utente; prima riceveva la stessa ora della risposta (24/12/2026)
-async function registraInMemoria(domanda, risposta, tsDomanda) {
-  if (!memoriaAttiva) return;
+let memoriaInAttesa = [];     // messaggi non ancora salvati: si aggiungono appena l'archivio risponde
+let avvisoMemoriaDato = false;
+function avvisaMemoria() {
+  if (avvisoMemoriaDato) return;
+  avvisoMemoriaDato = true;
+  aggiungiMessaggio('thinking', 'Nota: questa conversazione per ora non viene salvata, l\'archivio non risponde. Puoi continuare a scrivere.');
+}
+let memoriaCoda = Promise.resolve();   // i salvataggi vanno uno alla volta
+function registraInMemoria(domanda, risposta, tsDomanda, aggiunte) {
+  memoriaInAttesa.push([domanda, risposta, tsDomanda, new Date().toISOString(), aggiunte]);
+  memoriaCoda = memoriaCoda.then(salvaMemoria);
+  return memoriaCoda;
+}
+// I messaggi restano in attesa finché la scrittura non è confermata
+async function salvaMemoria() {
+  if (!memoriaAttiva || !memoriaInAttesa.length) return;
   try {
-    memoria = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(memoria, 'user', domanda, tsDomanda), 'assistant', risposta);
-    const ok = await binPatchMulti(BIN_MEMORIA, { userId: memoria.userId, storico: memoria.storico });
-    if (!ok) { memoriaAttiva = false; console.warn('Memoria non disponibile (bin non raggiungibile): la chat continua senza.'); return; }
+    await caricaMemoria();
+    if (!memoriaLetta) { avvisaMemoria(); return; }
+    const n = memoriaInAttesa.length;
+    let nuova = memoria;
+    memoriaInAttesa.forEach(function (x) { nuova = aggiungiMessaggioMemoria(aggiungiMessaggioMemoria(nuova, 'user', x[0], x[2]), 'assistant', x[1], x[3], x[4]); });
+    if (!(await binPatchMulti(BIN_MEMORIA, { userId: nuova.userId, storico: nuova.storico }))) { avvisaMemoria(); console.warn('Memoria non salvata: si riprova al prossimo messaggio.'); return; }
+    memoriaInAttesa = memoriaInAttesa.slice(n);
+    memoria = { userId: nuova.userId, storico: nuova.storico, profilo: memoria.profilo };
     if (serveAggiornamentoProfilo(memoria)) aggiornaProfiloMemoria();
-  } catch (e) { console.warn('Memoria non salvata:', e); }
+  } catch (e) { avvisaMemoria(); console.warn('Memoria non salvata:', e); }
 }
 
 // Letta a ogni apertura della chat (25/12/2026): prima si leggeva solo con la conversazione vuota, e dopo un nuovo assessment la chat usava ancora il piano vecchio.
@@ -6929,12 +7486,15 @@ async function registraInMemoria(domanda, risposta, tsDomanda) {
 async function caricaContextoAssessment() {
   const giaCaricato = /ASSESSMENT ATTUALE/.test(chatAssessmentContext);
   try {
-    const raw = await binGet(BIN_ALLENAMENTO);
-    if (!raw && giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.'); return; }
-    const data = raw ? JSON.parse(raw) : {};
+    const letto = await binLeggiOggetto(BIN_ALLENAMENTO, 3);
+    if (!letto.ok && giaCaricato) { console.warn('Chat: assessment non riletto, restano i dati già caricati.'); return; }
+    const data = letto.ok ? letto.dati : storicoLetto ? storico : null;   // in alternativa la copia letta all'avvio
+    chatSenzaDati = !data;
+    if (!data) throw new Error('archivio non raggiungibile');
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
+      menuChat = senzaFontiDocumento(r.piano_nutrizionale_completo || '');
       livelloChat = p.livello || '';
       parametriChat = p;
       saluteAssessmentChat = Array.isArray(r.salute_dichiarata) ? r.salute_dichiarata : dichiarazioniSalute(p, '');
@@ -7028,7 +7588,10 @@ async function inviaMessaggioChat() {
   const tsInvio = new Date().toISOString();
   input.value = '';
   sendBtn.disabled = true;
-  if (chatInCaricamento) await Promise.race([chatInCaricamento, new Promise(function (r) { setTimeout(r, 8000); })]);
+  const attesa = chatInCaricamento || chatSenzaDati ? aggiungiMessaggio('thinking', 'Leggo i tuoi dati...') : null;
+  if (chatInCaricamento) await Promise.race([chatInCaricamento, new Promise(function (r) { setTimeout(r, 20000); })]);
+  else if (chatSenzaDati) await caricaContextoAssessment();   // la lettura precedente non era riuscita: si riprova a ogni messaggio
+  if (attesa) attesa.remove();
   aggiungiMessaggio('user', testo);
   chatHistory.push({ role: 'user', content: testo });
 
@@ -7052,7 +7615,7 @@ ${testoProfiloPerPrompt(memoria.profilo)}
 
 ${chatDiarioContext}
 
-${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}
+${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}${chatSenzaDati ? REGOLA_SENZA_DATI : ''}${chatSenzaDati ? '' : menuPerChat(menuChat, testo)}
 
 ${REGOLA_INTEGRATORI_CHAT}
 
@@ -7060,9 +7623,7 @@ ${REGOLA_CITAZIONI_CHAT}
 
 Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## per titoli, **grassetto**, - per liste).`;
 
-    const messages = chatAssessmentContext
-      ? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]
-      : chatHistory.slice();
+    const messages = [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory];   // le regole di sicurezza partono sempre
     if (extra) extra.forEach(function (m) { messages.push(m); });
 
     const res = await fetchApp('/.netlify/functions/claude-proxy', {
@@ -7073,6 +7634,7 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
         max_tokens: 1000,   // 800 + spazio per le prove delle citazioni
         etichetteFonti: etichetteFonti(),   // il modello cita "Refalo 2025", non il nome del file
         ricercaChat: ricerca.frase || undefined, senzaWeb: ricerca.nessuna || undefined,
+        terminiChat: terminiIntegratori(testo).length ? terminiIntegratori(testo) : undefined,
         useRAG: senzaRicerca ? false : undefined,
         messages: messages
       })
@@ -7116,13 +7678,14 @@ Rispondi in italiano. Risposte concise e dirette. Usa markdown quando utile (## 
       const r = await chiamaProxy(1, [{ role: 'assistant', content: risposta }, { role: 'user', content: richiesta }], true);
       return controllaCitazioniChat(estraiSegnaleSalute(r, testo).testo, fontiConversazioneChat, testo);
     });
-    risposta = normalizzaAvvisiLimitazione(risposta);
+    risposta = normalizzaAvvisiLimitazione(risposta, true);
     thinking.remove();
     chatHistory.push({ role: 'assistant', content: risposta });
     let avvisoAl = allergiaNuova;
     try { avvisoAl = avvisoAllergeniChat(risposta, allergieDi(parametriChat, allergieSegnalateChat)) + allergiaNuova; } catch (e) { console.warn('Allergie in chat:', e); }
-    aggiungiMessaggio('assistant', risposta + avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) })));
-    registraInMemoria(testo, risposta, tsInvio);
+    const aggiunte = avvisoAl + fraseSaluteChat(segnale.voci, saluteSegnalateChat, saluteAssessmentChat) + rigaFontiChat(fontiCitateInChat(fontiChat && Object.assign({}, fontiChat, { web: fontiWebUsate(risposta, fontiChat.web) }), fontiConversazioneChat, risposta), risposta);
+    aggiungiMessaggio('assistant', (chatSenzaDati ? AVVISO_SENZA_DATI + '\n\n' : '') + risposta + aggiunte);
+    registraInMemoria(testo, risposta, tsInvio, aggiunte);
 
   } catch(e) {
     thinking.remove();
@@ -7230,7 +7793,10 @@ async function preparaChat() {
     const precedenti = messaggiPerModello(memoria);
     if (precedenti.length) {
       chatHistory = precedenti.slice();
-      precedenti.forEach(function (m) { aggiungiMessaggio(m.role, m.content); });
+      // le allergie dette nelle conversazioni passate valgono ancora, e ogni consiglio torna con il suo avviso
+      memoria.storico.forEach(function (x) { if (x.r === 'user') try { avvisoAllergiaNuova(x.t, parametriChat, allergieSegnalateChat); } catch (e) { console.warn('Allergie dallo storico:', e); } });
+      const al = allergieDi(parametriChat, allergieSegnalateChat);
+      messaggiDaMostrare(memoria, function (t) { return avvisoAllergeniChat(t, al); }).forEach(function (m) { aggiungiMessaggio(m.role, m.content); });
     } else {
       aggiungiMessaggio('assistant', 'Ciao! Sono il tuo Coach AI. Posso aiutarti su allenamento, nutrizione, coaching mentale o qualsiasi domanda sul tuo percorso. Di cosa hai bisogno?');
     }

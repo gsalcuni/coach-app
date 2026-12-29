@@ -75,7 +75,7 @@ test('chat: segnale letto e mai mostrato, frase una volta per limitazione', () =
 
 test('chat: i rinvii del modello restano e non passano dal filtro dell\'assessment', () => {
   const i = html.indexOf('const segnale = estraiSegnaleSalute(risposta, testo);');
-  const fine = html.indexOf('registraInMemoria(testo, risposta, tsInvio);', i);
+  const fine = html.indexOf('registraInMemoria(testo, risposta, tsInvio, aggiunte);', i);
   assert.ok(i > 0 && fine > i);
   assert.ok(!html.slice(i, fine).includes('togliRinviiMedicoDocumento'));
   assert.match(X.REGOLA_SALUTE_CHAT, /chiamare i soccorsi \(112\)/);

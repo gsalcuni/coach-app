@@ -34,6 +34,10 @@ function jsonbinRequest(method, binId, bodyObj) {
   });
 }
 
+// Una risposta interrotta o inattesa non è un archivio vuoto: non si legge e soprattutto non si riscrive (29/12/2026).
+// Valida se "record" contiene "payload" oppure è del tutto vuoto (bin nuovo).
+const rispostaValida = b => !!b && typeof b === 'object' && !!b.record && typeof b.record === 'object' && !Array.isArray(b.record) && ('payload' in b.record || Object.keys(b.record).length === 0);
+
 const reply = (statusCode, obj) => ({
   statusCode,
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -78,6 +82,7 @@ exports.handler = async (event) => {
     if (req.op === 'get') {
       const r = await jsonbinRequest('GET', binId);
       if (r.status !== 200) return reply(r.status, { error: 'JSONBin GET fallito', detail: r.body });
+      if (!rispostaValida(r.body)) return reply(502, { error: 'Risposta di JSONBin non leggibile' });
       const payload = r.body && r.body.record ? r.body.record.payload : null;
       return reply(200, { payload: payload === undefined ? null : payload });
     }
@@ -89,7 +94,7 @@ exports.handler = async (event) => {
       }
       const r = await jsonbinRequest('PUT', binId, { payload: req.value });
       if (r.status !== 200) return reply(r.status, { error: 'JSONBin PUT fallito', detail: r.body });
-      return reply(200, { ok: true });
+      return reply(200, r.body && r.body.record && r.body.record.payload === req.value ? { ok: true } : { ok: true, da_verificare: true });   // la conferma non riporta i dati inviati: l'importazione di un backup rilegge l'archivio
     }
     if (req.op === 'patch') {
       // Aggiorna una o più chiavi dell'oggetto salvato: legge il contenuto più recente, cambia SOLO quelle chiavi, riscrive.
@@ -111,6 +116,7 @@ exports.handler = async (event) => {
       }
       const g = await jsonbinRequest('GET', binId);
       if (g.status !== 200) return reply(g.status, { error: 'JSONBin GET fallito', detail: g.body });
+      if (!rispostaValida(g.body)) return reply(502, { error: 'Risposta di JSONBin non leggibile: scrittura annullata' });
       let current = g.body && g.body.record ? g.body.record.payload : null;
       if (typeof current === 'string') {
         try { current = JSON.parse(current); } catch (e) { return reply(409, { error: 'Contenuto del bin non leggibile: scrittura annullata' }); }

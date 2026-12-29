@@ -45,6 +45,6 @@ test('memoria della chat: il messaggio dell\'utente ha l\'ora di invio, la rispo
   const m = X.aggiungiMessaggioMemoria(X.aggiungiMessaggioMemoria(X.memoriaVuota(), 'user', 'ciao', '2026-12-24T09:00:00.000Z'), 'assistant', 'ok');
   assert.strictEqual(m.storico[0].ts, '2026-12-24T09:00:00.000Z');
   assert.notStrictEqual(m.storico[1].ts, m.storico[0].ts);
-  assert.ok(html.includes("registraInMemoria(testo, risposta, tsInvio);"));
+  assert.ok(html.includes("registraInMemoria(testo, risposta, tsInvio, aggiunte);"));
   assert.ok(html.indexOf('const tsInvio = new Date().toISOString();') < html.indexOf("aggiungiMessaggio('user', testo);"));
 });

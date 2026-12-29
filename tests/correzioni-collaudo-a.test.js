@@ -89,10 +89,10 @@ test('la normalizzazione è idempotente e non tocca le righe senza avviso', () =
 });
 
 test('risposta di chat: la frase ⚠ libera diventa la frase fissa', () => {
-  const chat = 'Lavora sulla postura.\n⚠ Detto questo: non ti dico che è sicuro. Con la tua postura va valutata con un medico o fisioterapista.';
-  const n = X.normalizzaAvvisiLimitazione(chat);
+  // 29/12/2026: in chat diventa fissa solo la frase che dice soltanto di valutare con un medico, il resto non si tocca (archivio.test.js)
+  const chat = 'Lavora sulla postura.\n⚠ Va valutata con un medico o fisioterapista. Con la tua postura va valutata.';
+  const n = X.normalizzaAvvisiLimitazione(chat, true);
   assert.ok(n.includes(A + '.'));
-  assert.ok(!/Detto questo/.test(n));
   assert.ok(n.includes('Con la tua postura va valutata'), 'il resto del testo resta');
 });
 
@@ -291,7 +291,7 @@ test('piano nella chat: esercizi, serie x rip e avvisi, senza note tecniche; liv
 });
 
 test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', () => {
-  assert.ok(html.includes('risposta = normalizzaAvvisiLimitazione(risposta);'));
+  assert.ok(html.includes('risposta = normalizzaAvvisiLimitazione(risposta, true);'));
   assert.ok(html.includes('const probCura = verificaParoleDiCura(risposta);'));
   assert.strictEqual((html.match(/Riscrivi la tua ultima risposta correggendo questo/g) || []).length, 1, 'un solo nuovo tentativo');
   assert.ok(html.includes('async function chiamaProxy(tentativo, extra, senzaRicerca)'));
@@ -299,7 +299,7 @@ test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', ()
 
 test('piano e documento: controlli e normalizzazione collegati al flusso di generazione', () => {
   assert.ok(html.includes('let testoScheda = normalizzaAvvisiLimitazione(t6.trim());'));
-  assert.ok(html.includes('verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
+  assert.ok(html.includes('verificaAvvisiPiano(t, parametriSalvati.limitazioni), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
   assert.ok(html.includes('const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());'));
   assert.ok(html.includes('normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x)))'));
   assert.ok(html.includes('verificaParoleDiCura(doc).forEach'), 'parole di cura anche nel controllo del documento');
@@ -460,6 +460,11 @@ test('razionale: "10-16 serie per seduta", "entro le 120 serie" e "ridotto a 16"
   assert.ok(r.includes('Nelle sedute con cardio il tetto scende a 16 serie') && !r.includes('ridotto a 16') && !/il il/.test(r));
   assert.ok(r.startsWith(PIANO_VOL.slice(0, PIANO_VOL.indexOf('## 5) RAZIONALE'))), 'le sedute non cambiano');
   assert.strictEqual(X.applicaVolumeReale(r, { giorni: 2, durata: 90, cardio: { tipo: 'ellittica', minuti: 30, sessioni: 1 } }), r, 'idempotente');
+});
+test('razionale: un massimo riferito a un muscolo non diventa il totale della scheda', () => {
+  const frase = 'Per il petto esegui al massimo 10 serie a settimana.';
+  const r = X.applicaVolumeReale(PIANO_VOL + '\n' + frase, { giorni: 2, durata: 90 });
+  assert.ok(r.includes(frase), r.slice(-200));
 });
 test('razionale: senza sezione razionale o senza sedute il testo resta uguale; il prompt non fa citare il tetto come volume', () => {
   const senza = sedutaV(1, ['Panca | 4x8'], false);
@@ -929,6 +934,6 @@ test('F16-C chat: l\'assessment attuale prevale su memoria e storico, che restan
   assert.match(X.REGOLA_PRIORITA_CHAT, /prevalgono sulla memoria sul cliente e sui messaggi precedenti/);
   assert.match(X.REGOLA_PRIORITA_CHAT, /parti dagli esercizi e dalle varianti del piano attuale/);
   assert.ok(html.includes('${testoProfiloPerPrompt(memoria.profilo)}\n\n${chatDiarioContext}\n\n${REGOLA_PRIORITA_CHAT}'), 'la regola è nel prompt della chat, dopo memoria e diario');
-  assert.ok(html.includes("? [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]"), 'lo storico della conversazione resta tutto');
+  assert.ok(html.includes("const messages = [{ role: 'user', content: systemPrompt }, { role: 'assistant', content: 'Sono il tuo Coach. Cosa vuoi affrontare oggi?' }, ...chatHistory]"), 'lo storico della conversazione resta tutto');
   assert.ok(html.includes("ASSESSMENT ATTUALE${data.assessment.data ? ' (del ' + data.assessment.data + ')' : ''}"));
 });

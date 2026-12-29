@@ -162,21 +162,13 @@ test('i piani completi sono generati con una sola chiamata ciascuno; il document
 });
 
 test('assessment e archivio si salvano insieme con una sola scrittura per chiavi', () => {
-  assert.ok(html.includes('binPatchMulti(BIN_ALLENAMENTO, { assessment: nuovoAssessment, assessment_storico: nuovoStorico })'));
-});
-
-test('il salvataggio si ferma se il bin non è leggibile (nessuna scrittura alla cieca)', () => {
-  assert.ok(html.includes('Contenuto del bin non leggibile: assessment non salvato'));
+  assert.ok(html.includes('binPatchMulti(BIN_ALLENAMENTO, { assessment: nuovo, assessment_storico: nuovoStorico })'));   // comportamento in archivio.test.js
 });
 
 test('il download usa il documento salvato e non rigenera a ogni scarico', () => {
   assert.ok(html.includes('let corpo = r.documento_assessment;'));
   assert.ok(html.includes('if (!corpo) {'));
   assert.ok(!html.includes("max_tokens: 2000"));
-});
-
-test("l'import di backup conserva anche l'archivio degli assessment", () => {
-  assert.ok(html.includes('imported.assessment_storico = storico.assessment_storico'));
 });
 
 // ---- foto: formato e dimensioni ----
@@ -208,27 +200,7 @@ test('le foto inviate a Claude sono sempre dichiarate JPEG e ricodificate in JPE
   assert.ok(html.includes("canvas.toDataURL('image/jpeg', 0.85)"));
 });
 
-// ---- diario: sempre un elenco ----
-test('il diario ritorna sempre un elenco, anche con un bin appena creato', () => {
-  const d = html.match(/async function caricaDiario\(\) \{([\s\S]*?)\n\}/);
-  assert.ok(d, 'caricaDiario non trovata');
-  assert.ok(d[1].includes('Array.isArray(dati)'));
-  assert.ok(d[1].includes('catch'));
-});
-
-test('caricaDiario eseguita: bin vuoto, oggetto vuoto, testo non valido ed elenco reale', async () => {
-  const d = html.match(/async function caricaDiario\(\) \{[\s\S]*?\n\}/)[0];
-  const casi = [[null, 0], ['{}', 0], ['{rotto', 0], ['[]', 0], ['[{"data":"2026-11-14"}]', 1]];
-  for (const [raw, attese] of casi) {
-    const c = { BIN_DIARIO: 'diario', console: { warn() {} } };
-    vm.createContext(c);
-    vm.runInContext('async function binGet() { return ' + JSON.stringify(raw) + '; }\n' + d + '\nthis.f = caricaDiario;', c);
-    const r = await c.f();
-    assert.ok(Array.isArray(r) || (r && typeof r.slice === 'function'), 'deve avere slice: ' + raw);
-    assert.strictEqual(r.length, attese, 'caso ' + raw);
-  }
-});
-
+// diario, backup e salvataggio dell'assessment: comportamento eseguito in archivio.test.js
 test('continuazione: la sovrapposizione delle ultime parole viene scartata (niente "ilpiano")', () => {
   assert.strictEqual(unisciContinuazione('Il coach controlla il', 'controlla il piano del cliente'), 'Il coach controlla il piano del cliente');
   assert.strictEqual(unisciContinuazione('Il coach controlla il ', 'controlla il piano'), 'Il coach controlla il piano');
