@@ -2553,7 +2553,12 @@ async function fetchApp(url, opz) {
   return res;
 }
 
-async function proxyCall(payload) {
+// CODA-SCRITTURE-START
+// Le scritture sullo stesso archivio partono una alla volta (29/12/2026): il proxy legge tutto, cambia una chiave e riscrive tutto,
+// quindi due salvataggi partiti insieme (due esercizi, oppure un esercizio e un nuovo assessment) risultavano riusciti ma uno andava perso.
+// Vale per questa finestra dell'app; due dispositivi che salvano nello stesso istante restano un limite dell'archivio attuale.
+const codaScritture = {};
+async function proxyInvia(payload) {
   const res = await fetchApp(JSONBIN_PROXY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2563,6 +2568,13 @@ async function proxyCall(payload) {
   try { data = await res.json(); } catch (e) {}
   return { status: res.status, data };
 }
+function proxyCall(payload) {
+  if (!payload || !payload.op || payload.op === 'get' || payload.op === 'info') return proxyInvia(payload);
+  const turno = (codaScritture[payload.bin] || Promise.resolve()).then(function () { return proxyInvia(payload); });
+  codaScritture[payload.bin] = turno.catch(function () {});
+  return turno;
+}
+// CODA-SCRITTURE-END
 
 // ARCHIVIO-START
 // Lettura che distingue "archivio vuoto" da "lettura fallita" (29/12/2026): prima valevano entrambe null e chi scriveva dopo una lettura fallita
@@ -4216,6 +4228,15 @@ function macroPerPasto(g, tipo) {
   });
   out[out.length - 1].carbs = Math.max(0, out[out.length - 1].carbs + g.carbs - out.reduce(function (a, x) { return a + x.carbs; }, 0));
   return out;
+}
+// Testi di servizio salvati con l'assessment (campi piano_dieta e distribuzione_pasti), nello stesso formato di prima
+function testoTargetGiornaliero(n) {
+  return ['TDEE_ALLENAMENTO: ' + n.allenamento.kcal + 'kcal', 'TDEE_RIPOSO: ' + n.riposo.kcal + 'kcal', 'PROTEINE: ' + n.allenamento.proteine + 'g',
+    'CARBO_ALLENAMENTO: ' + n.allenamento.carbs + 'g', 'CARBO_RIPOSO: ' + n.riposo.carbs + 'g', 'GRASSI: ' + n.allenamento.grassi + 'g'].join('\n');
+}
+function testoDistribuzionePasti(n) {
+  const nomi = ['COLAZIONE', 'META_MATTINA', 'PRANZO', 'META_POMERIGGIO', 'CENA'];
+  return macroPerPasto(n.allenamento, 'All').map(function (x, i) { return (nomi[i] || String(x.nome).toUpperCase()) + ': ' + x.kcal + 'kcal P:' + x.proteine + 'g C:' + x.carbs + 'g G:' + x.grassi + 'g'; }).join('\n');
 }
 // NUTRI-CALC-END
 // INTEGRATORI-START
@@ -6110,8 +6131,8 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
     }
 
     // Chiamata a Claude con nuovi tentativi e continuazione automatica se la risposta viene tagliata.
-    async function callClaude(messages) {
-      const r = await chiamaClaude(messages);
+    async function callClaude(messages, opz) {
+      const r = await chiamaClaude(messages, opz);
       if (r.troncato) console.warn('Risposta Claude ancora troncata dopo le continuazioni');
       return r.testo;
     }
@@ -6135,7 +6156,7 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
 1. SOMATOTIPO: una frase breve sulla classificazione
 2. POSTURA: una frase breve sulla postura, solo ciò che si vede nelle foto, senza collegarla a patologie dichiarate
 3. SALUTE: ${ISTRUZIONE_SALUTE_ASSESSMENT}` }
-    ]}]);
+    ]}], { useRAG: false });
     const lines1 = t1.split('\n').filter(l => l.trim());
     const getVal = (lines, prefix) => {
       const line = lines.find(l => l.toUpperCase().includes(prefix.toUpperCase()));
@@ -6154,13 +6175,14 @@ document.getElementById('btn-genera-assessment').addEventListener('click', async
 
     // CHIAMATA 2 — Piano allenamento con sessioni separate
     document.getElementById('spinner-msg').textContent = 'Genero il piano di allenamento...';
+    const ricSchedaBreve = ricercheKnowledge('scheda', parametriSalvati, r1.postura);   // frasi generiche, senza dati personali
     const t2 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} Attrezzatura:${parametriSalvati.attrezzatura} Livello:${parametriSalvati.livello} Limitazioni:${parametriSalvati.limitazioni||'nessuna'}.
 Scrivi il piano di allenamento con questo formato ESATTO su righe separate:
 CORE: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 PUSH: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 PULL: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
 TOTAL_BODY: esercizio1 serie x rip; esercizio2 serie x rip; esercizio3 serie x rip
-NOTE: nota1; nota2; nota3` }]);
+NOTE: nota1; nota2; nota3` }], { ricercheRAG: ricSchedaBreve });
     const r2 = { piano_allenamento: t2.trim() };
 
     // Target deterministici dalla funzione unica di calcolo (stessi valori della tab Nutrizione)
@@ -6170,26 +6192,12 @@ NOTE: nota1; nota2; nota3` }]);
 
     // CHIAMATA 3 — Piano dieta con TDEE e macros
     document.getElementById('spinner-msg').textContent = 'Genero il piano nutrizionale...';
-    const t3 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-Usa ESATTAMENTE questi valori già calcolati (non ricalcolarli): giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal, proteine ${_nut.allenamento.proteine}g, carboidrati ${_nut.allenamento.carbs}g allenamento e ${_nut.riposo.carbs}g riposo, grassi ${_nut.allenamento.grassi}g allenamento e ${_nut.riposo.grassi}g riposo. Scrivi con questo formato ESATTO su righe separate:
-TDEE_ALLENAMENTO: Xkcal
-TDEE_RIPOSO: Xkcal
-PROTEINE: Xg
-CARBO_ALLENAMENTO: Xg
-CARBO_RIPOSO: Xg
-GRASSI: Xg` }]);
+    // 29/12/2026: questi valori li calcola l'app. Prima due chiamate al modello li ricopiavano soltanto (testo mai mostrato, costo e dati personali inviati alla ricerca).
+    const t3 = testoTargetGiornaliero(_nut);
     const r3 = { piano_dieta: t3.trim() };
 
     // CHIAMATA 4 — Distribuzione pasti
-    document.getElementById('spinner-msg').textContent = 'Calcolo la distribuzione pasti...';
-    const t4 = await callClaude([{ role: 'user', content: `Sei un nutrizionista. Dati: ${params} Preferenze:${parametriSalvati.preferenze_alimentari||'nessuna'}.
-TDEE giorno allenamento ${tdeeAll}kcal, riposo ${tdeeRip}kcal (proteine ${_nut.allenamento.proteine}g). Distribuisci le calorie e macros (P=proteine C=carboidrati G=grassi) nei pasti. Formato ESATTO:
-COLAZIONE: Xkcal P:Xg C:Xg G:Xg
-META_MATTINA: Xkcal P:Xg C:Xg G:Xg
-PRANZO: Xkcal P:Xg C:Xg G:Xg
-META_POMERIGGIO: Xkcal P:Xg C:Xg G:Xg
-CENA: Xkcal P:Xg C:Xg G:Xg` }]);
-    console.log('Distribuzione pasti raw:', t4);
+    const t4 = testoDistribuzionePasti(_nut);
     const r4 = { distribuzione_pasti: t4.trim() };
 
     // CHIAMATA 5 — Proiezione: solo nella modalità 'modello' (interruttore PROIEZIONE_MODO); nella modalità 'app' la scrive il codice
@@ -6198,7 +6206,7 @@ CENA: Xkcal P:Xg C:Xg G:Xg` }]);
       r5 = { proiezione: testoProiezione(parametriSalvati) };
     } else {
       document.getElementById('spinner-msg').textContent = 'Calcolo la proiezione 12 settimane...';
-      const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }]);
+      const t5 = await callClaude([{ role: 'user', content: `Sei un personal trainer. Dati: ${params} IAM:${r1.iam}. Scrivi una proiezione realistica a 12 settimane con numeri su peso misure e forza. Rispondi con UNA SOLA RIGA che inizia con PROIEZIONE: seguita dal testo usando punto e virgola come separatore.` }], { useRAG: false });
       const proiLine = t5.split('\n').find(l => l.toUpperCase().includes('PROIEZIONE:')) || t5.split('\n')[0];
       r5 = { proiezione: proiLine.replace(/^PROIEZIONE:/i,'').trim() || t5.trim() };
     }

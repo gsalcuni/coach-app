@@ -326,7 +326,8 @@ exports.handler = async (event) => {
             contextoPrepend = `KNOWLEDGE BASE RILEVANTE:\n${contesto.testo}\n\nUSA queste informazioni per rispondere in modo preciso e scientifico.${SENZA_DOSI}\n\n`;
             fontiCoach.knowledge = contesto.fonti;
             if (etichetteValide(body.etichetteFonti)) fontiCoach.brani = contesto.brani;
-          } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true) {
+          } else if (process.env.TAVILY_API_KEY && body.senzaWeb !== true && (inglese || domanda.length <= 400)) {
+            // Sul web va solo la domanda della chat, tradotta o breve (29/12/2026): un prompt lungo contiene i dati fisici e sanitari dell'utente
             // Fallback web search: solo se la knowledge non ha dato nulla in nessuna lingua
             const web = await cercaTavily(inglese || domanda);
             const webRisultati = web.testo;

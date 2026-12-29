@@ -34,7 +34,15 @@ test('1. cibi vietati: tolti dal menu non tornano, anche con quantità che somig
 test('2. lettura fallita: si distingue da un archivio vuoto', () => { assert.ok(/function binLeggi\(/.test(html)); });
 test('3. risposta senza dati: non si scrive sopra', async () => { const a = archivio('{"record":{"message":"errore"}}'); await patch('Panca', []); assert.strictEqual(a.scritture, 0); });
 test('4. backup estraneo rifiutato', () => { assert.ok(/function motivoBackupNonValido\(/.test(html)); });
-test('5. due salvataggi ravvicinati: restano tutti e due', { todo: 'G17' }, async () => {
+test('5. due salvataggi ravvicinati dalla stessa finestra: restano tutti e due', async () => {
+  const a = archivio(JSON.stringify({ record: { payload: '{}' } }));
+  const c = { JSONBIN_PROXY: 'x', fetchApp: async (u, o) => { const r = await jb({ httpMethod: 'POST', headers: { host: 'x' }, body: o.body }); return { status: r.statusCode, json: async () => JSON.parse(r.body) }; } };
+  vm.createContext(c); vm.runInContext(b('CODA-SCRITTURE') + ';this.proxyCall = proxyCall;', c);
+  const esiti = await Promise.all([c.proxyCall({ op: 'patch', bin: 'allenamento', key: 'Panca', value: [1] }), c.proxyCall({ op: 'patch', bin: 'allenamento', key: 'Curl', value: [2] })]);
+  assert.deepStrictEqual(esiti.map(x => x.status), [200, 200]);
+  assert.deepStrictEqual(Object.keys(JSON.parse(JSON.parse(a.corpo).record.payload)).sort(), ['Curl', 'Panca']);
+});
+test('5b. due dispositivi che salvano nello stesso istante: limite noto dell\'archivio', { todo: 'G17, con il multi-utente' }, async () => {
   const a = archivio(JSON.stringify({ record: { payload: '{}' } })); await Promise.all([patch('Panca', [1]), patch('Curl', [2])]);
   assert.deepStrictEqual(Object.keys(JSON.parse(JSON.parse(a.corpo).record.payload)).sort(), ['Curl', 'Panca']);
 });
