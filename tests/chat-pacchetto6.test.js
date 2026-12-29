@@ -42,3 +42,19 @@ test('ricerca web: per un integratore fuori dal piano la knowledge vale solo se 
   assert.ok(src.indexOf('fontiCoach.fuori_tema = termini') < src.indexOf('const web = await cercaTavily('));
   assert.ok(html.includes('terminiChat: terminiIntegratori(testo).length ? terminiIntegratori(testo) : undefined,'));
 });
+test('menu in chat: le opzioni del piano arrivano solo con le domande sul cibo, e solo per i pasti chiesti', () => {
+  vm.runInContext('this.menu = menuPerChat; this.pp = pastiPocheProteine;', X);
+  const pasto = (n, o) => '**' + n + ' — 300 kcal**\n- ' + o + ' 150g + riso basmati 60g\n- Tofu 150g + riso basmati 60g\n';
+  const m = '## GIORNO ALLENAMENTO — 2000 kcal\n' + pasto('Colazione', 'Yogurt greco 0%') + pasto('Metà Mattina', 'Bresaola') + pasto('Pranzo', 'Petto di pollo') + '## GIORNO RIPOSO — 1700 kcal\n' + pasto('Metà Pomeriggio', 'Ricotta magra');
+  assert.strictEqual(X.menu(m, 'Quante serie faccio per il petto?'), '');
+  const s = X.menu(m, 'Cosa mangio come spuntino?');
+  assert.match(s, /MENU DEL PIANO NUTRIZIONALE[\s\S]*Giorno di allenamento, Metà Mattina \(300 kcal\): Bresaola 150g \+ riso basmati 60g \| Tofu/); assert.match(s, /Giorno di riposo, Metà Pomeriggio/);
+  assert.doesNotMatch(s, /Colazione|Pranzo/); assert.match(s, /di' chiaramente che è una proposta nuova/);
+  assert.match(X.menu(m, 'Che cosa posso mangiare oggi?'), /Colazione[\s\S]*Pranzo/);
+  assert.strictEqual(X.menu('', 'Cosa mangio a pranzo?'), '');
+  assert.ok(html.includes("${chatSenzaDati ? '' : menuPerChat(menuChat, testo)}") && html.includes("menuChat = senzaFontiDocumento(r.piano_nutrizionale_completo || '');"));
+});
+test('proteine per pasto: una sola soglia e nessuna rassicurazione automatica sulle quantità reali', () => {
+  const src = html.slice(html.indexOf('function pastiPocheProteine'), html.indexOf('function pastiPocheProteine') + 1400);
+  assert.match(src, /Usa solo questa soglia e non citarne altre per pasto \(per esempio 30-40 g\)/); assert.doesNotMatch(src, /che il piano rispetta/);
+});

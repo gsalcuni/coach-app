@@ -2024,7 +2024,7 @@ function pastiPocheProteine(n, peso) {
   if (!a.length && !r.length) return '';
   return 'Pasti sotto ' + formatoDecimale(soglia, 1) + ' g di proteine (quota utile per pasto: 0,25 g per kg, almeno 20 g): ' +
     [a.length ? 'nei giorni di allenamento ' + elencoItaliano(a) : '', r.length ? 'nei giorni di riposo ' + elencoItaliano(r) : ''].filter(Boolean).join('; ') +
-    '. Dillo solo se l\'utente chiede come distribuire le proteine o quante metterne in un pasto, e precisa che conta di più il totale del giorno, che il piano rispetta. Non è un errore del piano: non proporre di cambiarlo.';
+    '. Dillo solo se l\'utente chiede come distribuire le proteine o quante metterne in un pasto. Usa solo questa soglia e non citarne altre per pasto (per esempio 30-40 g). Precisa che conta di più il totale del giorno: i target dei pasti del piano lo raggiungono, mentre le quantità reali dipendono dalle opzioni scelte. Non è un errore del piano: non proporre di cambiarlo.';
 }
 // Tabelle del piano: la riga dei trattini sotto l'intestazione deve avere lo stesso numero di colonne dell'intestazione.
 // Se il modello ne scrive di meno o di più, la tabella può non essere resa: il codice la riscrive (nessuna chiamata al modello).
@@ -3913,6 +3913,25 @@ function documentiIncompleti(scheda, menu, assessment, p, troncati) {
   if (String(assessment || '').trim().length < 400) manca.push('documento assessment');
   (troncati || []).forEach(function (x) { if (manca.every(function (y) { return y.indexOf(x) !== 0; })) manca.push(x + ' (testo interrotto)'); });
   return manca;
+}
+// Menu del piano per la chat (29/12/2026): la chat proponeva spuntini inventati come se fossero del piano, perché non riceveva le opzioni.
+// Si aggiunge alla richiesta solo quando la domanda parla di cibo, e solo per i pasti nominati (tutti se non ne nomina nessuno).
+const DOMANDA_CIBO_RE = /mangi|pasto|pasti|colazion|pranz|\bcen[ae]\b|spuntin|merend|menu|menù|ricett|cibo|aliment|opzion/i;
+function menuPerChat(testoMenu, domanda) {
+  const d = String(domanda || '');
+  if (!DOMANDA_CIBO_RE.test(d)) return '';
+  const g = leggiGiorniMenu(testoMenu);
+  const vuole = function (nome) {
+    const n = nome.toLowerCase(), spuntino = /met[àa]|spuntin|merend/.test(n);
+    const chiesti = [/colazion/i.test(d) && 'colazione', /pranz/i.test(d) && 'pranzo', /\bcen[ae]\b/i.test(d) && 'cena', /spuntin|merend|met[àa] (?:mattin|pomerigg)/i.test(d) && 'spuntino'].filter(Boolean);
+    return !chiesti.length || chiesti.some(function (c) { return c === 'spuntino' ? spuntino : n.indexOf(c) >= 0; });
+  };
+  const righe = [];
+  [['All', 'Giorno di allenamento'], ['Rip', 'Giorno di riposo']].forEach(function (x) {
+    (g[x[0]] || []).filter(function (p) { return p.opzioni.length && vuole(p.nome); }).forEach(function (p) { righe.push(x[1] + ', ' + p.nome + ' (' + p.kcal + ' kcal): ' + p.opzioni.join(' | ')); });
+  });
+  return righe.length ? '\n\nMENU DEL PIANO NUTRIZIONALE (opzioni già scritte nel piano dell\'utente):\n' + righe.join('\n') +
+    '\nSe l\'utente chiede cosa mangiare, parti da queste opzioni. Se proponi qualcosa che non è nell\'elenco, di\' chiaramente che è una proposta nuova e non una voce del piano.' : '';
 }
 // DIETA VEGANA (26/12/2026): i cibi animali si trattano come i cibi vietati (elenco filtrato, controllo, sostituti), ma non è un'allergia: niente riquadro e niente avvisi in chat.
 const CARNE_PESCE = "carn[ei]|angus|scottona|roast ?beef|pollo|tacchino|manzo|vitello|vitellone|maiale|lonza|agnello|coniglio|anatra|bresaola|prosciutt[oi]|salum[ei]|salame|speck|mortadella|pancetta|wurstel|salsicci[ae]|bistecc[ah]e?|girello|fesa|ragù|affettat[oi]|hamburger|pesc[ei]|tonno|salmone|merluzzo|nasello|branzino|spigola|orata|sgombr[oi]|sardin[ae]|acciug\\w+|alic[ei]|trot[ae]|platessa|sogliola|baccal\\S+|surimi|gamber\\w+|scamp[io]|crostace[oi]|cozz[ae]|vongol[ae]|calamar\\w+|polp[oi]|seppi[ae]|frutti di mare";
@@ -7360,6 +7379,7 @@ function testoProfiloPerPrompt(profilo) {
 let chatHistory = [];
 let chatAssessmentContext = '';
 let chatInCaricamento = null;   // lettura di piano e memoria in corso: un messaggio inviato subito la aspetta (al massimo 20 secondi)
+let menuChat = '';              // piano nutrizionale salvato, per le domande sul cibo
 let chatSenzaDati = true;       // true finché piano, limitazioni e allergie non sono stati letti (29/12/2026: dopo 8 secondi la risposta partiva senza)
 const AVVISO_SENZA_DATI = '**Non riesco a leggere il tuo profilo.** In questa risposta non tengo conto di allergie, limitazioni e piano: non usarla per scegliere cibi, integratori o esercizi. Riprova tra poco.';
 const REGOLA_SENZA_DATI = '\n\nDATI NON DISPONIBILI (viene prima di ogni altra indicazione): il profilo dell\'utente non è stato caricato e non conosci allergie, limitazioni e piano. Non proporre alimenti, ricette, integratori, esercizi o carichi, neanche come esempio. Rispondi solo in generale o sull\'aspetto mentale e di\' di riprovare tra poco per i consigli personali.';
@@ -7449,6 +7469,7 @@ async function caricaContextoAssessment() {
     if (data.assessment && data.assessment.completato) {
       const p = data.assessment.parametri || {};
       const r = data.assessment.report || {};
+      menuChat = senzaFontiDocumento(r.piano_nutrizionale_completo || '');
       livelloChat = p.livello || '';
       parametriChat = p;
       saluteAssessmentChat = Array.isArray(r.salute_dichiarata) ? r.salute_dichiarata : dichiarazioniSalute(p, '');
@@ -7569,7 +7590,7 @@ ${testoProfiloPerPrompt(memoria.profilo)}
 
 ${chatDiarioContext}
 
-${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}${chatSenzaDati ? REGOLA_SENZA_DATI : ''}
+${REGOLA_PRIORITA_CHAT}${contestoSaluteChat(saluteSegnalateChat)}${allergieSegnalateChat.length ? contestoAllergieChat({ allergie: parametriChat.allergie }, allergieSegnalateChat) : ''}${chatSenzaDati ? REGOLA_SENZA_DATI : ''}${chatSenzaDati ? '' : menuPerChat(menuChat, testo)}
 
 ${REGOLA_INTEGRATORI_CHAT}
 
