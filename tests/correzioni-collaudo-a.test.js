@@ -299,7 +299,7 @@ test('la chat normalizza l\'avviso e ritenta una volta sulle parole di cura', ()
 
 test('piano e documento: controlli e normalizzazione collegati al flusso di generazione', () => {
   assert.ok(html.includes('let testoScheda = normalizzaAvvisiLimitazione(t6.trim());'));
-  assert.ok(html.includes('verificaAvvisiPiano(t), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
+  assert.ok(html.includes('verificaAvvisiPiano(t, parametriSalvati.limitazioni), verificaVarianteUnica(t, parametriSalvati), verificaParoleDiCura(t)'));
   assert.ok(html.includes('const nuovoSN = normalizzaAvvisiLimitazione(nuovoS.trim());'));
   assert.ok(html.includes('normalizzaAvvisiLimitazione(togliRimandiInterni(normalizzaElenchi(x)))'));
   assert.ok(html.includes('verificaParoleDiCura(doc).forEach'), 'parole di cura anche nel controllo del documento');

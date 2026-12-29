@@ -31,3 +31,17 @@ test('mobilità: oltre il massimo non passa', () => {
   assert.match(X.validaBloccoMobilita(blocco(4), '', { durata: 45 }).join(), /ha 4 esercizi: devono essere al massimo 2/);
   assert.doesNotMatch(X.validaBloccoMobilita(blocco(4), '', { durata: 60 }).join(), /al massimo/);
 });
+test('razionale: "GIORNO 1 — Push: testo" dopo il titolo RAZIONALE non diventa un elenco di esercizi', () => {
+  const t = piano(['Push', 'Pull', 'Full Body', 'Gambe'], 4) + '\n## 5) RAZIONALE\n- GIORNO 1 — Push: lavoro su petto; spalle e tricipiti a seguire\nGIORNO 5 — Extra: nulla\n';
+  const p = X.parsePianoSessioni(t);
+  assert.strictEqual(p.sessioni.length, 4); assert.deepStrictEqual(JSON.parse(JSON.stringify(p.sessioni[0].esercizi)), ['Panca piana', 'Lento avanti', 'Croci ai cavi', 'French press']);
+  const compatto = X.parsePianoSessioni('GIORNO 1 — Push: Panca 3x8; Lento avanti 3x10\nGIORNO 2 — Pull: Lat machine 3x10; Pulley 3x10');
+  assert.strictEqual(compatto.sessioni.length, 2, 'il formato breve resta letto');
+});
+test('avvisi: "stacco" al singolare riconosciuto; l\'avviso sulla variante a minor rischio si fa togliere solo se la limitazione riguarda la schiena', () => {
+  const riga = (e, av) => '| 1 | ' + e + ' | 3x8 | ' + (av ? X.AVVISO_LIMITAZIONE : 'nota') + ' |';
+  const t = '## GIORNO 1 — Pull\n| # | Esercizio | Serie x Rip | Note |\n|---|---|---|---|\n' + riga('Stacco da terra con bilanciere', true) + '\n' + riga('Stacco rumeno con manubri', true) + '\n';
+  assert.match(X.verificaAvvisiPiano(t, 'protrusione L5-S1').join(' '), /"Stacco da terra con bilanciere" ha già una variante a minor rischio/);
+  assert.match(X.verificaAvvisiPiano(t, 'protrusione L5-S1').join(' '), /"Stacco rumeno con manubri" è già la variante a minor rischio: togli l'avviso/);
+  assert.doesNotMatch(X.verificaAvvisiPiano(t, 'dolore alla spalla destra').join(' '), /Stacco rumeno con manubri" è già la variante/);
+});
